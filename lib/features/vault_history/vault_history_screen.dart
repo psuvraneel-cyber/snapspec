@@ -9,6 +9,7 @@ import '../../core/ads/ad_banner.dart';
 import '../../core/ads/reward_gate.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../../main.dart';
 import '../../models/document_models.dart';
@@ -85,7 +86,6 @@ class VaultHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final repo = ref.watch(documentRepositoryProvider);
-    final theme = Theme.of(context);
     final c = AppColors.of(context);
 
     final containerBg = c.surface;
@@ -94,7 +94,7 @@ class VaultHistoryScreen extends ConsumerWidget {
       backgroundColor: c.canvas,
       appBar: AppBar(
         backgroundColor: containerBg,
-        elevation: 0,
+        elevation: Elevations.none,
         scrolledUnderElevation: 1,
         title: Text(l10n?.verifiedVaultHistory ?? 'Verified Document Vault'),
       ),
@@ -105,12 +105,12 @@ class VaultHistoryScreen extends ConsumerWidget {
           if (versions.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(32.0),
+                padding: const EdgeInsets.all(Space.xxxl),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(Space.xl),
                       decoration: BoxDecoration(
                         color: c.primaryWash,
                         shape: BoxShape.circle,
@@ -118,21 +118,16 @@ class VaultHistoryScreen extends ConsumerWidget {
                       child: Icon(Icons.shield_outlined,
                           size: 48, color: c.primary),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Space.lg),
                     Text(
                       'No shrunk documents saved yet.',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppText.section.copyWith(color: c.ink),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Space.sm),
                     Text(
                       'Select any exam preset on the home screen to shrink, verify, and save your documents.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: c.mutedInk,
-                      ),
+                      style: AppText.caption.copyWith(color: c.mutedInk),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -142,7 +137,7 @@ class VaultHistoryScreen extends ConsumerWidget {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(Space.md),
             itemCount: versions.length + 1,
             itemBuilder: (context, index) {
               // Banner after the first item (or alone if the list is short),
@@ -158,17 +153,18 @@ class VaultHistoryScreen extends ConsumerWidget {
                 label:
                     'Document version for preset ${v.presetId}, size ${v.outputSizeKb.toStringAsFixed(1)} kilobytes, ${v.outputWidthPx} by ${v.outputHeightPx} pixels, ${v.outputDpi} DPI',
                 child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                  margin: const EdgeInsets.only(bottom: Space.sm),
+                  padding: const EdgeInsets.fromLTRB(
+                      Space.md, Space.md, Space.xs, Space.md),
                   decoration: BoxDecoration(
                     color: containerBg,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: Radii.smAll,
                     border: c.cardBorder(),
                   ),
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(Space.sm),
                         decoration: BoxDecoration(
                           color: passed ? c.verifiedWash : c.warningWash,
                           shape: BoxShape.circle,
@@ -179,7 +175,7 @@ class VaultHistoryScreen extends ConsumerWidget {
                           size: 20,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: Space.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,26 +183,29 @@ class VaultHistoryScreen extends ConsumerWidget {
                             if (title != null)
                               Text(
                                 title,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                                style: AppText.bodyStrong.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: c.ink,
                                 ),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             Text(
                               'Preset: ${v.presetId}',
-                              style: TextStyle(
-                                fontSize: title == null ? 14 : 12,
-                                fontWeight: title == null
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
+                              style: (title == null
+                                      ? AppText.bodyStrong
+                                      : AppText.caption)
+                                  .copyWith(
+                                color: title == null ? c.ink : c.mutedInk,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: Space.xs),
                             Text(
                               '${v.outputSizeKb.toStringAsFixed(1)} KB • ${v.outputWidthPx}×${v.outputHeightPx} px • ${v.outputDpi} DPI\n${_formatDate(v.createdAt)} • ${passed ? 'Passed' : 'Check warnings'}',
-                              style: const TextStyle(fontSize: 12),
+                              style: AppText.caption.copyWith(
+                                color: c.mutedInk,
+                                fontFeatures: AppType.numbers.fontFeatures,
+                              ),
                             ),
                           ],
                         ),

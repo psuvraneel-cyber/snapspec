@@ -5,6 +5,7 @@ import '../../core/ads/ad_service.dart';
 import '../../core/legal.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,10 +19,10 @@ class SettingsScreen extends ConsumerWidget {
     final ads = ref.watch(adServiceProvider);
 
     Widget card(List<Widget> children) => Container(
-          margin: const EdgeInsets.only(bottom: 16),
+          margin: const EdgeInsets.only(bottom: Space.lg),
           decoration: BoxDecoration(
             color: c.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: Radii.lgAll,
             border: c.cardBorder(),
           ),
           clipBehavior: Clip.antiAlias,
@@ -29,14 +30,11 @@ class SettingsScreen extends ConsumerWidget {
         );
 
     Widget label(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          padding:
+              const EdgeInsets.fromLTRB(Space.xs, Space.sm, Space.xs, Space.sm),
           child: Text(
             text,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: c.ink,
-            ),
+            style: AppText.section.copyWith(color: c.ink),
           ),
         );
 
@@ -44,11 +42,11 @@ class SettingsScreen extends ConsumerWidget {
       backgroundColor: c.canvas,
       appBar: AppBar(
         backgroundColor: c.canvas,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: Elevations.none,
         title: Text(l10n?.navSettings ?? 'Settings'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.lg),
         children: [
           label('Display'),
           card([

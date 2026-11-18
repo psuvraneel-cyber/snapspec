@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/security/file_validator.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
 import '../../core/utils/pdf_rasterizer.dart';
@@ -382,7 +383,8 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
       appBar: AppBar(title: Text(_shortSlot(p.slotName))),
       bottomNavigationBar: SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          padding:
+              const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.lg),
           decoration: BoxDecoration(
             color: c.surface,
             border:
@@ -393,12 +395,11 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
             children: [
               if (blocking != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: Space.sm),
                   child: Text(
                     blocking,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
+                    style: AppText.caption.copyWith(
                       fontWeight: FontWeight.w600,
                       color: c.warning,
                     ),
@@ -412,8 +413,8 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: c.primary,
                     minimumSize: const Size.fromHeight(54),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: Radii.mdAll,
                     ),
                   ),
                   child: _processing
@@ -426,7 +427,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                               child: CircularProgressIndicator(
                                   strokeWidth: 2, color: Colors.white),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: Space.md),
                             Flexible(
                               child: AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 220),
@@ -440,23 +441,23 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                             ),
                           ],
                         )
-                      : const Text(
+                      : Text(
                           'Fit to portal spec',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700),
+                          style: AppText.bodyStrong
+                              .copyWith(fontWeight: FontWeight.w700),
                         ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.sm),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.lock_outline, size: 14, color: c.verified),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: Space.sm),
                   Flexible(
                     child: Text(
                       'Your documents are processed on your phone, never uploaded.',
-                      style: TextStyle(fontSize: 12, color: c.mutedInk),
+                      style: AppText.caption.copyWith(color: c.mutedInk),
                     ),
                   ),
                 ],
@@ -466,13 +467,14 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding:
+            const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
         children: [
           _SpecCard(preset: p),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.lg),
           _uploads.isEmpty ? _emptyUpload(c) : _uploadedList(c),
           if (_isPdfSlot) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.md),
             _Note(
               icon: Icons.info_outline,
               text: _keepsOriginalPdf
@@ -481,13 +483,13 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
             ),
           ],
           if (!_isPdfSlot) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             _OptionCard(
               children: [
                 SwitchListTile(
                   title: const Text(
                     'Add Candidate Name & Date of Photo Slate',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: AppText.bodyStrong,
                   ),
                   subtitle:
                       const Text('Adds a name and date strip below the photo'),
@@ -496,7 +498,8 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                 ),
                 if (_addSlate)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(
+                        Space.lg, 0, Space.lg, Space.lg),
                     child: Column(
                       children: [
                         TextField(
@@ -508,7 +511,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                             border: OutlineInputBorder(),
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: Space.md),
                         TextField(
                           controller: _dateCtrl,
                           keyboardType: TextInputType.datetime,
@@ -522,13 +525,13 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.md),
             _OptionCard(
               children: [
                 SwitchListTile(
                   title: const Text(
                     'Clean white paper',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: AppText.bodyStrong,
                   ),
                   subtitle: const Text(
                       'Turns grey, shadowy paper pure white and darkens the ink'),
@@ -545,50 +548,49 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
 
   Widget _emptyUpload(AppColors c) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(Space.xl),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Radii.xlAll,
         border: c.cardBorder(),
       ),
       child: Column(
         children: [
           Text(
             _isPdfSlot ? 'Add your document' : 'Add your photo',
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w700, color: c.ink),
+            style: AppText.section.copyWith(color: c.ink),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Space.xs),
           Text(
             _isPdfSlot
                 ? 'Photos of each page, a scan, or a PDF. Up to $_maxPages pages.'
                 : 'Take a new photo or pick one you already have.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: c.mutedInk),
+            style: AppText.caption.copyWith(color: c.mutedInk),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.lg),
           Row(
             children: [
               _SourceButton(
                   icon: Icons.photo_camera_outlined,
                   label: 'Camera',
                   onTap: _pickCamera),
-              const SizedBox(width: 10),
+              const SizedBox(width: Space.sm),
               _SourceButton(
                   icon: Icons.photo_library_outlined,
                   label: 'Gallery',
                   onTap: _pickGallery),
-              const SizedBox(width: 10),
+              const SizedBox(width: Space.sm),
               _SourceButton(
                   icon: Icons.folder_open_outlined,
                   label: 'Files',
                   onTap: _pickFiles),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           Text(
             'JPG, PNG or PDF, up to 25 MB',
-            style: TextStyle(fontSize: 12, color: c.mutedInk),
+            style: AppText.caption.copyWith(color: c.mutedInk),
           ),
         ],
       ),
@@ -597,10 +599,10 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
 
   Widget _uploadedList(AppColors c) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Radii.xlAll,
         border: c.cardBorder(c.primary),
       ),
       child: Column(
@@ -608,11 +610,11 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         children: [
           for (int i = 0; i < _uploads.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: Space.sm),
               child: Row(
                 children: [
                   _Thumb(upload: _uploads[i]),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Space.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -623,14 +625,15 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                               : _uploads[i].name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600, color: c.ink),
+                          style: AppText.bodyStrong.copyWith(color: c.ink),
                         ),
                         Text(
                           '${(_uploads[i].bytes.lengthInBytes / 1024).toStringAsFixed(1)} KB'
                           '${_uploads[i].isPdf ? ' • PDF' : ''}',
-                          style: AppType.numbers
-                              .copyWith(fontSize: 12, color: c.mutedInk),
+                          style: AppText.caption.copyWith(
+                            color: c.mutedInk,
+                            fontFeatures: AppType.numbers.fontFeatures,
+                          ),
                         ),
                       ],
                     ),
@@ -695,10 +698,10 @@ class _SpecCard extends StatelessWidget {
       p.docFormat.toUpperCase(),
     ];
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Radii.xlAll,
         border: c.cardBorder(),
       ),
       child: Column(
@@ -706,40 +709,39 @@ class _SpecCard extends StatelessWidget {
         children: [
           Text(
             p.portalName,
-            style: TextStyle(fontSize: 13, color: c.mutedInk),
+            style: AppText.caption.copyWith(color: c.mutedInk),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: Space.xs),
           Text(
             p.slotName,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w700, color: c.ink),
+            style: AppText.section.copyWith(color: c.ink),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: Space.sm,
+            runSpacing: Space.sm,
             children: [
               for (final chip in chips)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Space.md, vertical: Space.xs),
                   decoration: BoxDecoration(
                     color: c.primaryWash,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: Radii.pillAll,
                     border: c.highContrast ? c.cardBorder(c.primary) : null,
                   ),
                   child: Text(
                     chip,
-                    style: AppType.numbers.copyWith(
-                      fontSize: 13,
+                    style: AppText.caption.copyWith(
                       fontWeight: FontWeight.w600,
                       color: c.primary,
+                      fontFeatures: AppType.numbers.fontFeatures,
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -748,13 +750,13 @@ class _SpecCard extends StatelessWidget {
                 size: 16,
                 color: p.isVerified ? c.verified : c.warning,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: Space.sm),
               Expanded(
                 child: Text(
                   p.isVerified
                       ? 'Checked against the official notice on ${_date(p.lastVerified!)}.'
                       : 'Sizes are from our catalogue and not yet checked against this year\'s official notice. Please confirm them there.',
-                  style: TextStyle(fontSize: 12, color: c.mutedInk),
+                  style: AppText.caption.copyWith(color: c.mutedInk),
                 ),
               ),
             ],
@@ -786,31 +788,29 @@ class _SourceButton extends StatelessWidget {
         excludeSemantics: true,
         child: Material(
           color: c.primaryWash,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: Radii.mdAll,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: Radii.mdAll,
             onTap: onTap,
             child: Container(
               constraints: const BoxConstraints(minHeight: 72),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: Radii.mdAll,
                 border: c.highContrast ? c.cardBorder(c.primary) : null,
               ),
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+              padding: const EdgeInsets.symmetric(
+                  vertical: Space.sm, horizontal: Space.xs),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(icon, color: c.primary),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: Space.xs),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       label,
                       maxLines: 1,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: c.primary,
-                      ),
+                      style: AppText.bodyStrong.copyWith(color: c.primary),
                     ),
                   ),
                 ],
@@ -833,7 +833,7 @@ class _Thumb extends StatelessWidget {
     final c = AppColors.of(context);
     final box = BoxDecoration(
       color: c.primaryWash,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: Radii.smAll,
     );
     if (upload.isPdf) {
       return Container(
@@ -844,7 +844,7 @@ class _Thumb extends StatelessWidget {
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: Radii.smAll,
       child: Image.memory(
         upload.bytes,
         width: 52,
@@ -873,7 +873,7 @@ class _OptionCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: Radii.lgAll,
         border: c.cardBorder(),
       ),
       clipBehavior: Clip.antiAlias,
@@ -895,9 +895,9 @@ class _Note extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16, color: c.mutedInk),
-        const SizedBox(width: 6),
+        const SizedBox(width: Space.sm),
         Expanded(
-          child: Text(text, style: TextStyle(fontSize: 12, color: c.mutedInk)),
+          child: Text(text, style: AppText.caption.copyWith(color: c.mutedInk)),
         ),
       ],
     );

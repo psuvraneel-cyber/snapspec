@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/portal_group.dart';
@@ -100,14 +101,16 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
         children: [
           if (widget.pickMessage != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding:
+                  const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
               child: Text(
                 widget.pickMessage!,
-                style: TextStyle(color: c.mutedInk),
+                style: AppText.body.copyWith(color: c.mutedInk),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+                Space.lg, Space.xs, Space.lg, Space.sm),
             child: TextField(
               autofocus: widget.autofocus,
               decoration: InputDecoration(
@@ -115,18 +118,18 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                 prefixIcon: Icon(Icons.search, color: c.primary),
                 filled: true,
                 fillColor: c.surface,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: Space.lg, vertical: Space.md),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: Radii.pillAll,
                   borderSide: BorderSide(color: c.border),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: Radii.pillAll,
                   borderSide: BorderSide(color: c.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: Radii.pillAll,
                   borderSide: BorderSide(color: c.primary, width: 1.5),
                 ),
               ),
@@ -135,12 +138,12 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
             child: Row(
               children: [
                 for (final cat in _categories)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: Space.sm),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
                       child: ChoiceChip(
@@ -151,8 +154,7 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                         showCheckmark: false,
                         selectedColor: c.primary,
                         backgroundColor: c.surface,
-                        labelStyle: TextStyle(
-                          fontWeight: FontWeight.w600,
+                        labelStyle: AppText.bodyStrong.copyWith(
                           color: _selectedCategory == cat
                               ? Colors.white
                               : c.mutedInk,
@@ -175,16 +177,17 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                 : presets.isEmpty
                     ? Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(Space.xxl),
                           child: Text(
                             'No portal specifications found for "$_searchQuery"',
-                            style: TextStyle(color: c.mutedInk),
+                            style: AppText.body.copyWith(color: c.mutedInk),
                             textAlign: TextAlign.center,
                           ),
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(
+                            Space.lg, Space.sm, Space.lg, Space.xxl),
                         itemCount: presets.length,
                         itemBuilder: (context, index) => _PresetRow(
                           preset: presets[index],
@@ -221,21 +224,22 @@ class _PresetRow extends StatelessWidget {
         : '${p.targetWidthPx}×${p.targetHeightPx} px • ${p.minSizeKb}–${p.maxSizeKb} KB';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: Space.sm),
       child: Material(
         color: c.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: Radii.mdAll,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: Radii.mdAll,
           onTap: () => onPick != null
               ? onPick!(p)
               : Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => StudioEditorScreen(preset: p),
                 )),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            padding: const EdgeInsets.fromLTRB(
+                Space.md, Space.sm, Space.xs, Space.sm),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: Radii.mdAll,
               border: c.cardBorder(),
             ),
             child: Row(
@@ -246,40 +250,36 @@ class _PresetRow extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: tint.wash,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: Radii.smAll,
                   ),
                   child: FittedBox(
                     child: Padding(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(Space.xs),
                       child: Text(
                         PortalNaming.monogram(p.portalName),
-                        style: TextStyle(
+                        style: AppText.caption.copyWith(
                           color: tint.ink,
                           fontWeight: FontWeight.w800,
-                          fontSize: 12,
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Space.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '${PortalNaming.shortName(p.portalName)} — ${p.slotName}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: c.ink,
-                        ),
+                        style: AppText.bodyStrong.copyWith(color: c.ink),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: Space.xs),
                       Text(
                         spec,
-                        style: AppType.numbers.copyWith(
-                          fontSize: 12,
+                        style: AppText.caption.copyWith(
                           color: c.mutedInk,
+                          fontFeatures: AppType.numbers.fontFeatures,
                         ),
                       ),
                     ],
@@ -296,7 +296,7 @@ class _PresetRow extends StatelessWidget {
                   )
                 else
                   Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(Space.md),
                     child: Icon(Icons.chevron_right, color: c.mutedInk),
                   ),
               ],

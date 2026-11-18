@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/providers.dart';
 import 'core/settings_store.dart';
 import 'core/theme/app_palette.dart';
+import 'core/theme/tokens.dart';
 import 'features/gate/internet_gate.dart';
 import 'features/home/home_shell.dart';
 import 'l10n/app_localizations.dart';
@@ -51,70 +52,22 @@ ThemeData buildAppTheme({required bool highContrast}) {
           primary: c.primary,
           surface: c.surface,
         );
-  const family = AppType.fontFamily;
-  const textTheme = TextTheme(
-    headlineSmall: TextStyle(
-      fontFamily: family,
-      fontSize: 28,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.6,
-      height: 1.15,
-    ),
-    titleLarge: TextStyle(
-      fontFamily: family,
-      fontSize: 20,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.2,
-    ),
-    titleMedium: TextStyle(
-      fontFamily: family,
-      fontSize: 18,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.2,
-    ),
-    bodyLarge: TextStyle(
-      fontFamily: family,
-      fontSize: 15,
-      fontWeight: FontWeight.w400,
-    ),
-    bodyMedium: TextStyle(
-      fontFamily: family,
-      fontSize: 15,
-      fontWeight: FontWeight.w400,
-    ),
-    labelLarge: TextStyle(
-      fontFamily: family,
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-    ),
-    bodySmall: TextStyle(
-      fontFamily: family,
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-    ),
-  );
   return ThemeData(
-    fontFamily: family,
-    textTheme: textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
+    fontFamily: AppText.family,
+    textTheme: AppText.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
     colorScheme: scheme,
     scaffoldBackgroundColor: c.canvas,
     appBarTheme: AppBarTheme(
       backgroundColor: c.canvas,
       foregroundColor: c.ink,
-      scrolledUnderElevation: 0,
+      scrolledUnderElevation: Elevations.none,
       // Dark status-bar icons on light pages.
       systemOverlayStyle: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
-      titleTextStyle: TextStyle(
-        fontFamily: family,
-        color: c.ink,
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.2,
-      ),
+      titleTextStyle: AppText.title.copyWith(color: c.ink),
     ),
     // One calm, consistent transition for every page.
     pageTransitionsTheme: const PageTransitionsTheme(builders: {

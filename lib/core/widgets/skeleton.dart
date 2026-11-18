@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_palette.dart';
+import '../theme/tokens.dart';
 
 /// Pulsing placeholder shape shown while content loads, so the layout
 /// appears immediately and never jumps.
@@ -13,7 +14,7 @@ class SkeletonBox extends StatefulWidget {
     super.key,
     this.width,
     required this.height,
-    this.radius = 12,
+    this.radius = Radii.sm,
   });
 
   @override
@@ -62,28 +63,28 @@ class HomeSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget tileRow() => const Padding(
-          padding: EdgeInsets.only(bottom: 10),
+          padding: EdgeInsets.only(bottom: Space.sm),
           child: Row(
             children: [
-              Expanded(child: SkeletonBox(height: 72, radius: 16)),
-              SizedBox(width: 10),
-              Expanded(child: SkeletonBox(height: 72, radius: 16)),
+              Expanded(child: SkeletonBox(height: 72, radius: Radii.lg)),
+              SizedBox(width: Space.sm),
+              Expanded(child: SkeletonBox(height: 72, radius: Radii.lg)),
             ],
           ),
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 26),
-        const SkeletonBox(width: 170, height: 20, radius: 6),
-        const SizedBox(height: 12),
+        const SizedBox(height: Space.xxl),
+        const SkeletonBox(width: 170, height: 20, radius: Radii.sm),
+        const SizedBox(height: Space.md),
         tileRow(),
         tileRow(),
         tileRow(),
-        const SizedBox(height: 20),
-        const SkeletonBox(width: 120, height: 20, radius: 6),
-        const SizedBox(height: 12),
-        const SkeletonBox(height: 48, radius: 24),
+        const SizedBox(height: Space.xl),
+        const SkeletonBox(width: 120, height: 20, radius: Radii.sm),
+        const SizedBox(height: Space.md),
+        const SkeletonBox(height: 48, radius: Radii.pill),
       ],
     );
   }
@@ -98,11 +99,12 @@ class ListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding:
+          const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, Space.xxl),
       physics: const NeverScrollableScrollPhysics(),
       itemCount: rows,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (_, __) => const SkeletonBox(height: 64, radius: 14),
+      separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
+      itemBuilder: (_, __) => const SkeletonBox(height: 64, radius: Radii.md),
     );
   }
 }

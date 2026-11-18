@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/app_palette.dart';
+import '../theme/tokens.dart';
 import 'ad_service.dart';
 import 'admob_controller.dart';
 
@@ -29,32 +30,31 @@ class RewardGate {
       backgroundColor: c.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          padding: const EdgeInsets.fromLTRB(Space.xxl, 0, Space.xxl, Space.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.ondemand_video_rounded, size: 40, color: c.primary),
-              const SizedBox(height: 12),
+              const SizedBox(height: Space.md),
               Text(
                 'Watch a short ad to $action',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w700, color: c.ink),
+                style: AppText.section.copyWith(color: c.ink),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: Space.sm),
               Text(
                 'SnapSpec is free thanks to ads. One ad unlocks saving and sharing this file.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: c.mutedInk),
+                style: AppText.body.copyWith(color: c.mutedInk),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: Space.xl),
               FilledButton.icon(
                 onPressed: () => Navigator.pop(ctx, true),
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
                   minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+                  shape:
+                      const RoundedRectangleBorder(borderRadius: Radii.mdAll),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: const Text('Watch ad'),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 
 /// SnapSpec only works online. This gate checks connectivity at launch,
 /// whenever the app returns to the foreground, and every 30 s.
@@ -153,30 +154,21 @@ class BootScreen extends StatelessWidget {
                     child: child,
                   ),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-                    SizedBox(height: 18),
+                    const SizedBox(height: Space.xl),
                     Text(
                       'SnapSpec',
-                      style: TextStyle(
-                        fontFamily: AppType.fontFamily,
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
+                      style: AppText.display.copyWith(color: Colors.white),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: Space.xs),
                     Text(
                       'Fit any document to any portal',
-                      style: TextStyle(
-                        fontFamily: AppType.fontFamily,
-                        color: Color(0xFFB9C6F2),
-                        fontSize: 14,
-                      ),
+                      style:
+                          AppText.body.copyWith(color: const Color(0xFFB9C6F2)),
                     ),
-                    SizedBox(height: 28),
-                    SizedBox(
+                    const SizedBox(height: Space.xxl),
+                    const SizedBox(
                       width: 120,
                       child: ClipRRect(
                         borderRadius: BorderRadius.all(Radius.circular(4)),
@@ -210,53 +202,52 @@ class _OfflineScreen extends StatelessWidget {
       color: c.canvas,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.all(Space.xxl),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(Space.xl),
                 decoration: BoxDecoration(
                   color: c.primaryWash,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.wifi_off_rounded, size: 44, color: c.primary),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: Space.xl),
               Text(
                 'Connect to the internet',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22,
+                style: AppText.title.copyWith(
                   fontWeight: FontWeight.w800,
                   color: c.ink,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.sm),
               Text(
                 'SnapSpec is free because it shows ads, so it needs an internet connection. '
                 'Turn on mobile data or Wi-Fi, then tap Try again.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: c.mutedInk),
+                style: AppText.body.copyWith(color: c.mutedInk),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: Space.xxl),
               FilledButton.icon(
                 onPressed: onRetry,
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
                   minimumSize: const Size(200, 52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: Radii.mdAll,
                   ),
                 ),
                 icon: const Icon(Icons.refresh),
                 label: const Text('Try again'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Space.lg),
               Text(
                 'Your documents are still processed on your phone and never uploaded.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: c.mutedInk),
+                style: AppText.caption.copyWith(color: c.mutedInk),
               ),
             ],
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
 
@@ -113,43 +114,43 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
       backgroundColor: c.canvas,
       appBar: AppBar(
         backgroundColor: c.canvas,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: Elevations.none,
         title: Text(widget.mode.label),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(Space.xl),
           children: [
             Text(
               _isPdf
                   ? 'Enter the file size limit from your form. Scans and PDFs are rebuilt to fit.'
                   : 'Enter the size rules from your form. Check the official notice for exact values.',
-              style: TextStyle(color: c.mutedInk),
+              style: AppText.body.copyWith(color: c.mutedInk),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: Space.xl),
             if (!_isPdf) ...[
               Row(
                 children: [
                   Expanded(child: _numberField(_w, 'Width', suffix: 'px')),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Space.md),
                   Expanded(child: _numberField(_h, 'Height', suffix: 'px')),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Space.md),
             ],
             Row(
               children: [
                 Expanded(
                     child: _numberField(_minKb, 'Min size',
                         suffix: 'KB', max: 20000)),
-                const SizedBox(width: 12),
+                const SizedBox(width: Space.md),
                 Expanded(
                     child: _numberField(_maxKb, 'Max size',
                         suffix: 'KB', max: 20000)),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: Space.md),
             DropdownButtonFormField<int>(
               initialValue: _dpi,
               decoration: const InputDecoration(
@@ -164,19 +165,19 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
               ],
               onChanged: (v) => setState(() => _dpi = v ?? _dpi),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: Space.xxl),
             FilledButton(
               onPressed: _continue,
               style: FilledButton.styleFrom(
                 backgroundColor: c.primary,
                 minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: Radii.mdAll,
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'Continue',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
           ],

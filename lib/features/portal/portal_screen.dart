@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
@@ -41,7 +42,8 @@ class PortalScreen extends ConsumerWidget {
           ),
           bottomNavigationBar: const AdBannerSlot(),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            padding: const EdgeInsets.fromLTRB(
+                Space.xl, Space.xs, Space.xl, Space.xxl),
             children: [
               Row(
                 children: [
@@ -53,37 +55,32 @@ class PortalScreen extends ConsumerWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: tint.wash,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: Radii.mdAll,
                       ),
                       child: FittedBox(
                         child: Padding(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(Space.xs),
                           child: Text(
                             group.monogram,
-                            style: TextStyle(
+                            style: AppText.bodyStrong.copyWith(
                               color: tint.ink,
                               fontWeight: FontWeight.w800,
-                              fontSize: 15,
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: Space.md),
                   Expanded(
                     child: Text(
                       portalName,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: c.ink,
-                      ),
+                      style: AppText.section.copyWith(color: c.ink),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: Space.xl),
               Semantics(
                 label: '$done of ${slots.length} documents ready',
                 excludeSemantics: true,
@@ -94,16 +91,15 @@ class PortalScreen extends ConsumerWidget {
                       done == slots.length && slots.isNotEmpty
                           ? 'All documents ready'
                           : '$done of ${slots.length} documents ready',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                      style: AppText.bodyStrong.copyWith(
                         color: done == slots.length && slots.isNotEmpty
                             ? c.verified
                             : c.mutedInk,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Space.sm),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: Radii.smAll,
                       child: LinearProgressIndicator(
                         value: slots.isEmpty ? 0 : done / slots.length,
                         minHeight: 8,
@@ -114,22 +110,22 @@ class PortalScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: Space.xl),
               for (final slot in slots)
                 _SlotCard(
                   slot: slot,
                   done: repo.isSlotDone(slot.presetId),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.sm),
               Row(
                 children: [
                   Icon(Icons.info_outline, size: 16, color: c.mutedInk),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: Space.sm),
                   Expanded(
                     child: Text(
                       'SnapSpec is not affiliated with ${group.shortName} or any government body. '
                       'Always check the latest official notification before submitting.',
-                      style: TextStyle(fontSize: 12, color: c.mutedInk),
+                      style: AppText.caption.copyWith(color: c.mutedInk),
                     ),
                   ),
                 ],
@@ -167,19 +163,19 @@ class _SlotCard extends StatelessWidget {
         : '${slot.targetWidthPx}×${slot.targetHeightPx} px • ${slot.minSizeKb}–${slot.maxSizeKb} KB';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: Space.sm),
       child: Material(
         color: c.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: Radii.lgAll,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: Radii.lgAll,
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => StudioEditorScreen(preset: slot),
           )),
           child: Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(Space.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: Radii.lgAll,
               border: Border.all(
                 color: done ? c.verified.withValues(alpha: 0.4) : c.border,
               ),
@@ -193,7 +189,7 @@ class _SlotCard extends StatelessWidget {
                     color: done
                         ? c.tint(TintKey.emerald).wash
                         : c.tint(TintKey.blue).wash,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: Radii.mdAll,
                   ),
                   child: Icon(
                     done ? Icons.check_rounded : _icon,
@@ -202,33 +198,30 @@ class _SlotCard extends StatelessWidget {
                         : c.tint(TintKey.blue).ink,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Space.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         slot.slotName,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: c.ink,
-                        ),
+                        style: AppText.bodyStrong.copyWith(color: c.ink),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: Space.xs),
                       Text(
                         spec,
-                        style: AppType.numbers.copyWith(
-                          fontSize: 12,
+                        style: AppText.caption.copyWith(
                           color: c.mutedInk,
+                          fontFeatures: AppType.numbers.fontFeatures,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: Space.sm),
                 Text(
                   done ? 'Redo' : 'Start',
-                  style: TextStyle(
+                  style: AppText.bodyStrong.copyWith(
                     fontWeight: FontWeight.w700,
                     color: done ? c.mutedInk : c.primary,
                   ),

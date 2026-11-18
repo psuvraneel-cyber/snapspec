@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../theme/app_palette.dart';
+import '../theme/tokens.dart';
 import 'ad_service.dart';
 
 enum BannerPlacement {
@@ -112,20 +113,20 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
           // the full screen height. Center(heightFactor: 1) hugs the ad.
           child: Container(
             color: c.surface,
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: Space.xs),
             child: Center(heightFactor: 1, child: view),
           ),
         );
       }
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: Space.lg),
         child: Column(
           children: [
             Text(
               'Advertisement',
-              style: TextStyle(fontSize: 11, color: c.mutedInk),
+              style: AppText.caption.copyWith(color: c.mutedInk),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Space.xs),
             Center(child: view),
           ],
         ),

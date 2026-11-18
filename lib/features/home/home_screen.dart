@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/legal.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
@@ -84,18 +85,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             slivers: [
               SliverToBoxAdapter(child: _Header(onSearch: _openSearch)),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: const EdgeInsets.fromLTRB(
+                    Space.xl, Space.md, Space.xl, Space.xxl),
                 sliver: SliverList.list(
                   children: [
                     Row(
                       children: [
                         Icon(Icons.lock_outline, size: 16, color: c.verified),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: Space.sm),
                         Flexible(
                           child: Text(
                             l10n?.privacyLine ??
                                 'Your documents are processed on your phone, never uploaded.',
-                            style: TextStyle(fontSize: 13, color: c.mutedInk),
+                            style: AppText.caption.copyWith(color: c.mutedInk),
                           ),
                         ),
                       ],
@@ -157,13 +159,13 @@ class _Header extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           gradient: c.headerGradient,
-          borderRadius:
-              const BorderRadius.vertical(bottom: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(bottom: Radii.rPill),
         ),
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+            padding: const EdgeInsets.fromLTRB(
+                Space.xl, Space.md, Space.xl, Space.xxl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -174,63 +176,50 @@ class _Header extends StatelessWidget {
                       height: 32,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: Radii.smAll,
                       ),
                       child: const Icon(Icons.crop_free,
                           color: Colors.white, size: 20),
                     ),
-                    const SizedBox(width: 10),
-                    const Text(
+                    const SizedBox(width: Space.md),
+                    Text(
                       'SnapSpec',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                      ),
+                      style: AppText.section.copyWith(color: Colors.white),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 Text(
                   l10n?.homeHeadline ?? 'What are you applying for?',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                  ),
+                  style: AppText.display.copyWith(color: Colors.white),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: Space.xl),
                 Semantics(
                   button: true,
                   label: l10n?.searchExamOrId ?? 'Search exam or ID',
                   excludeSemantics: true,
                   child: Material(
                     color: Colors.white,
-                    elevation: 6,
+                    elevation: Elevations.floating,
                     shadowColor: const Color(0x401E293B),
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: Radii.pillAll,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: Radii.pillAll,
                       onTap: () => onSearch(),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 56),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 12),
+                              horizontal: Space.xl, vertical: Space.md),
                           child: Row(
                             children: [
                               Icon(Icons.search, color: c.primary),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: Space.md),
                               Flexible(
                                 child: Text(
                                   l10n?.searchExamOrId ?? 'Search exam or ID',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: c.mutedInk,
-                                  ),
+                                  style:
+                                      AppText.body.copyWith(color: c.mutedInk),
                                 ),
                               ),
                             ],
@@ -259,18 +248,13 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 10),
+      padding: const EdgeInsets.only(top: Space.xxl, bottom: Space.md),
       child: Row(
         children: [
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-                letterSpacing: -0.2,
-              ),
+              style: AppText.section.copyWith(color: c.ink),
             ),
           ),
           if (trailing != null) trailing!,
@@ -299,18 +283,17 @@ class _Monogram extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: t.wash,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Radii.smAll,
           border: Border.all(color: t.ink.withValues(alpha: 0.18)),
         ),
         child: FittedBox(
           child: Padding(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(Space.xs),
             child: Text(
               group.monogram,
-              style: TextStyle(
+              style: AppText.caption.copyWith(
                 color: t.ink,
                 fontWeight: FontWeight.w800,
-                fontSize: 13,
                 letterSpacing: 0.3,
               ),
             ),
@@ -363,51 +346,50 @@ class _ContinueSection extends StatelessWidget {
         _SectionTitle(l10n?.continueWhereLeft ?? 'Continue where you left off'),
         Material(
           color: c.surface,
-          elevation: c.highContrast ? 0 : 3,
+          elevation: c.highContrast ? Elevations.none : Elevations.card,
           shadowColor: const Color(0x331D4ED8),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: Radii.xlAll,
             side: c.highContrast
                 ? BorderSide(color: c.border, width: c.borderWidth)
                 : BorderSide.none,
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: Radii.xlAll,
             onTap: () => onOpen(g),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(Space.md),
               child: Row(
                 children: [
                   _VersionThumb(repo: repo, version: latest),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Space.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           g.shortName,
-                          style: TextStyle(
-                            fontSize: 16,
+                          style: AppText.bodyStrong.copyWith(
                             fontWeight: FontWeight.w700,
                             color: c.ink,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: Space.xs),
                         Text(
                           l10n?.nextDocument(_shortSlot(next.slotName)) ??
                               'Next: ${_shortSlot(next.slotName)}',
-                          style: TextStyle(fontSize: 13, color: c.mutedInk),
+                          style: AppText.caption.copyWith(color: c.mutedInk),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: Space.md),
                         FilledButton(
                           onPressed: () => onOpen(g),
                           style: FilledButton.styleFrom(
                             backgroundColor: c.primary,
-                            minimumSize: const Size(96, 44),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                            minimumSize: const Size(96, 48),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: Radii.mdAll,
                             ),
                           ),
                           child: Text(l10n?.resume ?? 'Resume'),
@@ -415,7 +397,7 @@ class _ContinueSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Space.sm),
                   _ProgressRing(done: done, total: total),
                 ],
               ),
@@ -467,10 +449,10 @@ class _ProgressRing extends StatelessWidget {
             ),
             Text(
               '$done/$total',
-              style: AppType.numbers.copyWith(
-                fontSize: 13,
+              style: AppText.caption.copyWith(
                 fontWeight: FontWeight.w700,
                 color: c.ink,
+                fontFeatures: AppType.numbers.fontFeatures,
               ),
             ),
           ],
@@ -495,7 +477,7 @@ class _VersionThumb extends StatelessWidget {
           height: 52,
           decoration: BoxDecoration(
             color: c.primaryWash,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: Radii.mdAll,
           ),
           child: Icon(
             isPdf ? Icons.picture_as_pdf_outlined : Icons.portrait_outlined,
@@ -509,7 +491,7 @@ class _VersionThumb extends StatelessWidget {
         final bytes = snap.data;
         if (bytes == null) return fallback();
         return ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Radii.mdAll,
           child: Image.memory(
             bytes,
             width: 52,
@@ -534,13 +516,13 @@ class _PopularGrid extends StatelessWidget {
     final rows = <Widget>[];
     for (int i = 0; i < groups.length; i += 2) {
       rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: Space.sm),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: _PortalTile(groups[i], onOpen: onOpen)),
-              const SizedBox(width: 10),
+              const SizedBox(width: Space.sm),
               Expanded(
                 child: i + 1 < groups.length
                     ? _PortalTile(groups[i + 1], onOpen: onOpen)
@@ -573,24 +555,24 @@ class _PortalTile extends StatelessWidget {
       child: Pressable(
         child: Material(
           color: c.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: Radii.lgAll,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: Radii.lgAll,
             onTap: () {
               HapticFeedback.selectionClick();
               onOpen(group);
             },
             child: Container(
               constraints: const BoxConstraints(minHeight: 72),
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(Space.md),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: Radii.lgAll,
                 border: c.cardBorder(),
               ),
               child: Row(
                 children: [
                   _Monogram(group),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: Space.md),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -598,18 +580,17 @@ class _PortalTile extends StatelessWidget {
                       children: [
                         Text(
                           group.shortName,
-                          style: TextStyle(
-                            fontSize: 15,
+                          style: AppText.bodyStrong.copyWith(
                             fontWeight: FontWeight.w700,
                             color: c.ink,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: Space.xs),
                         Text(
                           l10n?.documentsCount(count) ?? '$count documents',
-                          style: TextStyle(fontSize: 12, color: c.mutedInk),
+                          style: AppText.caption.copyWith(color: c.mutedInk),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -648,12 +629,12 @@ class _QuickToolsRail extends StatelessWidget {
         children: [
           for (final (mode, icon, tint) in tools)
             Padding(
-              padding: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.only(right: Space.sm),
               child: Material(
                 color: tint.wash,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: Radii.pillAll,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: Radii.pillAll,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => QuickToolScreen(mode: mode),
                   )),
@@ -661,19 +642,15 @@ class _QuickToolsRail extends StatelessWidget {
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                          horizontal: Space.lg, vertical: Space.sm),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(icon, size: 18, color: tint.ink),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: Space.sm),
                           Text(
                             mode.label,
-                            style: TextStyle(
-                              color: tint.ink,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
+                            style: AppText.bodyStrong.copyWith(color: tint.ink),
                           ),
                         ],
                       ),
@@ -712,7 +689,7 @@ class _CategoryList extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: Radii.lgAll,
         border: c.cardBorder(),
       ),
       child: Column(
@@ -723,10 +700,8 @@ class _CategoryList extends StatelessWidget {
               minTileHeight: 56,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(
-                  top: i == 0 ? const Radius.circular(16) : Radius.zero,
-                  bottom: i == cats.length - 1
-                      ? const Radius.circular(16)
-                      : Radius.zero,
+                  top: i == 0 ? Radii.rLg : Radius.zero,
+                  bottom: i == cats.length - 1 ? Radii.rLg : Radius.zero,
                 ),
               ),
               leading: Container(
@@ -734,24 +709,26 @@ class _CategoryList extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: c.categoryTint(cats[i]).wash,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: Radii.smAll,
                 ),
                 child: Icon(_icons[cats[i]],
                     size: 20, color: c.categoryTint(cats[i]).ink),
               ),
               title: Text(
                 PortalNaming.categoryLabel(cats[i]),
-                style: TextStyle(fontWeight: FontWeight.w600, color: c.ink),
+                style: AppText.bodyStrong.copyWith(color: c.ink),
               ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '${counts[cats[i]]}',
-                    style: AppType.numbers
-                        .copyWith(color: c.mutedInk, fontSize: 13),
+                    style: AppText.caption.copyWith(
+                      color: c.mutedInk,
+                      fontFeatures: AppType.numbers.fontFeatures,
+                    ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: Space.xs),
                   Icon(Icons.chevron_right, color: c.mutedInk),
                 ],
               ),
@@ -774,17 +751,17 @@ class _LegalFooter extends StatelessWidget {
     final c = AppColors.of(context);
     final linkStyle = TextButton.styleFrom(
       minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
       foregroundColor: c.primary,
     );
     return Padding(
-      padding: const EdgeInsets.only(top: 28),
+      padding: const EdgeInsets.only(top: Space.xxl),
       child: Column(
         children: [
           Text(
             Legal.shortDisclaimer,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: c.mutedInk),
+            style: AppText.caption.copyWith(color: c.mutedInk),
           ),
           Wrap(
             alignment: WrapAlignment.center,

@@ -15,6 +15,7 @@ import '../../core/ads/ad_service.dart';
 import '../../core/ads/reward_gate.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
 import '../../models/document_models.dart';
@@ -258,7 +259,8 @@ class _VerificationReportScreenState
         appBar: AppBar(title: const Text('Result')),
         bottomNavigationBar: SafeArea(
           child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            padding: const EdgeInsets.fromLTRB(
+                Space.xl, Space.md, Space.xl, Space.md),
             decoration: BoxDecoration(
               color: c.surface,
               border: Border(
@@ -275,8 +277,8 @@ class _VerificationReportScreenState
                         style: FilledButton.styleFrom(
                           backgroundColor: c.primary,
                           minimumSize: const Size.fromHeight(52),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                          shape: const RoundedRectangleBorder(
+                              borderRadius: Radii.mdAll),
                         ),
                         icon: Icon(_isPdf
                             ? Icons.download_outlined
@@ -284,7 +286,7 @@ class _VerificationReportScreenState
                         label: Text(_isPdf ? 'Save PDF' : 'Save to Gallery'),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: Space.sm),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : _share,
@@ -292,8 +294,8 @@ class _VerificationReportScreenState
                           minimumSize: const Size.fromHeight(52),
                           side: BorderSide(
                               color: c.primary, width: c.borderWidth),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                          shape: const RoundedRectangleBorder(
+                              borderRadius: Radii.mdAll),
                         ),
                         icon: const Icon(Icons.share_outlined),
                         label: const Text('Share'),
@@ -312,7 +314,8 @@ class _VerificationReportScreenState
           ),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: const EdgeInsets.fromLTRB(
+              Space.xl, Space.xs, Space.xl, Space.xxl),
           children: [
             _ResultHero(
               ok: ok,
@@ -323,29 +326,27 @@ class _VerificationReportScreenState
                       : 'Size, pixels and format match the portal rules',
               stats: _statsLine(),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(Space.md),
               decoration: BoxDecoration(
                 color: c.surface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: Radii.xlAll,
                 border: c.cardBorder(),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(preset.portalName,
-                      style: TextStyle(fontSize: 13, color: c.mutedInk)),
+                      style: AppText.caption.copyWith(color: c.mutedInk)),
                   Text(
                     preset.slotName,
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: c.ink),
+                    style: AppText.bodyStrong
+                        .copyWith(fontWeight: FontWeight.w700, color: c.ink),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: Space.md),
                   Center(child: _Preview(isPdf: _isPdf, result: result)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Space.sm),
                   for (final check in _report.checks) _CheckRow(check: check),
                 ],
               ),
@@ -387,18 +388,19 @@ class _Preview extends StatelessWidget {
         width: double.infinity,
         decoration: BoxDecoration(
           color: c.primaryWash,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: Radii.mdAll,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.picture_as_pdf_outlined, size: 36, color: c.danger),
-            const SizedBox(width: 10),
+            const SizedBox(width: Space.sm),
             Text(
               pages == null
                   ? 'PDF ready'
                   : 'PDF ready • $pages page${pages == 1 ? '' : 's'}',
-              style: TextStyle(fontWeight: FontWeight.w700, color: c.ink),
+              style: AppText.bodyStrong
+                  .copyWith(fontWeight: FontWeight.w700, color: c.ink),
             ),
           ],
         ),
@@ -407,7 +409,7 @@ class _Preview extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 220),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: Radii.mdAll,
         child: Image.memory(
           result.outputBytes,
           fit: BoxFit.contain,
@@ -434,7 +436,7 @@ class _CheckRow extends StatelessWidget {
     final color =
         passed == null ? c.mutedInk : (passed ? c.verified : c.warning);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: Space.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -443,17 +445,20 @@ class _CheckRow extends StatelessWidget {
               semanticLabel: passed == null
                   ? 'Information'
                   : (passed ? 'Passed' : 'Needs attention')),
-          const SizedBox(width: 10),
+          const SizedBox(width: Space.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(check.label,
-                    style:
-                        TextStyle(fontWeight: FontWeight.w600, color: c.ink)),
-                Text(check.value,
-                    style: AppType.numbers
-                        .copyWith(fontSize: 13, color: c.mutedInk)),
+                    style: AppText.bodyStrong.copyWith(color: c.ink)),
+                Text(
+                  check.value,
+                  style: AppText.caption.copyWith(
+                    color: c.mutedInk,
+                    fontFeatures: AppType.numbers.fontFeatures,
+                  ),
+                ),
               ],
             ),
           ),
@@ -472,15 +477,15 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: Space.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.info_outline, size: 16, color: c.mutedInk),
-          const SizedBox(width: 6),
+          const SizedBox(width: Space.sm),
           Expanded(
             child:
-                Text(text, style: TextStyle(fontSize: 12, color: c.mutedInk)),
+                Text(text, style: AppText.caption.copyWith(color: c.mutedInk)),
           ),
         ],
       ),
@@ -505,10 +510,11 @@ class _ResultHero extends StatelessWidget {
     final c = AppColors.of(context);
     final color = ok ? c.verified : c.warning;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+      padding:
+          const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.xl),
       decoration: BoxDecoration(
         color: ok ? c.verifiedWash : c.warningWash,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Radii.xlAll,
         border: c.cardBorder(color),
       ),
       child: Row(
@@ -530,27 +536,22 @@ class _ResultHero extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Space.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: TextStyle(
+                  style: AppText.bodyStrong.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 15,
                     color: color,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: Space.xs),
                 Text(
                   stats,
-                  style: AppType.numbers.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: c.ink,
-                  ),
+                  style: AppText.numbers.copyWith(color: c.ink),
                 ),
               ],
             ),
