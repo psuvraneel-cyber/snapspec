@@ -17,6 +17,7 @@ class SettingsScreen extends ConsumerWidget {
     final c = AppColors.of(context);
     final l10n = AppLocalizations.of(context);
     final highContrast = ref.watch(highContrastProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final ads = ref.watch(adServiceProvider);
 
     Widget card(List<Widget> children) => Container(
@@ -49,10 +50,49 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           label('Display'),
           card([
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  Space.lg, Space.md, Space.lg, Space.xs),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  highContrast
+                      ? 'Appearance (overridden by High contrast)'
+                      : 'Appearance',
+                  style: AppText.caption.copyWith(color: c.mutedInk),
+                ),
+              ),
+            ),
+            RadioGroup<ThemeMode>(
+              groupValue: themeMode,
+              onChanged: (v) {
+                if (v != null) ref.read(themeModeProvider.notifier).state = v;
+              },
+              child: const Column(
+                children: [
+                  RadioListTile<ThemeMode>(
+                    value: ThemeMode.system,
+                    title: Text('System default'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  RadioListTile<ThemeMode>(
+                    value: ThemeMode.light,
+                    title: Text('Light'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  RadioListTile<ThemeMode>(
+                    value: ThemeMode.dark,
+                    title: Text('Dark'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: c.border),
             SwitchListTile(
               title: const Text('High contrast'),
               subtitle: const Text(
-                  'Black text, thick borders and no gradients. Saved on this device.'),
+                  'Black text, thick borders and no gradients. Overrides Appearance.'),
               value: highContrast,
               onChanged: (v) =>
                   ref.read(highContrastProvider.notifier).state = v,

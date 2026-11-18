@@ -235,6 +235,7 @@ class _OfflineScreen extends StatelessWidget {
                 onPressed: onRetry,
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
                   minimumSize: const Size(200, 52),
                   shape: const RoundedRectangleBorder(
                     borderRadius: Radii.mdAll,

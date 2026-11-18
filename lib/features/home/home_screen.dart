@@ -175,23 +175,22 @@ class _Header extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: c.onHeader.withValues(alpha: 0.18),
                         borderRadius: Radii.smAll,
                       ),
-                      child: const Icon(Icons.crop_free,
-                          color: Colors.white, size: 20),
+                      child: Icon(Icons.crop_free, color: c.onHeader, size: 20),
                     ),
                     const SizedBox(width: Space.md),
                     Text(
                       'SnapSpec',
-                      style: AppText.section.copyWith(color: Colors.white),
+                      style: AppText.section.copyWith(color: c.onHeader),
                     ),
                   ],
                 ),
                 const SizedBox(height: Space.xl),
                 Text(
                   l10n?.homeHeadline ?? 'What are you applying for?',
-                  style: AppText.display.copyWith(color: Colors.white),
+                  style: AppText.display.copyWith(color: c.onHeader),
                 ),
                 const SizedBox(height: Space.xl),
                 Semantics(
@@ -199,10 +198,15 @@ class _Header extends StatelessWidget {
                   label: l10n?.searchExamOrId ?? 'Search exam or ID',
                   excludeSemantics: true,
                   child: Material(
-                    color: Colors.white,
-                    elevation: Elevations.floating,
+                    color: c.surface,
+                    elevation: c.isDark ? Elevations.none : Elevations.floating,
                     shadowColor: const Color(0x401E293B),
-                    borderRadius: Radii.pillAll,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: Radii.pillAll,
+                      side: c.isDark || c.highContrast
+                          ? BorderSide(color: c.border, width: c.borderWidth)
+                          : BorderSide.none,
+                    ),
                     child: InkWell(
                       borderRadius: Radii.pillAll,
                       onTap: () => onSearch(),
@@ -346,11 +350,12 @@ class _ContinueSection extends StatelessWidget {
         _SectionTitle(l10n?.continueWhereLeft ?? 'Continue where you left off'),
         Material(
           color: c.surface,
-          elevation: c.highContrast ? Elevations.none : Elevations.card,
-          shadowColor: const Color(0x331D4ED8),
+          elevation:
+              (c.highContrast || c.isDark) ? Elevations.none : Elevations.card,
+          shadowColor: c.primary.withValues(alpha: 0.2),
           shape: RoundedRectangleBorder(
             borderRadius: Radii.xlAll,
-            side: c.highContrast
+            side: (c.highContrast || c.isDark)
                 ? BorderSide(color: c.border, width: c.borderWidth)
                 : BorderSide.none,
           ),
@@ -387,6 +392,7 @@ class _ContinueSection extends StatelessWidget {
                           onPressed: () => onOpen(g),
                           style: FilledButton.styleFrom(
                             backgroundColor: c.primary,
+                            foregroundColor: c.onPrimary,
                             minimumSize: const Size(96, 48),
                             shape: const RoundedRectangleBorder(
                               borderRadius: Radii.mdAll,

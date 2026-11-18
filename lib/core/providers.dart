@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'database/document_repository.dart';
@@ -11,4 +12,8 @@ final documentRepositoryProvider = Provider<DocumentRepository>((ref) {
 
 final highContrastProvider = StateProvider<bool>((ref) {
   return false;
+});
+
+final themeModeProvider = StateProvider<ThemeMode>((ref) {
+  return ThemeMode.system;
 });

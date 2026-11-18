@@ -14,12 +14,14 @@ enum TintKey { blue, indigo, teal, rose, amber, emerald, slate }
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   final bool highContrast;
+  final bool isDark;
   final Color canvas;
   final Color surface;
   final Color ink;
   final Color mutedInk;
   final Color border;
   final Color primary;
+  final Color onPrimary;
   final Color primaryWash;
   final Color verified;
   final Color verifiedWash;
@@ -33,12 +35,14 @@ class AppColors extends ThemeExtension<AppColors> {
 
   const AppColors({
     required this.highContrast,
+    required this.isDark,
     required this.canvas,
     required this.surface,
     required this.ink,
     required this.mutedInk,
     required this.border,
     required this.primary,
+    required this.onPrimary,
     required this.primaryWash,
     required this.verified,
     required this.verifiedWash,
@@ -53,12 +57,14 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const standard = AppColors(
     highContrast: false,
+    isDark: false,
     canvas: Color(0xFFF8FAFC),
     surface: Colors.white,
     ink: Color(0xFF0F172A),
     mutedInk: Color(0xFF475569),
     border: Color(0xFFE2E8F0),
     primary: Color(0xFF1D4ED8),
+    onPrimary: Colors.white,
     primaryWash: Color(0xFFE0E9FF),
     verified: Color(0xFF047857),
     verifiedWash: Color(0xFFD7F2E6),
@@ -83,15 +89,52 @@ class AppColors extends ThemeExtension<AppColors> {
     },
   );
 
+  /// Deep navy canvas and slate surfaces with light, WCAG-AA legible inks.
+  static const dark = AppColors(
+    highContrast: false,
+    isDark: true,
+    canvas: Color(0xFF0B1220),
+    surface: Color(0xFF121B2E),
+    ink: Color(0xFFE6ECFF),
+    mutedInk: Color(0xFFA5B4CF),
+    border: Color(0xFF24324F),
+    primary: Color(0xFF8FB0FF),
+    onPrimary: Color(0xFF0B1220),
+    primaryWash: Color(0xFF1C2A4D),
+    verified: Color(0xFF5EE0A8),
+    verifiedWash: Color(0xFF0F2E25),
+    warning: Color(0xFFF6B26B),
+    warningWash: Color(0xFF33240F),
+    danger: Color(0xFFFF8A8A),
+    headerGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF1B2F7A), Color(0xFF2A2475)],
+    ),
+    onHeader: Colors.white,
+    borderWidth: 1,
+    tints: {
+      TintKey.blue: Tint(Color(0xFF9DB8FF), Color(0xFF1C2A4D)),
+      TintKey.indigo: Tint(Color(0xFFB7B3FF), Color(0xFF252257)),
+      TintKey.teal: Tint(Color(0xFF6EE3D3), Color(0xFF0E2E2B)),
+      TintKey.rose: Tint(Color(0xFFFF9DB3), Color(0xFF3A1622)),
+      TintKey.amber: Tint(Color(0xFFFFC27A), Color(0xFF33240F)),
+      TintKey.emerald: Tint(Color(0xFF73E2B0), Color(0xFF0F2E25)),
+      TintKey.slate: Tint(Color(0xFFC7D0E0), Color(0xFF1E2738)),
+    },
+  );
+
   /// Pure white surfaces, near-black text, thick dark borders, no gradients.
   static const highContrastLight = AppColors(
     highContrast: true,
+    isDark: false,
     canvas: Colors.white,
     surface: Colors.white,
     ink: Colors.black,
     mutedInk: Color(0xFF1F2937),
     border: Color(0xFF111827),
     primary: Color(0xFF0B2A8A),
+    onPrimary: Colors.white,
     primaryWash: Colors.white,
     verified: Color(0xFF064E3B),
     verifiedWash: Colors.white,

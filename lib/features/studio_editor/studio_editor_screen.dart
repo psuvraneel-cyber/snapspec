@@ -221,7 +221,10 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     if (!mounted) return;
     final c = AppColors.of(context);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
+      content: Text(
+        message,
+        style: error ? TextStyle(color: c.onPrimary) : null,
+      ),
       backgroundColor: error ? c.danger : null,
       behavior: SnackBarBehavior.floating,
     ));
@@ -417,6 +420,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                   onPressed: (_processing || blocking != null) ? null : _run,
                   style: FilledButton.styleFrom(
                     backgroundColor: c.primary,
+                    foregroundColor: c.onPrimary,
                     minimumSize: const Size.fromHeight(54),
                     shape: const RoundedRectangleBorder(
                       borderRadius: Radii.mdAll,
@@ -426,11 +430,11 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                       ? Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const SizedBox(
+                            SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white),
+                                  strokeWidth: 2, color: c.onPrimary),
                             ),
                             const SizedBox(width: Space.md),
                             Flexible(

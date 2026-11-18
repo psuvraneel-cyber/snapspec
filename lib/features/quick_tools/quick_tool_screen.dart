@@ -167,6 +167,7 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
               onPressed: _continue,
               style: FilledButton.styleFrom(
                 backgroundColor: c.primary,
+                foregroundColor: c.onPrimary,
                 minimumSize: const Size.fromHeight(52),
                 shape: const RoundedRectangleBorder(
                   borderRadius: Radii.mdAll,

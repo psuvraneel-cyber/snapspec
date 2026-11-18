@@ -171,7 +171,7 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                         backgroundColor: c.surface,
                         labelStyle: AppText.bodyStrong.copyWith(
                           color: _selectedCategory == cat
-                              ? Colors.white
+                              ? c.onPrimary
                               : c.mutedInk,
                         ),
                         side: BorderSide(

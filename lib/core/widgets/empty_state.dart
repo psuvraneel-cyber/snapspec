@@ -59,6 +59,7 @@ class EmptyState extends StatelessWidget {
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
                   minimumSize: const Size(160, 48),
                   shape: const RoundedRectangleBorder(
                     borderRadius: Radii.mdAll,

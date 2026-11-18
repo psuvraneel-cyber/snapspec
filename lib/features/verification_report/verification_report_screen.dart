@@ -79,7 +79,10 @@ class _VerificationReportScreenState
     if (!mounted) return;
     final c = AppColors.of(context);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text),
+      content: Text(
+        text,
+        style: error ? TextStyle(color: c.onPrimary) : null,
+      ),
       backgroundColor: error ? c.danger : null,
       behavior: SnackBarBehavior.floating,
     ));
@@ -277,6 +280,7 @@ class _VerificationReportScreenState
                         onPressed: _busy ? null : _save,
                         style: FilledButton.styleFrom(
                           backgroundColor: c.primary,
+                          foregroundColor: c.onPrimary,
                           minimumSize: const Size.fromHeight(52),
                           shape: const RoundedRectangleBorder(
                               borderRadius: Radii.mdAll),
@@ -532,7 +536,7 @@ class _ResultHero extends StatelessWidget {
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               child: Icon(
                 ok ? Icons.check_rounded : Icons.priority_high_rounded,
-                color: Colors.white,
+                color: c.onPrimary,
                 size: 30,
               ),
             ),

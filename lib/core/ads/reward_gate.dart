@@ -27,9 +27,10 @@ class RewardGate {
     final watch = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       backgroundColor: c.surface,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Space.xxl, 0, Space.xxl, Space.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -52,6 +53,7 @@ class RewardGate {
                 onPressed: () => Navigator.pop(ctx, true),
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
                   minimumSize: const Size.fromHeight(52),
                   shape:
                       const RoundedRectangleBorder(borderRadius: Radii.mdAll),

@@ -11,7 +11,7 @@ import 'features/home/home_shell.dart';
 import 'l10n/app_localizations.dart';
 
 export 'core/providers.dart'
-    show documentRepositoryProvider, highContrastProvider;
+    show documentRepositoryProvider, highContrastProvider, themeModeProvider;
 
 bool _fontLicenseRegistered = false;
 
@@ -40,8 +40,14 @@ void main() {
   runApp(const ProviderScope(child: DocumentShrinkingApp()));
 }
 
-ThemeData buildAppTheme({required bool highContrast}) {
-  final c = highContrast ? AppColors.highContrastLight : AppColors.standard;
+ThemeData buildAppTheme({
+  required bool highContrast,
+  Brightness brightness = Brightness.light,
+}) {
+  final isDark = !highContrast && brightness == Brightness.dark;
+  final c = highContrast
+      ? AppColors.highContrastLight
+      : (isDark ? AppColors.dark : AppColors.standard);
   final scheme = highContrast
       ? const ColorScheme.highContrastLight(
           primary: Color(0xFF0B2A8A),
@@ -49,23 +55,49 @@ ThemeData buildAppTheme({required bool highContrast}) {
         )
       : ColorScheme.fromSeed(
           seedColor: const Color(0xFF2563EB),
+          brightness: isDark ? Brightness.dark : Brightness.light,
           primary: c.primary,
+          onPrimary: c.onPrimary,
           surface: c.surface,
+          onSurface: c.ink,
+          error: c.danger,
+          onError: c.onPrimary,
         );
   return ThemeData(
+    brightness: isDark ? Brightness.dark : Brightness.light,
     fontFamily: AppText.family,
     textTheme: AppText.textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
     colorScheme: scheme,
     scaffoldBackgroundColor: c.canvas,
+    canvasColor: c.canvas,
+    cardColor: c.surface,
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: isDark ? c.surface : null,
+      contentTextStyle: isDark ? AppText.body.copyWith(color: c.ink) : null,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: c.primary,
+        foregroundColor: c.onPrimary,
+      ),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.canvas,
       foregroundColor: c.ink,
       scrolledUnderElevation: Elevations.none,
-      // Dark status-bar icons on light pages.
-      systemOverlayStyle: const SystemUiOverlayStyle(
+      systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
       ),
       titleTextStyle: AppText.title.copyWith(color: c.ink),
     ),
@@ -76,13 +108,38 @@ ThemeData buildAppTheme({required bool highContrast}) {
     }),
     dividerColor: c.border,
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.highContrast ? Colors.white : null,
+      backgroundColor: c.highContrast ? Colors.white : c.surface,
+      surfaceTintColor: Colors.transparent,
       indicatorColor: c.highContrast ? const Color(0xFFD6DEFF) : c.primaryWash,
+      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color:
+                states.contains(WidgetState.selected) ? c.primary : c.mutedInk,
+          )),
+      labelTextStyle:
+          WidgetStateProperty.resolveWith((states) => AppText.caption.copyWith(
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color:
+                    states.contains(WidgetState.selected) ? c.ink : c.mutedInk,
+              )),
     ),
     extensions: [c],
     useMaterial3: true,
   );
 }
+
+String _encodeThemeMode(ThemeMode mode) => switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+
+ThemeMode _decodeThemeMode(Object? raw) => switch (raw) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
 
 class DocumentShrinkingApp extends ConsumerStatefulWidget {
   /// Injectable for tests; defaults to the on-device settings file.
@@ -110,6 +167,10 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     if (saved['high_contrast'] == true) {
       ref.read(highContrastProvider.notifier).state = true;
     }
+    if (saved['theme_mode'] != null) {
+      ref.read(themeModeProvider.notifier).state =
+          _decodeThemeMode(saved['theme_mode']);
+    }
   }
 
   @override
@@ -117,7 +178,13 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     ref.listen<bool>(highContrastProvider, (prev, next) {
       if (prev != next) _settings.save({'high_contrast': next});
     });
+    ref.listen<ThemeMode>(themeModeProvider, (prev, next) {
+      if (prev != next) {
+        _settings.save({'theme_mode': _encodeThemeMode(next)});
+      }
+    });
     final highContrast = ref.watch(highContrastProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
       title: 'SnapSpec: Photo & PDF Tools',
@@ -125,7 +192,15 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: buildAppTheme(highContrast: highContrast),
+      theme: buildAppTheme(
+        highContrast: highContrast,
+        brightness: Brightness.light,
+      ),
+      darkTheme: buildAppTheme(
+        highContrast: highContrast,
+        brightness: Brightness.dark,
+      ),
+      themeMode: highContrast ? ThemeMode.light : themeMode,
       // The internet gate wraps the navigator so it also covers pushed screens.
       builder: (context, child) => InternetGate(child: child!),
       home: const HomeShell(),

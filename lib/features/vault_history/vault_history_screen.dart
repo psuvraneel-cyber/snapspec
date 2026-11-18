@@ -50,10 +50,14 @@ class VaultHistoryScreen extends ConsumerWidget {
           text: title);
     } catch (e) {
       if (context.mounted) {
+        final c = AppColors.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not share: $e'),
-            backgroundColor: AppColors.of(context).danger,
+            content: Text(
+              'Could not share: $e',
+              style: TextStyle(color: c.onPrimary),
+            ),
+            backgroundColor: c.danger,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -77,7 +81,9 @@ class VaultHistoryScreen extends ConsumerWidget {
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-                backgroundColor: AppColors.of(context).danger),
+              backgroundColor: AppColors.of(context).danger,
+              foregroundColor: AppColors.of(context).onPrimary,
+            ),
             child: const Text('Delete'),
           ),
         ],
