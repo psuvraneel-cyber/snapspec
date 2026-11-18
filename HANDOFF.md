@@ -5,8 +5,8 @@ Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-
 - **App name:** SnapSpec: Photo & PDF Tools
 - **Package / applicationId:** `com.suvraneel.snapspec` (Dart package name in pubspec is still `document_shrinking` – imports use `package:document_shrinking/...`; that is fine, do not rename)
 - **Flutter:** 3.41.x stable, Dart 3.x, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's bundled JBR is Java 25 and breaks Gradle CLI)
-- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **62 passing** · debug APK builds.
-- **Version control:** the app is **NOT in git yet**. Only `website/` is a git repo (pushed to GitHub Pages). Run `git init` + first commit before big changes (`android/key.properties` and `*.jks` are already git-ignored).
+- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **73 passing** · debug APK builds (`android-x64`).
+- **Version control:** initialized on `main` and published to private GitHub repo `psuvraneel-cyber/snapspec`. `website/` is ignored (`/website/`) because it is its own separate GitHub Pages repo; `android/key.properties` and `*.jks` are ignored by `android/.gitignore`.
 
 ---
 
@@ -14,19 +14,20 @@ Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-
 
 | Path | What it is |
 |---|---|
-| `main.dart` | `DocumentShrinkingApp` – theme (`buildAppTheme`), edge-to-edge, `InternetGate` wraps navigator via `MaterialApp.builder`, restores high-contrast setting |
-| `core/providers.dart` | `documentRepositoryProvider`, `highContrastProvider` |
-| `core/theme/app_palette.dart` | **`AppColors` ThemeExtension** (`standard`, `highContrastLight`) – read with `AppColors.of(context)`; `Tint`/`TintKey`; `AppType.numbers` (tabular figures) |
+| `main.dart` | `DocumentShrinkingApp` – theme (`buildAppTheme` for light, dark, and high contrast), edge-to-edge, `InternetGate` wraps navigator via `MaterialApp.builder`, restores high-contrast and `theme_mode` settings, registers Plus Jakarta Sans OFL licence |
+| `core/providers.dart` | `documentRepositoryProvider`, `highContrastProvider`, `themeModeProvider` |
+| `core/theme/app_palette.dart` | **`AppColors` ThemeExtension** (`standard`, `dark`, `highContrastLight`, with `onPrimary`/`isDark`) – read with `AppColors.of(context)`; `Tint`/`TintKey`; `AppType.numbers` (Plus Jakarta Sans tabular figures) |
+| `core/theme/tokens.dart` | Design tokens: `Space` (`xs`–`xxxl`), `Radii` (`sm`–`pill` + `BorderRadius` getters), `Elevations`, `AppText` type scale mapped into `ThemeData.textTheme` |
 | `core/ads/ad_service.dart` | `AdService` interface, `GoogleAdService` (UMP consent → MobileAds init, preload rewarded/interstitial, `ready` ValueListenable), `NoAdService` (tests), `connectivityCheckProvider`, `adServiceProvider` |
 | `core/ads/admob_controller.dart` | Unit IDs via `--dart-define` (test IDs unless `ENV=prod`), interstitial cap (1 per 2 exports, 90 s), `decide()` rewarded-unlock rule, `testDeviceIds` |
 | `core/ads/ad_banner.dart` | `AdBannerSlot` (anchored / inline adaptive banner; hides until ready / on failure) |
 | `core/ads/reward_gate.dart` | Opt-in "Watch a short ad" bottom sheet → rewarded ad → unlock decision |
 | `core/database/document_repository.dart` + `vault_store.dart` | Vault persisted as files + `index.json` in app documents; `markUnlocked`, `isSlotDone`, ChangeNotifier |
-| `core/settings_store.dart` | `settings.json` (high_contrast) |
+| `core/settings_store.dart` | `settings.json` (`high_contrast`, `theme_mode`: `'system'\|'light'\|'dark'`) |
 | `core/legal.dart` | Legal URLs, short/full non-affiliation disclaimer, official sources, `Legal.open()` (url_launcher) |
 | `core/share_intake.dart` | MethodChannel `snapspec/share` – files shared from other apps (native side in `MainActivity.kt`) |
 | `core/utils/` | `binary_kb_compressor.dart` (ShrinkEngine: crop/contain, slate below photo, binary-search KB, DPI, padding), `pdf_shrinker.dart` (multi-page, min-KB padding via Info dict), `pdf_rasterizer.dart` (printing), `slate_renderer.dart` (Unicode name strip, equal font size), `compliance_checker.dart` (re-reads output: format, real px, KB, DPI / PDF header+EOF+pages), `dpi_header_patcher.dart` |
-| `core/widgets/` | `skeleton.dart` (SkeletonBox, HomeSkeleton, ListSkeleton), `pressable.dart` (press-scale) |
+| `core/widgets/` | `skeleton.dart` (`SkeletonBox`, `HomeSkeleton`, `ListSkeleton`), `pressable.dart` (press-scale), `page_header.dart` (`SnapAppBar`), `empty_state.dart` (`EmptyState`) |
 | `features/gate/internet_gate.dart` | `BootScreen` (continues splash), offline screen, background ad init, cross-fade |
 | `features/home/` | `home_shell.dart` (NavigationBar Home/Vault/Settings, share-intake routing), `home_screen.dart` (gradient header, Continue card, Popular portals tiles w/ Hero badge, inline banner, Quick tools, categories, legal footer) |
 | `features/portal/portal_screen.dart` | Portal checklist (Hero badge, progress, slots, anchored banner) |
@@ -37,8 +38,9 @@ Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-
 | `models/` | `portal_preset.dart` (has optional `sourceUrl`/`lastVerified`), `portal_group.dart` (short names, monograms, tints), `document_models.dart` (`exportUnlocked`), `input_file.dart` |
 | `l10n/` | English only (`app_en.arb`); Hindi/Bengali were removed on purpose |
 
-Assets: `assets/presets/portal_specs_v1.json` (156 presets, **unverified template data**), `assets/icon/app_icon.png` (1024 source), `assets/icon/splash_art.png`.
+Assets: `assets/presets/portal_specs_v1.json` (156 presets, **unverified template data**), `assets/icon/app_icon.png` (1024 source), `assets/icon/splash_art.png`, `assets/fonts/PlusJakartaSans/` (static TTFs 400–800 + `OFL.txt`).
 Tooling: `tool/generate_icons.dart` (adaptive icon, splash icons, store art), `scripts/build_release.ps1`.
+Docs: `docs/phase2_plan.md`.
 
 ## 2. Done (all verified)
 
@@ -51,12 +53,15 @@ Tooling: `tool/generate_icons.dart` (adaptive icon, splash icons, store art), `s
 - **Legal (live):** https://psuvraneel-cyber.github.io/snapspec/{privacy,terms,disclaimer}.html and https://psuvraneel-cyber.github.io/app-ads.txt. Source in `website/` (own git repo → `psuvraneel-cyber/psuvraneel-cyber.github.io`). In-app disclaimer: Home footer, portal note, Settings → About & legal.
 - Adaptive icon (bg `#001559`), Play icon 512 + feature graphic in `store_assets/`.
 - **Polish pass 1:** branded splash (Android 12+ `values-v31` + legacy), `BootScreen` continuing splash, ads init no longer blocks launch, skeletons, edge-to-edge + status-bar icon colours, FadeForwards page transitions, Hero portal badge, press-scale tiles, animated progress ring, haptics, Result hero stats, Studio step labels.
+- **Polish pass 2 (Phase 2):** bundled Plus Jakarta Sans static TTFs (400–800, 630 KB raw) + SIL OFL registered via `LicenseRegistry` & Settings → Open-source licences (`slate_renderer.dart` kept on system font for Unicode Indic names); design tokens (`Space`, `Radii`, `Elevations`, `AppText`) applied across all screens (0 raw `fontSize:` in `lib/features/`); shared `SnapAppBar` across all 7 secondary screens; `EmptyState` for Vault (with "Fit your first document" Home tab CTA), Search (with "Clear search"), and Portal (defensive); full dark mode (`AppColors.dark`, WCAG AA ≥ 4.5:1 verified across every token pair) with `themeModeProvider`, persisted `theme_mode` in `settings.json`, Settings → Display Appearance `RadioGroup<ThemeMode>` (System default / Light / Dark), and High contrast override. Covered by 11 new tests in `test/ui/phase2_test.dart`.
 
 ## 3. Open items
 
-**Phase 2 polish (next):** bundled typeface (Plus Jakarta Sans, OFL), empty states, consistent page headers + spacing/radius tokens, full dark mode. Full prompt: `PHASE2_ANTIGRAVITY_PROMPT.md`.
+**Next – full audit:** evidence-based review with an App Quality Score and a Play Store Readiness Score (fixed rubrics, claims ledger, read-only). Prompt: `AUDIT_ANTIGRAVITY_PROMPT.md`; output goes to `docs/audit/AUDIT_REPORT.md`.
 
-**After Phase 2 – full audit:** evidence-based review with an App Quality Score and a Play Store Readiness Score (fixed rubrics, claims ledger, read-only). Prompt: `AUDIT_ANTIGRAVITY_PROMPT.md`; output goes to `docs/audit/AUDIT_REPORT.md`.
+**Leftovers / optional:**
+- Optional emulator visual screenshot pass (`docs/phase2_screens/`) in light, dark, and high contrast was not run during Phase 2.
+- Pre-existing light palette `AppColors.standard.warning` on `warningWash` (`#B45309` on `#FDEBD3`) has 4.30:1 contrast (kept unchanged per Phase 2 constraint not to alter light palette colours; consider darkening `warning` slightly in a future pass).
 
 **User-only tasks:**
 1. AdMob → **Fix it** (payment profile: name, address, tax). Add own phone in AdMob → Settings → Test devices.
