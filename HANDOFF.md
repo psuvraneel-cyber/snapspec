@@ -1,0 +1,75 @@
+# SnapSpec – Handoff (18 Nov 2026)
+
+Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-ID portal rules (px, KB window, DPI), processed on-device, monetised with Google AdMob.
+
+- **App name:** SnapSpec: Photo & PDF Tools
+- **Package / applicationId:** `com.suvraneel.snapspec` (Dart package name in pubspec is still `document_shrinking` – imports use `package:document_shrinking/...`; that is fine, do not rename)
+- **Flutter:** 3.41.x stable, Dart 3.x, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's bundled JBR is Java 25 and breaks Gradle CLI)
+- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **62 passing** · debug APK builds.
+- **Version control:** the app is **NOT in git yet**. Only `website/` is a git repo (pushed to GitHub Pages). Run `git init` + first commit before big changes (`android/key.properties` and `*.jks` are already git-ignored).
+
+---
+
+## 1. Architecture map (lib/)
+
+| Path | What it is |
+|---|---|
+| `main.dart` | `DocumentShrinkingApp` – theme (`buildAppTheme`), edge-to-edge, `InternetGate` wraps navigator via `MaterialApp.builder`, restores high-contrast setting |
+| `core/providers.dart` | `documentRepositoryProvider`, `highContrastProvider` |
+| `core/theme/app_palette.dart` | **`AppColors` ThemeExtension** (`standard`, `highContrastLight`) – read with `AppColors.of(context)`; `Tint`/`TintKey`; `AppType.numbers` (tabular figures) |
+| `core/ads/ad_service.dart` | `AdService` interface, `GoogleAdService` (UMP consent → MobileAds init, preload rewarded/interstitial, `ready` ValueListenable), `NoAdService` (tests), `connectivityCheckProvider`, `adServiceProvider` |
+| `core/ads/admob_controller.dart` | Unit IDs via `--dart-define` (test IDs unless `ENV=prod`), interstitial cap (1 per 2 exports, 90 s), `decide()` rewarded-unlock rule, `testDeviceIds` |
+| `core/ads/ad_banner.dart` | `AdBannerSlot` (anchored / inline adaptive banner; hides until ready / on failure) |
+| `core/ads/reward_gate.dart` | Opt-in "Watch a short ad" bottom sheet → rewarded ad → unlock decision |
+| `core/database/document_repository.dart` + `vault_store.dart` | Vault persisted as files + `index.json` in app documents; `markUnlocked`, `isSlotDone`, ChangeNotifier |
+| `core/settings_store.dart` | `settings.json` (high_contrast) |
+| `core/legal.dart` | Legal URLs, short/full non-affiliation disclaimer, official sources, `Legal.open()` (url_launcher) |
+| `core/share_intake.dart` | MethodChannel `snapspec/share` – files shared from other apps (native side in `MainActivity.kt`) |
+| `core/utils/` | `binary_kb_compressor.dart` (ShrinkEngine: crop/contain, slate below photo, binary-search KB, DPI, padding), `pdf_shrinker.dart` (multi-page, min-KB padding via Info dict), `pdf_rasterizer.dart` (printing), `slate_renderer.dart` (Unicode name strip, equal font size), `compliance_checker.dart` (re-reads output: format, real px, KB, DPI / PDF header+EOF+pages), `dpi_header_patcher.dart` |
+| `core/widgets/` | `skeleton.dart` (SkeletonBox, HomeSkeleton, ListSkeleton), `pressable.dart` (press-scale) |
+| `features/gate/internet_gate.dart` | `BootScreen` (continues splash), offline screen, background ad init, cross-fade |
+| `features/home/` | `home_shell.dart` (NavigationBar Home/Vault/Settings, share-intake routing), `home_screen.dart` (gradient header, Continue card, Popular portals tiles w/ Hero badge, inline banner, Quick tools, categories, legal footer) |
+| `features/portal/portal_screen.dart` | Portal checklist (Hero badge, progress, slots, anchored banner) |
+| `features/home_search/home_search_screen.dart` | Search/browse + **pick mode** (`onPick`) used for shared files |
+| `features/studio_editor/studio_editor_screen.dart` | Upload (camera/gallery/files, multi-page for PDF slots, keep-original PDF), options, step labels while processing. **No ads here (policy).** |
+| `features/verification_report/verification_report_screen.dart` | `_ResultHero` (animated badge + "3.0 MB → 22.0 KB · 413 × 531 px"), checks, Save (Gallery / SAF PDF) + Share behind rewarded gate, auto-Vault, interstitial on leave |
+| `features/vault_history/`, `features/settings/`, `features/quick_tools/` | Vault (share gated if not unlocked, delete), Settings (high contrast, privacy, consent, About & legal), custom-size tools |
+| `models/` | `portal_preset.dart` (has optional `sourceUrl`/`lastVerified`), `portal_group.dart` (short names, monograms, tints), `document_models.dart` (`exportUnlocked`), `input_file.dart` |
+| `l10n/` | English only (`app_en.arb`); Hindi/Bengali were removed on purpose |
+
+Assets: `assets/presets/portal_specs_v1.json` (156 presets, **unverified template data**), `assets/icon/app_icon.png` (1024 source), `assets/icon/splash_art.png`.
+Tooling: `tool/generate_icons.dart` (adaptive icon, splash icons, store art), `scripts/build_release.ps1`.
+
+## 2. Done (all verified)
+
+- Engine fixes: aspect-safe crop/contain, slate below photo, Unicode slate, PDF input rasterised, PDF min-KB, real compliance checks (no self-reported values).
+- Portal-first UI (Stitch "Bold & Warm" Variant B), theme-aware colours + persisted high contrast, redesigned Studio/Result.
+- Persistent Vault, share-to-app (native), multi-page PDF, keep-original PDF, Save/Share split.
+- **Ads (internet required):** banners (Home inline, Search/Portal anchored, Vault inline, Result inline), rewarded ad on every save/share (1 ad per file, no-fill fallback, offline blocked), capped interstitial on leaving Result, UMP consent + Privacy choices, test-device support. Verified on emulator with Google test ads.
+- **Real AdMob:** account under the user's Google account (payment country India). App ID `ca-app-pub-4491880979711157~7614988795`; units in `config/admob.prod.json` (banner `/7840998319`, interstitial `/6582263671`, rewarded `/4820083302`). Release builds use real IDs, debug uses test IDs; Gradle refuses a Play bundle without `ENV=prod` + real App ID.
+- **Signing:** `android/upload-keystore.jks` + `android/key.properties` (alias `upload`), verified. Upload cert SHA-256 `18:56:A5:60:99:12:74:D0:F7:62:05:08:C4:42:57:AF:00:2E:CD:06:38:C2:03:B9:E7:C3:67:48:6F:BC:A5:25`.
+- **Legal (live):** https://psuvraneel-cyber.github.io/snapspec/{privacy,terms,disclaimer}.html and https://psuvraneel-cyber.github.io/app-ads.txt. Source in `website/` (own git repo → `psuvraneel-cyber/psuvraneel-cyber.github.io`). In-app disclaimer: Home footer, portal note, Settings → About & legal.
+- Adaptive icon (bg `#001559`), Play icon 512 + feature graphic in `store_assets/`.
+- **Polish pass 1:** branded splash (Android 12+ `values-v31` + legacy), `BootScreen` continuing splash, ads init no longer blocks launch, skeletons, edge-to-edge + status-bar icon colours, FadeForwards page transitions, Hero portal badge, press-scale tiles, animated progress ring, haptics, Result hero stats, Studio step labels.
+
+## 3. Open items
+
+**Phase 2 polish (next):** bundled typeface (Plus Jakarta Sans, OFL), empty states, consistent page headers + spacing/radius tokens, full dark mode. Full prompt: `PHASE2_ANTIGRAVITY_PROMPT.md`.
+
+**After Phase 2 – full audit:** evidence-based review with an App Quality Score and a Play Store Readiness Score (fixed rubrics, claims ledger, read-only). Prompt: `AUDIT_ANTIGRAVITY_PROMPT.md`; output goes to `docs/audit/AUDIT_REPORT.md`.
+
+**User-only tasks:**
+1. AdMob → **Fix it** (payment profile: name, address, tax). Add own phone in AdMob → Settings → Test devices.
+2. Back up `upload-keystore.jks` + password off this PC; consider changing the password (`keytool -storepasswd`), then update both lines of `key.properties`.
+3. Play Console: privacy URL above; developer website `https://psuvraneel-cyber.github.io`; Ads = yes; Data safety (device/other IDs → advertising ID shared with Google for ads; files not collected); content rating; target audience 18+; listing (include non-affiliation disclaimer); screenshots.
+4. Build: `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` → upload AAB to Internal testing → Closed testing (personal accounts: 12+ testers for 14 days) → production.
+5. After live: AdMob → app settings → App store details → link listing (starts AdMob review). Real ads are limited until approved.
+6. Have the privacy policy/terms reviewed by a qualified person; verify preset specs against official notices (fill `source_url` + `last_verified` in the JSON → app then shows "Checked against the official notice").
+
+## 4. Gotchas
+
+- **Tests:** always override `adServiceProvider` with `NoAdService()` and `connectivityCheckProvider` with `() async => true` (see `test/ui/screens_smoke_test.dart` `createTestApp`). Anything with an indeterminate progress indicator or repeating animation (BootScreen, SkeletonBox, processing spinner) will make `pumpAndSettle` time out if left on screen; pump past `InternetGate.minBootTime` (700 ms) and use runAsync/pump loops for isolate work (pattern in the Studio smoke test).
+- Use `AppColors.of(context)` for every colour – never hard-code hex in widgets (high contrast depends on it).
+- AdMob policy: no ads in Studio or next to Save/Share; rewarded must stay opt-in; interstitial cap stays.
+- Emulator on this PC: start with `-gpu swiftshader_indirect -memory 2048`; build the APK **before** starting the emulator (16 GB RAM, OOM otherwise); screenshots via `adb shell screencap -p /data/local/tmp/a.png` (don't save into /sdcard – it lands in the Gallery).
+- `flutter gen-l10n` after editing `app_en.arb`. Fonts must be bundled locally (no runtime downloads – app must not fetch fonts at launch).

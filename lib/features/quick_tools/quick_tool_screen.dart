@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/theme/app_palette.dart';
+import '../../models/portal_preset.dart';
+import '../studio_editor/studio_editor_screen.dart';
+
+enum QuickToolMode {
+  photo('Resize photo to KB'),
+  pdf('Compress PDF'),
+  signature('Signature cleaner');
+
+  final String label;
+  const QuickToolMode(this.label);
+}
+
+/// Custom size for portals that are not in the catalogue.
+class QuickToolScreen extends StatefulWidget {
+  final QuickToolMode mode;
+
+  const QuickToolScreen({super.key, required this.mode});
+
+  @override
+  State<QuickToolScreen> createState() => _QuickToolScreenState();
+}
+
+class _QuickToolScreenState extends State<QuickToolScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _w;
+  late final TextEditingController _h;
+  late final TextEditingController _minKb;
+  late final TextEditingController _maxKb;
+  int _dpi = 200;
+
+  bool get _isPdf => widget.mode == QuickToolMode.pdf;
+
+  @override
+  void initState() {
+    super.initState();
+    final sig = widget.mode == QuickToolMode.signature;
+    _w = TextEditingController(text: sig ? '140' : '200');
+    _h = TextEditingController(text: sig ? '60' : '230');
+    _minKb = TextEditingController(text: _isPdf ? '50' : '10');
+    _maxKb = TextEditingController(text: _isPdf ? '300' : (sig ? '20' : '50'));
+    if (_isPdf) _dpi = 150;
+  }
+
+  @override
+  void dispose() {
+    _w.dispose();
+    _h.dispose();
+    _minKb.dispose();
+    _maxKb.dispose();
+    super.dispose();
+  }
+
+  String? _positive(String? v, {int max = 10000}) {
+    final n = int.tryParse(v ?? '');
+    if (n == null || n <= 0) return 'Enter a number';
+    if (n > max) return 'Max $max';
+    return null;
+  }
+
+  void _continue() {
+    if (!_formKey.currentState!.validate()) return;
+    final minKb = int.parse(_minKb.text);
+    final maxKb = int.parse(_maxKb.text);
+    if (minKb >= maxKb) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Minimum KB must be smaller than maximum KB'),
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+    final preset = PortalPreset(
+      presetId: 'custom_${widget.mode.name}',
+      category: 'Custom',
+      portalName: 'Custom size',
+      slotName: widget.mode.label,
+      docFormat: _isPdf ? 'PDF' : 'JPG',
+      targetWidthPx: _isPdf ? 1240 : int.parse(_w.text),
+      targetHeightPx: _isPdf ? 1754 : int.parse(_h.text),
+      targetDpi: _dpi,
+      minSizeKb: minKb,
+      maxSizeKb: maxKb,
+      requiresWhiteBgClean: widget.mode == QuickToolMode.signature,
+    );
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => StudioEditorScreen(preset: preset),
+    ));
+  }
+
+  Widget _numberField(TextEditingController c, String label,
+      {String? suffix, int max = 10000}) {
+    return TextFormField(
+      controller: c,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: AppType.numbers,
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: suffix,
+        border: const OutlineInputBorder(),
+      ),
+      validator: (v) => _positive(v, max: max),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Scaffold(
+      backgroundColor: c.canvas,
+      appBar: AppBar(
+        backgroundColor: c.canvas,
+        scrolledUnderElevation: 0,
+        title: Text(widget.mode.label),
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              _isPdf
+                  ? 'Enter the file size limit from your form. Scans and PDFs are rebuilt to fit.'
+                  : 'Enter the size rules from your form. Check the official notice for exact values.',
+              style: TextStyle(color: c.mutedInk),
+            ),
+            const SizedBox(height: 20),
+            if (!_isPdf) ...[
+              Row(
+                children: [
+                  Expanded(child: _numberField(_w, 'Width', suffix: 'px')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _numberField(_h, 'Height', suffix: 'px')),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
+            Row(
+              children: [
+                Expanded(
+                    child: _numberField(_minKb, 'Min size',
+                        suffix: 'KB', max: 20000)),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: _numberField(_maxKb, 'Max size',
+                        suffix: 'KB', max: 20000)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<int>(
+              initialValue: _dpi,
+              decoration: const InputDecoration(
+                labelText: 'DPI',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                const DropdownMenuItem(value: 96, child: Text('96 DPI')),
+                const DropdownMenuItem(value: 150, child: Text('150 DPI')),
+                const DropdownMenuItem(value: 200, child: Text('200 DPI')),
+                const DropdownMenuItem(value: 300, child: Text('300 DPI')),
+              ],
+              onChanged: (v) => setState(() => _dpi = v ?? _dpi),
+            ),
+            const SizedBox(height: 28),
+            FilledButton(
+              onPressed: _continue,
+              style: FilledButton.styleFrom(
+                backgroundColor: c.primary,
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Continue',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

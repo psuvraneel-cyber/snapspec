@@ -1,0 +1,309 @@
+export '../../core/providers.dart';
+
+import '../../core/ads/ad_banner.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/providers.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/portal_group.dart';
+import '../../models/portal_preset.dart';
+import '../portal/portal_screen.dart';
+import '../studio_editor/studio_editor_screen.dart';
+
+/// Search & browse every preset (opened from the home search bar or a
+/// category row).
+class HomeSearchScreen extends ConsumerStatefulWidget {
+  final String initialCategory;
+  final bool autofocus;
+
+  /// Pick mode (used for files shared from other apps): tapping a document
+  /// calls this instead of opening the Studio.
+  final void Function(PortalPreset preset)? onPick;
+  final String? pickTitle;
+  final String? pickMessage;
+
+  const HomeSearchScreen({
+    super.key,
+    this.initialCategory = 'All',
+    this.autofocus = false,
+    this.onPick,
+    this.pickTitle,
+    this.pickMessage,
+  });
+
+  @override
+  ConsumerState<HomeSearchScreen> createState() => _HomeSearchScreenState();
+}
+
+class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
+  String _searchQuery = '';
+  late String _selectedCategory = widget.initialCategory;
+  bool _loaded = false;
+
+  static const _categories = [
+    'All',
+    'Exams',
+    'Banking',
+    'University',
+    'Govt_ID'
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initCatalog();
+  }
+
+  Future<void> _initCatalog() async {
+    final repo = ref.read(documentRepositoryProvider);
+    if (!repo.isSeeded) {
+      await repo.seedPresetsFromAsset();
+    }
+    try {
+      await repo.loadVault();
+    } catch (_) {
+      // Vault failures must never block the preset catalog.
+    }
+    if (mounted) {
+      setState(() => _loaded = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final repo = ref.watch(documentRepositoryProvider);
+    final l10n = AppLocalizations.of(context);
+
+    final List<PortalPreset> presets = _loaded
+        ? repo.searchPresets(query: _searchQuery, category: _selectedCategory)
+        : [];
+    final slotCounts = <String, int>{};
+    if (_loaded) {
+      for (final p in repo.allPresets) {
+        slotCounts[p.portalName] = (slotCounts[p.portalName] ?? 0) + 1;
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: c.canvas,
+      appBar: AppBar(
+        backgroundColor: c.canvas,
+        scrolledUnderElevation: 0,
+        title: Text(
+            widget.pickTitle ?? l10n?.findYourPortal ?? 'Find your portal'),
+      ),
+      bottomNavigationBar: const AdBannerSlot(),
+      body: Column(
+        children: [
+          if (widget.pickMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                widget.pickMessage!,
+                style: TextStyle(color: c.mutedInk),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              autofocus: widget.autofocus,
+              decoration: InputDecoration(
+                hintText: l10n?.searchExamOrId ?? 'Search exam or ID',
+                prefixIcon: Icon(Icons.search, color: c.primary),
+                filled: true,
+                fillColor: c.surface,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: c.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: c.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: c.primary, width: 1.5),
+                ),
+              ),
+              onChanged: (value) => setState(() => _searchQuery = value),
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                for (final cat in _categories)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: ChoiceChip(
+                        label: Text(cat == 'All'
+                            ? 'All'
+                            : PortalNaming.categoryLabel(cat)),
+                        selected: _selectedCategory == cat,
+                        showCheckmark: false,
+                        selectedColor: c.primary,
+                        backgroundColor: c.surface,
+                        labelStyle: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: _selectedCategory == cat
+                              ? Colors.white
+                              : c.mutedInk,
+                        ),
+                        side: BorderSide(
+                          color:
+                              _selectedCategory == cat ? c.primary : c.border,
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = cat),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: !_loaded
+                ? const ListSkeleton()
+                : presets.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'No portal specifications found for "$_searchQuery"',
+                            style: TextStyle(color: c.mutedInk),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        itemCount: presets.length,
+                        itemBuilder: (context, index) => _PresetRow(
+                          preset: presets[index],
+                          onPick: widget.onPick,
+                          portalSlotCount:
+                              slotCounts[presets[index].portalName] ?? 1,
+                        ),
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PresetRow extends StatelessWidget {
+  final PortalPreset preset;
+  final int portalSlotCount;
+  final void Function(PortalPreset preset)? onPick;
+
+  const _PresetRow({
+    required this.preset,
+    required this.portalSlotCount,
+    this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final p = preset;
+    final tint = c.tint(PortalNaming.tintKey(p.portalName, p.category));
+    final spec = p.docFormat.toUpperCase() == 'PDF'
+        ? '${p.minSizeKb}–${p.maxSizeKb} KB • PDF'
+        : '${p.targetWidthPx}×${p.targetHeightPx} px • ${p.minSizeKb}–${p.maxSizeKb} KB';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onPick != null
+              ? onPick!(p)
+              : Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => StudioEditorScreen(preset: p),
+                )),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: c.cardBorder(),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tint.wash,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: FittedBox(
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Text(
+                        PortalNaming.monogram(p.portalName),
+                        style: TextStyle(
+                          color: tint.ink,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${PortalNaming.shortName(p.portalName)} — ${p.slotName}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: c.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        spec,
+                        style: AppType.numbers.copyWith(
+                          fontSize: 12,
+                          color: c.mutedInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (portalSlotCount > 1 && onPick == null)
+                  IconButton(
+                    tooltip: 'All $portalSlotCount documents for this portal',
+                    icon: Icon(Icons.checklist_rounded, color: c.primary),
+                    onPressed: () =>
+                        Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => PortalScreen(portalName: p.portalName),
+                    )),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Icon(Icons.chevron_right, color: c.mutedInk),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

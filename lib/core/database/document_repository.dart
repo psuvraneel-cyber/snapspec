@@ -1,0 +1,174 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import '../../models/portal_preset.dart';
+import '../../models/document_models.dart';
+import 'vault_store.dart';
+
+/// Local-first Repository managing PortalPresets, Documents, Versions, and AuditLogs.
+///
+/// The Verified Vault is persisted through [VaultStore] (files + JSON index on
+/// the device). Without a store (tests) everything stays in memory.
+class DocumentRepository extends ChangeNotifier {
+  DocumentRepository({VaultStore? store}) : _store = store;
+
+  final VaultStore? _store;
+  final Map<String, Uint8List> _memoryOutputs = {};
+  bool _vaultLoaded = false;
+  bool get vaultLoaded => _vaultLoaded;
+
+  final List<PortalPreset> _presets = [];
+  final List<DocumentRecord> _documents = [];
+  final List<DocumentVersion> _versions = [];
+  final List<AuditLog> _auditLogs = [];
+  UserPreference _preference = const UserPreference(userId: 'local_anon_user');
+
+  bool get isSeeded => _presets.isNotEmpty;
+  List<PortalPreset> get allPresets => List.unmodifiable(_presets);
+  List<DocumentVersion> get allVersions => List.unmodifiable(_versions);
+  UserPreference get preference => _preference;
+
+  /// Seeds the 150+ verified portal presets from bundled JSON asset
+  Future<int> seedPresetsFromAsset([
+    String assetPath = 'assets/presets/portal_specs_v1.json',
+  ]) async {
+    final String rawJson = await rootBundle.loadString(assetPath);
+    return seedPresetsFromJsonString(rawJson);
+  }
+
+  int seedPresetsFromJsonString(String rawJson) {
+    final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
+    final seenIds = <String>{};
+    _presets.clear();
+    for (final item in decoded) {
+      final preset = PortalPreset.fromJson(item as Map<String, dynamic>);
+      if (seenIds.add(preset.presetId)) {
+        _presets.add(preset);
+      }
+    }
+    return _presets.length;
+  }
+
+  /// Fast case-insensitive search across portal name, slot name, and category
+  List<PortalPreset> searchPresets({String query = '', String? category}) {
+    final q = query.trim().toLowerCase();
+    return _presets.where((p) {
+      final matchesCategory =
+          category == null || category == 'All' || p.category == category;
+      if (!matchesCategory) return false;
+      if (q.isEmpty) return true;
+      return p.portalName.toLowerCase().contains(q) ||
+          p.slotName.toLowerCase().contains(q) ||
+          p.presetId.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  /// Loads the persisted vault once. Safe to call repeatedly.
+  Future<void> loadVault() async {
+    if (_vaultLoaded) return;
+    _vaultLoaded = true;
+    final store = _store;
+    if (store == null) return;
+    final snap = await store.load();
+    _documents
+      ..clear()
+      ..addAll(snap.documents);
+    _versions
+      ..clear()
+      ..addAll(snap.versions)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+  }
+
+  /// Saves [version] (and its fitted [outputBytes]) to the vault. Returns the
+  /// stored version, whose `outputLocalUri` points at the saved file.
+  Future<DocumentVersion> saveDocumentVersion(
+    DocumentRecord doc,
+    DocumentVersion version, {
+    Uint8List? outputBytes,
+  }) async {
+    var stored = version;
+    final store = _store;
+    if (outputBytes != null) {
+      if (store != null) {
+        final ext = version.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
+        final uri =
+            await store.writeOutput(version.versionId, ext, outputBytes);
+        stored = version.copyWith(outputLocalUri: uri);
+      } else {
+        _memoryOutputs[version.versionId] = outputBytes;
+      }
+    }
+    _documents.removeWhere((d) => d.documentId == doc.documentId);
+    _documents.add(doc);
+    _versions.insert(0, stored);
+    await _persist();
+    notifyListeners();
+    return stored;
+  }
+
+  Future<Uint8List?> readOutput(DocumentVersion version) async {
+    final mem = _memoryOutputs[version.versionId];
+    if (mem != null) return mem;
+    return _store?.readOutput(version.outputLocalUri);
+  }
+
+  Future<void> markUnlocked(String versionId) async {
+    final i = _versions.indexWhere((v) => v.versionId == versionId);
+    if (i < 0 || _versions[i].exportUnlocked) return;
+    _versions[i] = _versions[i].copyWith(exportUnlocked: true);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> deleteVersion(String versionId) async {
+    final idx = _versions.indexWhere((v) => v.versionId == versionId);
+    if (idx < 0) return;
+    final removed = _versions.removeAt(idx);
+    _memoryOutputs.remove(versionId);
+    await _store?.deleteOutput(removed.outputLocalUri);
+    if (!_versions.any((v) => v.documentId == removed.documentId)) {
+      _documents.removeWhere((d) => d.documentId == removed.documentId);
+    }
+    await _persist();
+    notifyListeners();
+  }
+
+  PortalPreset? presetById(String presetId) {
+    for (final p in _presets) {
+      if (p.presetId == presetId) return p;
+    }
+    return null;
+  }
+
+  /// A slot counts as done once a compliant output for it is in the vault.
+  bool isSlotDone(String presetId) => _versions
+      .any((v) => v.presetId == presetId && v.complianceStatus == 'PASSED');
+
+  /// Latest vault version whose preset belongs to [portalName].
+  DocumentVersion? latestVersionForPortal(String portalName) {
+    for (final v in _versions) {
+      if (presetById(v.presetId)?.portalName == portalName) return v;
+    }
+    return null;
+  }
+
+  DocumentRecord? documentFor(DocumentVersion version) {
+    for (final d in _documents) {
+      if (d.documentId == version.documentId) return d;
+    }
+    return null;
+  }
+
+  Future<void> _persist() async {
+    await _store?.saveIndex(List.of(_documents), List.of(_versions));
+  }
+
+  void updatePreference(UserPreference updated) {
+    _preference = updated;
+  }
+
+  void recordAudit(AuditLog log) {
+    _auditLogs.add(log);
+  }
+}

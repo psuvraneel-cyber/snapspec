@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+
+/// Badge tint: `ink` for text/icons, `wash` for the badge background.
+class Tint {
+  final Color ink;
+  final Color wash;
+  const Tint(this.ink, this.wash);
+}
+
+enum TintKey { blue, indigo, teal, rose, amber, emerald, slate }
+
+/// SnapSpec colour tokens, delivered through the theme so the high-contrast
+/// setting changes every screen. Read with `AppColors.of(context)`.
+@immutable
+class AppColors extends ThemeExtension<AppColors> {
+  final bool highContrast;
+  final Color canvas;
+  final Color surface;
+  final Color ink;
+  final Color mutedInk;
+  final Color border;
+  final Color primary;
+  final Color primaryWash;
+  final Color verified;
+  final Color verifiedWash;
+  final Color warning;
+  final Color warningWash;
+  final Color danger;
+  final Gradient headerGradient;
+  final Color onHeader;
+  final double borderWidth;
+  final Map<TintKey, Tint> tints;
+
+  const AppColors({
+    required this.highContrast,
+    required this.canvas,
+    required this.surface,
+    required this.ink,
+    required this.mutedInk,
+    required this.border,
+    required this.primary,
+    required this.primaryWash,
+    required this.verified,
+    required this.verifiedWash,
+    required this.warning,
+    required this.warningWash,
+    required this.danger,
+    required this.headerGradient,
+    required this.onHeader,
+    required this.borderWidth,
+    required this.tints,
+  });
+
+  static const standard = AppColors(
+    highContrast: false,
+    canvas: Color(0xFFF8FAFC),
+    surface: Colors.white,
+    ink: Color(0xFF0F172A),
+    mutedInk: Color(0xFF475569),
+    border: Color(0xFFE2E8F0),
+    primary: Color(0xFF1D4ED8),
+    primaryWash: Color(0xFFE0E9FF),
+    verified: Color(0xFF047857),
+    verifiedWash: Color(0xFFD7F2E6),
+    warning: Color(0xFFB45309),
+    warningWash: Color(0xFFFDEBD3),
+    danger: Color(0xFFB91C1C),
+    headerGradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF1D4ED8), Color(0xFF2B4BD8), Color(0xFF3730A3)],
+    ),
+    onHeader: Colors.white,
+    borderWidth: 1,
+    tints: {
+      TintKey.blue: Tint(Color(0xFF1D4ED8), Color(0xFFE0E9FF)),
+      TintKey.indigo: Tint(Color(0xFF3730A3), Color(0xFFE4E4FB)),
+      TintKey.teal: Tint(Color(0xFF0F766E), Color(0xFFD5F3EF)),
+      TintKey.rose: Tint(Color(0xFFBE123C), Color(0xFFFDE2E7)),
+      TintKey.amber: Tint(Color(0xFFB45309), Color(0xFFFDEBD3)),
+      TintKey.emerald: Tint(Color(0xFF047857), Color(0xFFD7F2E6)),
+      TintKey.slate: Tint(Color(0xFF334155), Color(0xFFE8EDF3)),
+    },
+  );
+
+  /// Pure white surfaces, near-black text, thick dark borders, no gradients.
+  static const highContrastLight = AppColors(
+    highContrast: true,
+    canvas: Colors.white,
+    surface: Colors.white,
+    ink: Colors.black,
+    mutedInk: Color(0xFF1F2937),
+    border: Color(0xFF111827),
+    primary: Color(0xFF0B2A8A),
+    primaryWash: Colors.white,
+    verified: Color(0xFF064E3B),
+    verifiedWash: Colors.white,
+    warning: Color(0xFF7C2D12),
+    warningWash: Colors.white,
+    danger: Color(0xFF7F1D1D),
+    headerGradient: LinearGradient(
+      colors: [Color(0xFF0B1F5C), Color(0xFF0B1F5C)],
+    ),
+    onHeader: Colors.white,
+    borderWidth: 2,
+    tints: {
+      TintKey.blue: Tint(Color(0xFF0B2A8A), Colors.white),
+      TintKey.indigo: Tint(Color(0xFF1E1B4B), Colors.white),
+      TintKey.teal: Tint(Color(0xFF042F2E), Colors.white),
+      TintKey.rose: Tint(Color(0xFF4C0519), Colors.white),
+      TintKey.amber: Tint(Color(0xFF451A03), Colors.white),
+      TintKey.emerald: Tint(Color(0xFF022C22), Colors.white),
+      TintKey.slate: Tint(Colors.black, Colors.white),
+    },
+  );
+
+  static AppColors of(BuildContext context) =>
+      Theme.of(context).extension<AppColors>() ?? standard;
+
+  Tint tint(TintKey key) => tints[key]!;
+
+  Tint categoryTint(String category) => tint(switch (category) {
+        'Exams' => TintKey.blue,
+        'Banking' => TintKey.teal,
+        'University' => TintKey.rose,
+        'Govt_ID' => TintKey.amber,
+        _ => TintKey.slate,
+      });
+
+  /// Border for cards; uses the high-contrast width automatically.
+  Border cardBorder([Color? color]) =>
+      Border.all(color: color ?? border, width: borderWidth);
+
+  @override
+  AppColors copyWith() => this;
+
+  @override
+  AppColors lerp(covariant AppColors? other, double t) =>
+      (other == null || t < 0.5) ? this : other;
+}
+
+/// Typography helpers that do not depend on colour.
+class AppType {
+  /// Numbers with units (KB, px, DPI): default font with tabular figures.
+  /// (Android's fallback monospace font renders wide, uneven gaps.)
+  static const TextStyle numbers = TextStyle(
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+}

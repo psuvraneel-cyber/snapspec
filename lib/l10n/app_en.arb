@@ -1,0 +1,41 @@
+{
+  "@@locale": "en",
+  "appTitle": "SnapSpec: Photo & PDF Tools",
+  "searchHint": "Search exam or ID",
+  "addNameDopSlate": "Add Candidate Name & Date of Photo Slate",
+  "cleanWhitePaper": "Clean White Paper (Signature Shadow Remover)",
+  "shrinkAndVerify": "Fit to portal spec",
+  "compliancePassed": "Size, pixels and format match the portal rules",
+  "verifiedVaultHistory": "Your Vault",
+  "saveToVault": "Keep in Vault only",
+  "savedSuccess": "Saved to Verified Vault successfully!",
+  "homeHeadline": "What are you applying for?",
+  "searchExamOrId": "Search exam or ID",
+  "privacyLine": "Your documents are processed on your phone, never uploaded.",
+  "continueWhereLeft": "Continue where you left off",
+  "nextDocument": "Next: {name}",
+  "resume": "Resume",
+  "popularThisSeason": "Popular portals",
+  "viewAll": "View all",
+  "quickTools": "Quick tools",
+  "browseByCategory": "Browse by category",
+  "navHome": "Home",
+  "navVault": "Vault",
+  "navSettings": "Settings",
+  "documentsCount": "{count} documents",
+  "findYourPortal": "Find your portal",
+  "@nextDocument": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@documentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

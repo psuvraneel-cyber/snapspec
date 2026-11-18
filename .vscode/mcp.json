@@ -1,0 +1,47 @@
+{
+  "mcpServers": {
+    "dart-flutter": {
+      "command": "dart",
+      "args": [
+        "pub",
+        "global",
+        "run",
+        "dart_mcp_server"
+      ]
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp"
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "pubdev": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "pubdev-mcp-server"
+      ]
+    },
+    "flutter-inspector": {
+      "command": "dart",
+      "args": [
+        "pub",
+        "global",
+        "run",
+        "mcp_flutter"
+      ]
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "editor.formatOnSave": true,
+  "dart.lineLength": 100,
+  "dart.previewFlutterUiGuides": true,
+  "errorLens.enabledDiagnosticLevels": [
+    "error",
+    "warning",
+    "info"
+  ]
+}

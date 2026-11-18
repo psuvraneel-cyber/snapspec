@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/ads/ad_service.dart';
+import '../../core/legal.dart';
+import '../../core/providers.dart';
+import '../../core/theme/app_palette.dart';
+import '../../l10n/app_localizations.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = AppColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    final highContrast = ref.watch(highContrastProvider);
+    final ads = ref.watch(adServiceProvider);
+
+    Widget card(List<Widget> children) => Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: c.cardBorder(),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: children),
+        );
+
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: c.ink,
+            ),
+          ),
+        );
+
+    return Scaffold(
+      backgroundColor: c.canvas,
+      appBar: AppBar(
+        backgroundColor: c.canvas,
+        scrolledUnderElevation: 0,
+        title: Text(l10n?.navSettings ?? 'Settings'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          label('Display'),
+          card([
+            SwitchListTile(
+              title: const Text('High contrast'),
+              subtitle: const Text(
+                  'Black text, thick borders and no gradients. Saved on this device.'),
+              value: highContrast,
+              onChanged: (v) =>
+                  ref.read(highContrastProvider.notifier).state = v,
+            ),
+          ]),
+          label('Privacy'),
+          card([
+            ListTile(
+              leading: Icon(Icons.lock_outline, color: c.verified),
+              title: Text(l10n?.privacyLine ??
+                  'Your documents are processed on your phone, never uploaded.'),
+              subtitle: const Text(
+                  'Photos, signatures and PDFs stay on this device.'),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.campaign_outlined, color: c.primary),
+              title: const Text('Ads keep SnapSpec free'),
+              subtitle: const Text(
+                  'SnapSpec needs the internet to show ads from Google AdMob. '
+                  'Google may use your device\'s advertising ID to show and measure ads.'),
+            ),
+            FutureBuilder<bool>(
+              future: ads.privacyOptionsRequired(),
+              builder: (context, snap) {
+                if (snap.data != true) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(Icons.tune, color: c.primary),
+                      title: const Text('Privacy choices'),
+                      subtitle: const Text('Change your ad consent'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => ads.showPrivacyOptions(),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ]),
+          label('About & legal'),
+          card([
+            ListTile(
+              leading: Icon(Icons.account_balance_outlined, color: c.warning),
+              title: const Text('Not affiliated with any government'),
+              subtitle: const Text(Legal.shortDisclaimer),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Disclaimer'),
+                  content: const SingleChildScrollView(
+                    child: Text(Legal.fullDisclaimer),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Legal.open(ctx, Legal.disclaimerUrl),
+                      child: const Text('Official sources'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.privacy_tip_outlined, color: c.primary),
+              title: const Text('Privacy policy'),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => Legal.open(context, Legal.privacyUrl),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.gavel_outlined, color: c.primary),
+              title: const Text('Terms and conditions'),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => Legal.open(context, Legal.termsUrl),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.mail_outline, color: c.primary),
+              title: const Text('Contact'),
+              subtitle: const Text(Legal.contactEmail),
+              onTap: () => Legal.open(context, 'mailto:${Legal.contactEmail}'),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+}

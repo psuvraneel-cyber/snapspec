@@ -1,0 +1,9 @@
+# Copy to android/key.properties (git-ignored) and fill in your values.
+# storeFile is relative to the android/ folder, or an absolute path.
+# Keep the .jks file and these passwords backed up somewhere safe (password
+# manager + offline copy). If you lose the upload key you must ask Google to
+# reset it before you can ship updates.
+storeFile=upload-keystore.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME
