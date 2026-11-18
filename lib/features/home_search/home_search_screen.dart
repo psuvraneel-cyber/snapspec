@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
@@ -40,6 +41,7 @@ class HomeSearchScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
   late String _selectedCategory = widget.initialCategory;
   bool _loaded = false;
@@ -56,6 +58,20 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
   void initState() {
     super.initState();
     _initCatalog();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchCtrl.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategory = 'All';
+    });
   }
 
   Future<void> _initCatalog() async {
@@ -110,6 +126,7 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
             padding: const EdgeInsets.fromLTRB(
                 Space.lg, Space.xs, Space.lg, Space.sm),
             child: TextField(
+              controller: _searchCtrl,
               autofocus: widget.autofocus,
               decoration: InputDecoration(
                 hintText: l10n?.searchExamOrId ?? 'Search exam or ID',
@@ -173,15 +190,15 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
             child: !_loaded
                 ? const ListSkeleton()
                 : presets.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(Space.xxl),
-                          child: Text(
-                            'No portal specifications found for "$_searchQuery"',
-                            style: AppText.body.copyWith(color: c.mutedInk),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
+                    ? EmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: _searchQuery.trim().isEmpty
+                            ? 'No matching portals'
+                            : 'No match for “${_searchQuery.trim()}”',
+                        message:
+                            'Try the exam name (e.g. SSC CGL) or the document (photo, signature).',
+                        actionLabel: 'Clear search',
+                        onAction: _clearSearch,
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(

@@ -59,7 +59,7 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         children: [
           HomeScreen(onOpenVault: () => setState(() => _index = 1)),
-          const VaultHistoryScreen(),
+          VaultHistoryScreen(onGoHome: () => setState(() => _index = 0)),
           const SettingsScreen(),
         ],
       ),

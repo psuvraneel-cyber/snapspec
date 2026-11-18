@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
@@ -38,97 +39,104 @@ class PortalScreen extends ConsumerWidget {
           backgroundColor: c.canvas,
           appBar: SnapAppBar(title: group.shortName),
           bottomNavigationBar: const AdBannerSlot(),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(
-                Space.xl, Space.xs, Space.xl, Space.xxl),
-            children: [
-              Row(
-                children: [
-                  Hero(
-                    tag: 'portal-badge-$portalName',
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: tint.wash,
-                        borderRadius: Radii.mdAll,
-                      ),
-                      child: FittedBox(
-                        child: Padding(
-                          padding: const EdgeInsets.all(Space.xs),
-                          child: Text(
-                            group.monogram,
-                            style: AppText.bodyStrong.copyWith(
-                              color: tint.ink,
-                              fontWeight: FontWeight.w800,
+          body: slots.isEmpty
+              ? const EmptyState(
+                  icon: Icons.description_outlined,
+                  title: 'No documents listed',
+                  message:
+                      'No document specifications are currently listed for this portal.',
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                      Space.xl, Space.xs, Space.xl, Space.xxl),
+                  children: [
+                    Row(
+                      children: [
+                        Hero(
+                          tag: 'portal-badge-$portalName',
+                          child: Container(
+                            width: 52,
+                            height: 52,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: tint.wash,
+                              borderRadius: Radii.mdAll,
+                            ),
+                            child: FittedBox(
+                              child: Padding(
+                                padding: const EdgeInsets.all(Space.xs),
+                                child: Text(
+                                  group.monogram,
+                                  style: AppText.bodyStrong.copyWith(
+                                    color: tint.ink,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
+                        const SizedBox(width: Space.md),
+                        Expanded(
+                          child: Text(
+                            portalName,
+                            style: AppText.section.copyWith(color: c.ink),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xl),
+                    Semantics(
+                      label: '$done of ${slots.length} documents ready',
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            done == slots.length && slots.isNotEmpty
+                                ? 'All documents ready'
+                                : '$done of ${slots.length} documents ready',
+                            style: AppText.bodyStrong.copyWith(
+                              color: done == slots.length && slots.isNotEmpty
+                                  ? c.verified
+                                  : c.mutedInk,
+                            ),
+                          ),
+                          const SizedBox(height: Space.sm),
+                          ClipRRect(
+                            borderRadius: Radii.smAll,
+                            child: LinearProgressIndicator(
+                              value: slots.isEmpty ? 0 : done / slots.length,
+                              minHeight: 8,
+                              backgroundColor: c.primaryWash,
+                              color: c.primary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Text(
-                      portalName,
-                      style: AppText.section.copyWith(color: c.ink),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.xl),
-              Semantics(
-                label: '$done of ${slots.length} documents ready',
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      done == slots.length && slots.isNotEmpty
-                          ? 'All documents ready'
-                          : '$done of ${slots.length} documents ready',
-                      style: AppText.bodyStrong.copyWith(
-                        color: done == slots.length && slots.isNotEmpty
-                            ? c.verified
-                            : c.mutedInk,
+                    const SizedBox(height: Space.xl),
+                    for (final slot in slots)
+                      _SlotCard(
+                        slot: slot,
+                        done: repo.isSlotDone(slot.presetId),
                       ),
-                    ),
                     const SizedBox(height: Space.sm),
-                    ClipRRect(
-                      borderRadius: Radii.smAll,
-                      child: LinearProgressIndicator(
-                        value: slots.isEmpty ? 0 : done / slots.length,
-                        minHeight: 8,
-                        backgroundColor: c.primaryWash,
-                        color: c.primary,
-                      ),
+                    Row(
+                      children: [
+                        Icon(Icons.info_outline, size: 16, color: c.mutedInk),
+                        const SizedBox(width: Space.sm),
+                        Expanded(
+                          child: Text(
+                            'SnapSpec is not affiliated with ${group.shortName} or any government body. '
+                            'Always check the latest official notification before submitting.',
+                            style: AppText.caption.copyWith(color: c.mutedInk),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: Space.xl),
-              for (final slot in slots)
-                _SlotCard(
-                  slot: slot,
-                  done: repo.isSlotDone(slot.presetId),
-                ),
-              const SizedBox(height: Space.sm),
-              Row(
-                children: [
-                  Icon(Icons.info_outline, size: 16, color: c.mutedInk),
-                  const SizedBox(width: Space.sm),
-                  Expanded(
-                    child: Text(
-                      'SnapSpec is not affiliated with ${group.shortName} or any government body. '
-                      'Always check the latest official notification before submitting.',
-                      style: AppText.caption.copyWith(color: c.mutedInk),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         );
       },
     );

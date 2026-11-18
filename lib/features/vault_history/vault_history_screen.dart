@@ -10,13 +10,16 @@ import '../../core/ads/reward_gate.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 import '../../main.dart';
 import '../../models/document_models.dart';
 
 class VaultHistoryScreen extends ConsumerWidget {
-  const VaultHistoryScreen({super.key});
+  final VoidCallback? onGoHome;
+
+  const VaultHistoryScreen({super.key, this.onGoHome});
 
   static String _formatDate(DateTime d) {
     String two(int v) => v.toString().padLeft(2, '0');
@@ -103,36 +106,14 @@ class VaultHistoryScreen extends ConsumerWidget {
             subtitle: '$count ${count == 1 ? 'file' : 'files'} on this phone',
           ),
           body: versions.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.xxxl),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(Space.xl),
-                          decoration: BoxDecoration(
-                            color: c.primaryWash,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.shield_outlined,
-                              size: 48, color: c.primary),
-                        ),
-                        const SizedBox(height: Space.lg),
-                        Text(
-                          'No shrunk documents saved yet.',
-                          style: AppText.section.copyWith(color: c.ink),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: Space.sm),
-                        Text(
-                          'Select any exam preset on the home screen to shrink, verify, and save your documents.',
-                          style: AppText.caption.copyWith(color: c.mutedInk),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
+              ? EmptyState(
+                  icon: Icons.folder_special_outlined,
+                  title: 'Nothing saved yet',
+                  message:
+                      'Files you save or share are kept here so you can share them again.',
+                  actionLabel:
+                      onGoHome != null ? 'Fit your first document' : null,
+                  onAction: onGoHome,
                 )
               : ListView.builder(
                   padding: const EdgeInsets.all(Space.md),

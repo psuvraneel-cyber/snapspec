@@ -4,7 +4,9 @@ import 'package:document_shrinking/core/ads/ad_service.dart';
 import 'package:document_shrinking/core/database/document_repository.dart';
 import 'package:document_shrinking/core/theme/app_palette.dart';
 import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
+import 'package:document_shrinking/core/widgets/empty_state.dart';
 import 'package:document_shrinking/core/widgets/page_header.dart';
+import 'package:document_shrinking/features/home/home_shell.dart';
 import 'package:document_shrinking/features/home_search/home_search_screen.dart';
 import 'package:document_shrinking/features/portal/portal_screen.dart';
 import 'package:document_shrinking/features/quick_tools/quick_tool_screen.dart';
@@ -129,6 +131,69 @@ void main() {
           expect(find.text(expectedSubtitle), findsOneWidget);
         }
       }
+    });
+  });
+
+  group('Phase 2 – Task 4: Empty states with next step', () {
+    testWidgets('Vault empty CTA switches HomeShell back to Home tab',
+        (tester) async {
+      await tester.pumpWidget(testApp(const HomeShell()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Vault'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(find.text('Nothing saved yet'), findsOneWidget);
+      expect(find.text('Fit your first document'), findsOneWidget);
+
+      await tester.tap(find.text('Fit your first document'));
+      await tester.pumpAndSettle();
+      expect(find.text('What are you applying for?'), findsOneWidget);
+    });
+
+    testWidgets('Vault standalone without onGoHome hides the CTA button',
+        (tester) async {
+      await tester.pumpWidget(testApp(const VaultHistoryScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing saved yet'), findsOneWidget);
+      expect(find.text('Fit your first document'), findsNothing);
+    });
+
+    testWidgets('Search empty state clears query and resets category to All',
+        (tester) async {
+      await tester.pumpWidget(testApp(const HomeSearchScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'SSC CGL');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Government ID'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Government ID'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No match for “SSC CGL”'), findsOneWidget);
+      expect(find.text('Clear search'), findsOneWidget);
+
+      await tester.tap(find.text('Clear search'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No match for “SSC CGL”'), findsNothing);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller?.text, isEmpty);
+      expect(find.textContaining('SSC CGL'), findsWidgets);
+    });
+
+    testWidgets(
+        'Portal with no slots renders defensive empty state without CTA',
+        (tester) async {
+      await tester.pumpWidget(
+        testApp(const PortalScreen(portalName: 'Nonexistent Portal')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EmptyState), findsOneWidget);
+      expect(find.text('No documents listed'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
     });
   });
 }

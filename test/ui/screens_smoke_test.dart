@@ -84,8 +84,7 @@ void main() {
       await tester.tap(find.text('Government ID'));
       await tester.pumpAndSettle();
       // No SSC CGL cards should match under Govt_ID category
-      expect(find.text('No portal specifications found for "SSC CGL"'),
-          findsOneWidget);
+      expect(find.text('No match for “SSC CGL”'), findsOneWidget);
     });
 
     testWidgets(
