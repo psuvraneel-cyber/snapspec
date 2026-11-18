@@ -141,9 +141,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
 /// Typography helpers that do not depend on colour.
 class AppType {
-  /// Numbers with units (KB, px, DPI): default font with tabular figures.
+  static const String fontFamily = 'PlusJakartaSans';
+
+  /// Numbers with units (KB, px, DPI): Plus Jakarta Sans with tabular figures.
   /// (Android's fallback monospace font renders wide, uneven gaps.)
   static const TextStyle numbers = TextStyle(
+    fontFamily: fontFamily,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 }

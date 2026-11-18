@@ -145,6 +145,16 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: const Text(Legal.contactEmail),
               onTap: () => Legal.open(context, 'mailto:${Legal.contactEmail}'),
             ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.description_outlined, color: c.primary),
+              title: const Text('Open-source licences'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'SnapSpec: Photo & PDF Tools',
+              ),
+            ),
           ]),
         ],
       ),

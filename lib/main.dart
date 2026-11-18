@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +12,23 @@ import 'l10n/app_localizations.dart';
 export 'core/providers.dart'
     show documentRepositoryProvider, highContrastProvider;
 
+bool _fontLicenseRegistered = false;
+
+/// Registers the bundled Plus Jakarta Sans SIL OFL licence with Flutter's
+/// licence page. Safe to call multiple times (idempotent).
+void registerFontLicenses() {
+  if (_fontLicenseRegistered) return;
+  _fontLicenseRegistered = true;
+  LicenseRegistry.addLicense(() async* {
+    final text =
+        await rootBundle.loadString('assets/fonts/PlusJakartaSans/OFL.txt');
+    yield LicenseEntryWithLineBreaks(['Plus Jakarta Sans'], text);
+  });
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   // Draw behind the status and navigation bars; screens pick icon colours.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -35,7 +51,51 @@ ThemeData buildAppTheme({required bool highContrast}) {
           primary: c.primary,
           surface: c.surface,
         );
+  const family = AppType.fontFamily;
+  const textTheme = TextTheme(
+    headlineSmall: TextStyle(
+      fontFamily: family,
+      fontSize: 28,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.6,
+      height: 1.15,
+    ),
+    titleLarge: TextStyle(
+      fontFamily: family,
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.2,
+    ),
+    titleMedium: TextStyle(
+      fontFamily: family,
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.2,
+    ),
+    bodyLarge: TextStyle(
+      fontFamily: family,
+      fontSize: 15,
+      fontWeight: FontWeight.w400,
+    ),
+    bodyMedium: TextStyle(
+      fontFamily: family,
+      fontSize: 15,
+      fontWeight: FontWeight.w400,
+    ),
+    labelLarge: TextStyle(
+      fontFamily: family,
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+    ),
+    bodySmall: TextStyle(
+      fontFamily: family,
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+    ),
+  );
   return ThemeData(
+    fontFamily: family,
+    textTheme: textTheme.apply(bodyColor: c.ink, displayColor: c.ink),
     colorScheme: scheme,
     scaffoldBackgroundColor: c.canvas,
     appBarTheme: AppBarTheme(
@@ -49,6 +109,7 @@ ThemeData buildAppTheme({required bool highContrast}) {
         statusBarBrightness: Brightness.light,
       ),
       titleTextStyle: TextStyle(
+        fontFamily: family,
         color: c.ink,
         fontSize: 20,
         fontWeight: FontWeight.w700,

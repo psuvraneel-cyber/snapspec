@@ -159,6 +159,7 @@ class BootScreen extends StatelessWidget {
                     Text(
                       'SnapSpec',
                       style: TextStyle(
+                        fontFamily: AppType.fontFamily,
                         color: Colors.white,
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
@@ -168,7 +169,11 @@ class BootScreen extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Fit any document to any portal',
-                      style: TextStyle(color: Color(0xFFB9C6F2), fontSize: 14),
+                      style: TextStyle(
+                        fontFamily: AppType.fontFamily,
+                        color: Color(0xFFB9C6F2),
+                        fontSize: 14,
+                      ),
                     ),
                     SizedBox(height: 28),
                     SizedBox(
