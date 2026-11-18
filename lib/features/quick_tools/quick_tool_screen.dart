@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/page_header.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
 
@@ -112,11 +113,7 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
     final c = AppColors.of(context);
     return Scaffold(
       backgroundColor: c.canvas,
-      appBar: AppBar(
-        backgroundColor: c.canvas,
-        scrolledUnderElevation: Elevations.none,
-        title: Text(widget.mode.label),
-      ),
+      appBar: SnapAppBar(title: widget.mode.label),
       body: Form(
         key: _formKey,
         child: ListView(

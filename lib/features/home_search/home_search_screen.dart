@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/page_header.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/portal_group.dart';
@@ -90,11 +91,8 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
 
     return Scaffold(
       backgroundColor: c.canvas,
-      appBar: AppBar(
-        backgroundColor: c.canvas,
-        scrolledUnderElevation: 0,
-        title: Text(
-            widget.pickTitle ?? l10n?.findYourPortal ?? 'Find your portal'),
+      appBar: SnapAppBar(
+        title: widget.pickTitle ?? l10n?.findYourPortal ?? 'Find your portal',
       ),
       bottomNavigationBar: const AdBannerSlot(),
       body: Column(

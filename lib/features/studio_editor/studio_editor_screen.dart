@@ -13,7 +13,9 @@ import '../../core/utils/compliance_checker.dart';
 import '../../core/utils/pdf_rasterizer.dart';
 import '../../core/utils/pdf_shrinker.dart';
 import '../../core/utils/slate_renderer.dart';
+import '../../core/widgets/page_header.dart';
 import '../../models/input_file.dart';
+import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../verification_report/verification_report_screen.dart';
 
@@ -380,7 +382,10 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
 
     return Scaffold(
       backgroundColor: c.canvas,
-      appBar: AppBar(title: Text(_shortSlot(p.slotName))),
+      appBar: SnapAppBar(
+        title: _shortSlot(p.slotName),
+        subtitle: PortalNaming.shortName(p.portalName),
+      ),
       bottomNavigationBar: SafeArea(
         child: Container(
           padding:

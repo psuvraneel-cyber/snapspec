@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/page_header.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
@@ -35,11 +36,7 @@ class PortalScreen extends ConsumerWidget {
 
         return Scaffold(
           backgroundColor: c.canvas,
-          appBar: AppBar(
-            backgroundColor: c.canvas,
-            scrolledUnderElevation: 0,
-            title: Text(group.shortName),
-          ),
+          appBar: SnapAppBar(title: group.shortName),
           bottomNavigationBar: const AdBannerSlot(),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(

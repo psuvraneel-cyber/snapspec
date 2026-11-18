@@ -18,6 +18,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
+import '../../core/widgets/page_header.dart';
 import '../../models/document_models.dart';
 import '../../models/portal_preset.dart';
 
@@ -256,7 +257,7 @@ class _VerificationReportScreenState
       },
       child: Scaffold(
         backgroundColor: c.canvas,
-        appBar: AppBar(title: const Text('Result')),
+        appBar: const SnapAppBar(title: 'Result'),
         bottomNavigationBar: SafeArea(
           child: Container(
             padding: const EdgeInsets.fromLTRB(

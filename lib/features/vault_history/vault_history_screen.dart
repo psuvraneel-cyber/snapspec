@@ -10,6 +10,7 @@ import '../../core/ads/reward_gate.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 import '../../main.dart';
 import '../../models/document_models.dart';
@@ -90,144 +91,145 @@ class VaultHistoryScreen extends ConsumerWidget {
 
     final containerBg = c.surface;
 
-    return Scaffold(
-      backgroundColor: c.canvas,
-      appBar: AppBar(
-        backgroundColor: containerBg,
-        elevation: Elevations.none,
-        scrolledUnderElevation: 1,
-        title: Text(l10n?.verifiedVaultHistory ?? 'Verified Document Vault'),
-      ),
-      body: ListenableBuilder(
-        listenable: repo,
-        builder: (context, _) {
-          final versions = repo.allVersions;
-          if (versions.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.xxxl),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(Space.xl),
-                      decoration: BoxDecoration(
-                        color: c.primaryWash,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.shield_outlined,
-                          size: 48, color: c.primary),
+    return ListenableBuilder(
+      listenable: repo,
+      builder: (context, _) {
+        final versions = repo.allVersions;
+        final count = versions.length;
+        return Scaffold(
+          backgroundColor: c.canvas,
+          appBar: SnapAppBar(
+            title: l10n?.verifiedVaultHistory ?? 'Your Vault',
+            subtitle: '$count ${count == 1 ? 'file' : 'files'} on this phone',
+          ),
+          body: versions.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.xxxl),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(Space.xl),
+                          decoration: BoxDecoration(
+                            color: c.primaryWash,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.shield_outlined,
+                              size: 48, color: c.primary),
+                        ),
+                        const SizedBox(height: Space.lg),
+                        Text(
+                          'No shrunk documents saved yet.',
+                          style: AppText.section.copyWith(color: c.ink),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: Space.sm),
+                        Text(
+                          'Select any exam preset on the home screen to shrink, verify, and save your documents.',
+                          style: AppText.caption.copyWith(color: c.mutedInk),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: Space.lg),
-                    Text(
-                      'No shrunk documents saved yet.',
-                      style: AppText.section.copyWith(color: c.ink),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: Space.sm),
-                    Text(
-                      'Select any exam preset on the home screen to shrink, verify, and save your documents.',
-                      style: AppText.caption.copyWith(color: c.mutedInk),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(Space.md),
-            itemCount: versions.length + 1,
-            itemBuilder: (context, index) {
-              // Banner after the first item (or alone if the list is short),
-              // spaced away from the share / delete buttons.
-              if (index == (versions.isEmpty ? 0 : 1)) {
-                return const AdBannerSlot(placement: BannerPlacement.inline);
-              }
-              final v = versions[index > 1 ? index - 1 : index];
-              final bool passed = v.complianceStatus == 'PASSED';
-              final title = repo.documentFor(v)?.title;
-
-              return Semantics(
-                label:
-                    'Document version for preset ${v.presetId}, size ${v.outputSizeKb.toStringAsFixed(1)} kilobytes, ${v.outputWidthPx} by ${v.outputHeightPx} pixels, ${v.outputDpi} DPI',
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: Space.sm),
-                  padding: const EdgeInsets.fromLTRB(
-                      Space.md, Space.md, Space.xs, Space.md),
-                  decoration: BoxDecoration(
-                    color: containerBg,
-                    borderRadius: Radii.smAll,
-                    border: c.cardBorder(),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(Space.sm),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(Space.md),
+                  itemCount: versions.length + 1,
+                  itemBuilder: (context, index) {
+                    // Banner after the first item (or alone if the list is short),
+                    // spaced away from the share / delete buttons.
+                    if (index == (versions.isEmpty ? 0 : 1)) {
+                      return const AdBannerSlot(
+                          placement: BannerPlacement.inline);
+                    }
+                    final v = versions[index > 1 ? index - 1 : index];
+                    final bool passed = v.complianceStatus == 'PASSED';
+                    final title = repo.documentFor(v)?.title;
+
+                    return Semantics(
+                      label:
+                          'Document version for preset ${v.presetId}, size ${v.outputSizeKb.toStringAsFixed(1)} kilobytes, ${v.outputWidthPx} by ${v.outputHeightPx} pixels, ${v.outputDpi} DPI',
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: Space.sm),
+                        padding: const EdgeInsets.fromLTRB(
+                            Space.md, Space.md, Space.xs, Space.md),
                         decoration: BoxDecoration(
-                          color: passed ? c.verifiedWash : c.warningWash,
-                          shape: BoxShape.circle,
+                          color: containerBg,
+                          borderRadius: Radii.smAll,
+                          border: c.cardBorder(),
                         ),
-                        child: Icon(
-                          passed ? Icons.verified : Icons.warning_amber_rounded,
-                          color: passed ? c.verified : c.warning,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: Space.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            if (title != null)
-                              Text(
-                                title,
-                                style: AppText.bodyStrong.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: c.ink,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                            Container(
+                              padding: const EdgeInsets.all(Space.sm),
+                              decoration: BoxDecoration(
+                                color: passed ? c.verifiedWash : c.warningWash,
+                                shape: BoxShape.circle,
                               ),
-                            Text(
-                              'Preset: ${v.presetId}',
-                              style: (title == null
-                                      ? AppText.bodyStrong
-                                      : AppText.caption)
-                                  .copyWith(
-                                color: title == null ? c.ink : c.mutedInk,
+                              child: Icon(
+                                passed
+                                    ? Icons.verified
+                                    : Icons.warning_amber_rounded,
+                                color: passed ? c.verified : c.warning,
+                                size: 20,
                               ),
                             ),
-                            const SizedBox(height: Space.xs),
-                            Text(
-                              '${v.outputSizeKb.toStringAsFixed(1)} KB • ${v.outputWidthPx}×${v.outputHeightPx} px • ${v.outputDpi} DPI\n${_formatDate(v.createdAt)} • ${passed ? 'Passed' : 'Check warnings'}',
-                              style: AppText.caption.copyWith(
-                                color: c.mutedInk,
-                                fontFeatures: AppType.numbers.fontFeatures,
+                            const SizedBox(width: Space.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (title != null)
+                                    Text(
+                                      title,
+                                      style: AppText.bodyStrong.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: c.ink,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  Text(
+                                    'Preset: ${v.presetId}',
+                                    style: (title == null
+                                            ? AppText.bodyStrong
+                                            : AppText.caption)
+                                        .copyWith(
+                                      color: title == null ? c.ink : c.mutedInk,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Space.xs),
+                                  Text(
+                                    '${v.outputSizeKb.toStringAsFixed(1)} KB • ${v.outputWidthPx}×${v.outputHeightPx} px • ${v.outputDpi} DPI\n${_formatDate(v.createdAt)} • ${passed ? 'Passed' : 'Check warnings'}',
+                                    style: AppText.caption.copyWith(
+                                      color: c.mutedInk,
+                                      fontFeatures:
+                                          AppType.numbers.fontFeatures,
+                                    ),
+                                  ),
+                                ],
                               ),
+                            ),
+                            IconButton(
+                              tooltip: 'Share again',
+                              icon: const Icon(Icons.share_outlined),
+                              onPressed: () => _share(context, ref, repo, v),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _confirmDelete(context, repo, v),
                             ),
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Share again',
-                        icon: const Icon(Icons.share_outlined),
-                        onPressed: () => _share(context, ref, repo, v),
-                      ),
-                      IconButton(
-                        tooltip: 'Delete',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _confirmDelete(context, repo, v),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
-          );
-        },
-      ),
+        );
+      },
     );
   }
 }

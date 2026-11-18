@@ -6,6 +6,7 @@ import '../../core/legal.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -40,10 +41,8 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.canvas,
-      appBar: AppBar(
-        backgroundColor: c.canvas,
-        scrolledUnderElevation: Elevations.none,
-        title: Text(l10n?.navSettings ?? 'Settings'),
+      appBar: SnapAppBar(
+        title: l10n?.navSettings ?? 'Settings',
       ),
       body: ListView(
         padding: const EdgeInsets.all(Space.lg),
