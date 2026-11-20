@@ -1,0 +1,145 @@
+﻿Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 61.0.0 (111.0.0 available)
+  analyzer 5.13.0 (14.7.0 available)
+  archive 3.6.1 (4.7.1 available)
+  build 2.4.1 (5.0.0 available)
+  build_config 1.1.2 (1.4.0 available)
+  build_resolvers 2.4.2 (3.0.4 available)
+  build_runner 2.4.13 (2.17.1 available)
+  build_runner_core 7.3.2 (9.3.2 available)
+  built_collection 5.1.2 (6.0.0 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  dart_style 2.3.2 (3.1.14 available)
+  dbus 0.7.15 (0.8.0 available)
+  file_picker 11.0.3 (13.4.0 available)
+  file_selector_macos 0.9.5+1 (0.9.5+2 available)
+  flutter_lints 5.0.0 (6.0.0 available)
+  flutter_riverpod 2.6.1 (3.5.0 available)
+  flutter_secure_storage 9.2.4 (11.2.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.3 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.1.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.1 available)
+  flutter_secure_storage_windows 3.1.2 (4.2.2 available)
+  frontend_server_client 4.1.0 (4.2.0 available)
+  gal 2.3.3 (3.0.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  image 4.2.0 (4.13.1 available)
+  image_cropper 8.1.0 (13.0.0 available)
+  image_cropper_for_web 6.1.0 (8.0.1 available)
+  image_cropper_platform_interface 7.2.0 (9.0.0 available)
+  image_picker_android 0.8.13+17 (0.8.13+25 available)
+  image_picker_ios 0.8.13+10 (0.8.13+15 available)
+  intl 0.20.2 (0.20.3 available)
+  js 0.6.7 (0.7.2 available)
+  lints 5.1.1 (6.1.0 available)
+  matcher 0.12.19 (0.12.20 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  meta 1.17.0 (1.19.0 available)
+  objective_c 9.5.0 (9.6.4 available)
+  package_config 2.2.0 (3.0.0 available)
+  pdf 3.12.0 (3.13.1 available)
+  petitparser 7.0.2 (7.1.0 available)
+  platform 3.1.6 (3.2.0 available)
+  printing 5.14.3 (5.15.1 available)
+  qr 3.0.3 (4.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  riverpod 2.6.1 (3.5.0 available)
+  share_plus 10.1.4 (13.3.1 available)
+  share_plus_platform_interface 5.0.2 (7.2.0 available)
+  shelf_web_socket 2.0.1 (3.0.0 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  test_api 0.7.10 (0.7.15 available)
+  url_launcher_android 6.3.30 (6.3.33 available)
+  vector_math 2.2.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  webview_flutter_android 4.12.0 (4.14.1 available)
+  webview_flutter_wkwebview 3.25.1 (3.27.2 available)
+  win32 5.15.0 (6.4.0 available)
+  xml 6.6.1 (7.1.0 available)
+Got dependencies!
+60 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading C:/Document Shrink/document_shrinking_starter/test/audit/admob_config_test.dart
+00:00 +0: C:/Document Shrink/document_shrinking_starter/test/audit/admob_config_test.dart: ADMOB-1: production config holds real, consistent AdMob IDs
+00:00 +1: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:01 +2: C:/Document Shrink/document_shrinking_starter/test/audit/critical_fixes_test.dart: CRIT-1: aspect ratio is preserved (no stretched faces) cover mode center-crops a portrait into a landscape box
+00:02 +3: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-2: Save asks for an ad; "Not now" does not unlock
+00:02 +4: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-2: Save asks for an ad; "Not now" does not unlock
+00:02 +5: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-1: compliance checks measure the real file engine output passes every photo check
+00:02 +6: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-1: compliance checks measure the real file engine output passes every photo check
+00:02 +7: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-1: compliance checks measure the real file engine output passes every photo check
+00:03 +8: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-3: closing the ad early keeps the file locked
+00:03 +9: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-3: closing the ad early keeps the file locked
+00:03 +10: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-3: closing the ad early keeps the file locked
+00:03 +11: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:03 +12: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:03 +13: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:03 +14: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:03 +15: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:04 +16: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:04 +17: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:04 +18: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +19: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +20: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +21: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +22: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +23: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +24: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +25: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +26: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +27: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +28: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +29: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +30: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:04 +31: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:05 +32: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +33: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +34: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:08 +35: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-3: PDF slot accepts several pages and can add more
+00:08 +36: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-4: shared-file pick mode returns the chosen document
+00:09 +37: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 1 — Preset Catalog, Security Validator & Auth Tests TC-1.1: Seeds all 156 presets in < 180 ms with zero duplicate IDs
+00:09 +38: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-5: a long name is not shrunk far below the date
+00:09 +39: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-5: a long name is not shrunk far below the date
+00:09 +40: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-5: a long name is not shrunk far below the date
+00:09 +41: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-5: a long name is not shrunk far below the date
+00:10 +42: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.1, TC-2.2 & TC-2.3: Shrinks image into exact 10–20 KB window with 200 DPI header and slate
+00:10 +43: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.2: Lossless byte floor padding injects 0xFFFE JPEG comment segment before EOI
+00:10 +44: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.3: True Binary DPI patching for 300 DPI
+00:10 +45: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:10 +46: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences default text theme uses PlusJakartaSans and tabular figures
+00:10 +47: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences default text theme uses PlusJakartaSans and tabular figures
+00:11 +48: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences default text theme uses PlusJakartaSans and tabular figures
+00:11 +49: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences default text theme uses PlusJakartaSans and tabular figures
+00:11 +50: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences default text theme uses PlusJakartaSans and tabular figures
+00:11 +51: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences default text theme uses PlusJakartaSans and tabular figures
+00:11 +52: C:/Document Shrink/document_shrinking_starter/test/ui/polish_test.dart: POLISH-1: branded boot screen shows, then hands over
+00:12 +53: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 1: Plus Jakarta Sans typeface & licences licence registry includes Plus Jakarta Sans and Settings opens LicensePage
+00:12 +54: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: HomeSearchScreen renders, searches presets, and filters by category
+00:12 +55: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: HomeSearchScreen renders, searches presets, and filters by category
+00:13 +56: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 3: Consistent SnapAppBar headers all 7 secondary screens render SnapAppBar with expected text
+Shell: JPEG datastream contains no image
+00:14 +57: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: High contrast recolours screens and is restored after restart
+00:14 +58: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: High contrast recolours screens and is restored after restart
+00:15 +59: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: High contrast recolours screens and is restored after restart
+00:15 +60: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: High contrast recolours screens and is restored after restart
+00:15 +61: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: High contrast recolours screens and is restored after restart
+00:15 +62: C:/Document Shrink/document_shrinking_starter/test/ui/phase2_test.dart: Phase 2 – Task 5: Full dark mode & WCAG contrast AppColors.dark passes WCAG AA (>= 4.5) for every foreground/bg pair
+00:15 +63: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: StudioEditorScreen is 100% ad-free and runs shrink simulation
+Shell: JPEG datastream contains no image
+00:16 +64: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: StudioEditorScreen is 100% ad-free and runs shrink simulation
+00:19 +65: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: StudioEditorScreen is 100% ad-free and runs shrink simulation
+00:19 +66: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: StudioEditorScreen is 100% ad-free and runs shrink simulation
+00:19 +67: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.1: VerificationReportScreen saves to Vault and VaultHistoryScreen displays it
+Shell: JPEG datastream contains no image
+00:19 +68: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.2: Passes Android Tap Target and WCAG Touch Target guidelines (>= 48x48 dp)
+00:19 +69: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests TC-3.2: Layout resilience up to 200% text scaling with zero RenderFlex overflow
+00:19 +70: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests UI-2.1: Home shows popular portals, opens a portal checklist and search
+00:20 +71: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests UI-2.2: Continue card appears after saving one of several portal slots
+Shell: JPEG datastream contains no image
+00:20 +72: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: Stage 3 & 5 — UI Screens, Navigation & Localization Smoke Tests UI-2.3: Quick tool builds a custom spec for the studio
+00:21 +73: C:/Document Shrink/document_shrinking_starter/test/ui/screens_smoke_test.dart: (tearDownAll)
+00:22 +73: All tests passed!

@@ -1,0 +1,7 @@
+﻿b088df1 Phase 2 polish: typeface, tokens, headers, empty states, dark mode
+4e10c2f Phase 2 Task 5: full dark mode, Appearance setting, and WCAG audit
+2bcf958 Phase 2 Task 4: add EmptyState widget for Vault, Search, and Portal
+b67adca Phase 2 Task 3: add shared SnapAppBar header across screens
+a2c98f2 Phase 2 Task 2: add design tokens and apply across screens
+abfaf21 Phase 2 Task 1: bundle Plus Jakarta Sans typeface and OFL licence
+87a4363 Initial commit: SnapSpec Flutter app

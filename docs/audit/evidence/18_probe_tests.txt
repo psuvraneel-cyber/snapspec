@@ -1,0 +1,7 @@
+﻿00:00 +0: loading C:/Document Shrink/document_shrinking_starter/test/zz_audit_engine_probe_test.dart
+00:00 +0: PROBE-1: PdfRasterizer enforces maxPages == 20 and rejects encrypted PDF
+00:00 +1: PROBE-2: StudioEditorScreen caps multi-page PDF uploads at 20
+00:00 +2: PROBE-3: ComplianceChecker catches non-JPEG on photo preset
+00:00 +3: PROBE-4: Host-VM processing timing benchmark (not on-device)
+BENCHMARK (host VM): photo_1200x1600_to_413x531=577ms (27.5 KB); pdf_3pages=495ms (74.6 KB)
+00:02 +4: All tests passed!

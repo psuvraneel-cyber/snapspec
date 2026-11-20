@@ -1,0 +1,32 @@
+﻿=== PRECISE HARD-CODED COLOURS IN lib/features/ (excluding white/black/transparent) ===
+Count: 5
+  lib\features\gate\internet_gate.dart:125: static const navy = Color(0xFF001559);
+  lib\features\gate\internet_gate.dart:168: AppText.body.copyWith(color: const Color(0xFFB9C6F2)),
+  lib\features\gate\internet_gate.dart:178: backgroundColor: Color(0x33FFFFFF),
+  lib\features\home\home_screen.dart:203: shadowColor: const Color(0x401E293B),
+  lib\features\home\home_screen.dart:450: c.highContrast ? const Color(0xFFD1D5DB) : c.primaryWash,
+
+=== CONTROLLERS, TIMERS, NOTIFIERS & DISPOSE CHECK ===
+  lib\core\ads\ad_banner.dart:75: void dispose() {
+  lib\core\ads\ad_service.dart:56: final ValueNotifier<bool> _readyNotifier = ValueNotifier(false);
+  lib\core\ads\ad_service.dart:229: final ValueListenable<bool> ready = ValueNotifier(false);
+  lib\core\widgets\skeleton.dart:26: late final AnimationController _c = AnimationController(
+  lib\core\widgets\skeleton.dart:32: void dispose() {
+  lib\features\gate\internet_gate.dart:50: _timer = Timer.periodic(widget.recheckEvery, (_) => _check());
+  lib\features\gate\internet_gate.dart:54: void dispose() {
+  lib\features\home_search\home_search_screen.dart:44: final TextEditingController _searchCtrl = TextEditingController();
+  lib\features\home_search\home_search_screen.dart:64: void dispose() {
+  lib\features\quick_tools\quick_tool_screen.dart:31: late final TextEditingController _w;
+  lib\features\quick_tools\quick_tool_screen.dart:32: late final TextEditingController _h;
+  lib\features\quick_tools\quick_tool_screen.dart:33: late final TextEditingController _minKb;
+  lib\features\quick_tools\quick_tool_screen.dart:34: late final TextEditingController _maxKb;
+  lib\features\quick_tools\quick_tool_screen.dart:43: _w = TextEditingController(text: sig ? '140' : '200');
+  lib\features\quick_tools\quick_tool_screen.dart:44: _h = TextEditingController(text: sig ? '60' : '230');
+  lib\features\quick_tools\quick_tool_screen.dart:45: _minKb = TextEditingController(text: _isPdf ? '50' : '10');
+  lib\features\quick_tools\quick_tool_screen.dart:46: _maxKb = TextEditingController(text: _isPdf ? '300' : (sig ? '20' : '50'));
+  lib\features\quick_tools\quick_tool_screen.dart:51: void dispose() {
+  lib\features\quick_tools\quick_tool_screen.dart:95: Widget _numberField(TextEditingController c, String label,
+  lib\features\studio_editor\studio_editor_screen.dart:58: final TextEditingController _nameCtrl = TextEditingController();
+  lib\features\studio_editor\studio_editor_screen.dart:59: final TextEditingController _dateCtrl =
+  lib\features\studio_editor\studio_editor_screen.dart:60: TextEditingController(text: _formatToday());
+  lib\features\studio_editor\studio_editor_screen.dart:104: void dispose() {

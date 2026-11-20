@@ -1,0 +1,39 @@
+﻿Total presets: 156
+Distinct portals: 52
+
+Per-category counts:
+  Banking: 40
+  Exams: 78
+  Govt_ID: 14
+  University: 24
+
+Duplicate preset_id count: 0
+min_size_kb >= max_size_kb count: 0
+Non-positive dimensions count: 0
+Implausible DPI (not in 72,96,150,200,240,300,600) count: 0
+Distinct DPI values: 150, 200, 300
+Distinct doc_format values: JPG, PDF
+
+Photo slots total: 51 (square h==w: 7, landscape h<w: 0)
+  SQUARE (h == w): upsc_cse_photo | UPSC Civil Services (IAS/IPS) | Passport Photograph (with Name & DOP Slate) | 350x350
+  SQUARE (h == w): upsc_nda_photo | UPSC NDA & NA | Passport Photograph (with Name & DOP Slate) | 350x350
+  SQUARE (h == w): upsc_cds_photo | UPSC Combined Defence Services (CDS) | Passport Photograph (with Name & DOP Slate) | 350x350
+  SQUARE (h == w): upsc_capf_photo | UPSC CAPF Assistant Commandant | Passport Photograph (with Name & DOP Slate) | 350x350
+  SQUARE (h == w): upsc_ese_photo | UPSC Engineering Services (ESE) | Passport Photograph (with Name & DOP Slate) | 350x350
+  SQUARE (h == w): pan_utiitsl_photo | PAN Card (UTIITSL Portal) | Photograph (213x213 px, 300 DPI) | 213x213
+  SQUARE (h == w): us_visa_ds160 | US Visa DS-160 Official Photo | Square Biometric Photo (600x600 px) | 600x600
+
+Presets with source_url: 0
+Presets with last_verified: 0
+
+Top 10 repeated (width, height, min_kb, max_kb, format) tuples:
+   26x  1240x1754 | 50-300 KB | PDF
+   21x  413x531 | 20-50 KB | JPG
+   21x  472x236 | 10-20 KB | JPG
+   10x  240x240 | 20-50 KB | JPG
+   10x  800x400 | 50-100 KB | JPG
+   10x  140x60 | 10-20 KB | JPG
+   10x  350x350 | 20-300 KB | JPG
+   10x  200x230 | 20-50 KB | JPG
+    8x  1240x1754 | 40-200 KB | PDF
+    8x  472x177 | 5-30 KB | JPG

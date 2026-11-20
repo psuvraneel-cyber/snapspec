@@ -1,0 +1,232 @@
+﻿=== 1. PUBSPEC DEPENDENCIES USAGE IN lib/ ===
+  intl                       imports_in_lib=2
+  flutter_riverpod           imports_in_lib=12
+  path_provider              imports_in_lib=4
+  flutter_image_compress     imports_in_lib=0
+  image                      imports_in_lib=2
+  image_cropper              imports_in_lib=0
+  pdf                        imports_in_lib=2
+  printing                   imports_in_lib=1
+  google_mobile_ads          imports_in_lib=2
+  url_launcher               imports_in_lib=1
+  share_plus                 imports_in_lib=2
+  gal                        imports_in_lib=1
+  flutter_secure_storage     imports_in_lib=1
+  uuid                       imports_in_lib=3
+  crypto                     imports_in_lib=1
+  in_app_review              imports_in_lib=0
+  image_picker               imports_in_lib=1
+  file_picker                imports_in_lib=2
+
+=== 2. DEAD CODE CHECK (public classes in lib/core & lib/models) ===
+  Symbol AuthService (4 hits):
+    lib\core\security\auth_service.dart:16: class AuthService {
+    lib\core\security\auth_service.dart:24: AuthService({FlutterSecureStorage? storage}) : _storage = storage;
+    test\engine\shrink_engine_test.dart:132: 'AuthService provisions anonymous UUID session and supports async init',
+    test\engine\shrink_engine_test.dart:134: final auth = AuthService();
+  Symbol AuthSession (7 hits):
+    lib\core\security\auth_service.dart:4: class AuthSession {
+    lib\core\security\auth_service.dart:9: const AuthSession({
+    lib\core\security\auth_service.dart:22: AuthSession? _currentSession;
+    lib\core\security\auth_service.dart:27: Future<AuthSession> initSession() async {
+    lib\core\security\auth_service.dart:36: _currentSession = AuthSession(
+    lib\core\security\auth_service.dart:61: AuthSession ensureLocalSession() {
+    lib\core\security\auth_service.dart:62: _currentSession ??= AuthSession(
+  Symbol AuditLogger (4 hits):
+    lib\core\logging\audit_logger.dart:5: class AuditLogger {
+    lib\core\logging\audit_logger.dart:10: const AuditLogger({
+    test\engine\shrink_engine_test.dart:354: test('AuditLogger records telemetry entries into DocumentRepository', () {
+    test\engine\shrink_engine_test.dart:357: AuditLogger(repository: repo, sessionId: 'test_session_123');
+  Symbol AuditLog (5 hits):
+    lib\core\database\document_repository.dart:23: final List<AuditLog> _auditLogs = [];
+    lib\core\database\document_repository.dart:171: void recordAudit(AuditLog log) {
+    lib\core\logging\audit_logger.dart:25: AuditLog(
+    lib\models\document_models.dart:201: class AuditLog {
+    lib\models\document_models.dart:215: const AuditLog({
+  Symbol UserPreference (5 hits):
+    lib\core\database\document_repository.dart:24: UserPreference _preference = const UserPreference(userId: 'local_anon_user');
+    lib\core\database\document_repository.dart:29: UserPreference get preference => _preference;
+    lib\core\database\document_repository.dart:167: void updatePreference(UserPreference updated) {
+    lib\models\document_models.dart:179: class UserPreference {
+    lib\models\document_models.dart:189: const UserPreference({
+  Symbol ComboPack (0 hits):
+
+=== 3. LIB FILE LINE COUNTS (descending) ===
+   914  lib/features/studio_editor/studio_editor_screen.dart
+   796  lib/features/home/home_screen.dart
+   568  lib/features/verification_report/verification_report_screen.dart
+   388  lib/core/utils/binary_kb_compressor.dart
+   324  lib/features/home_search/home_search_screen.dart
+   271  lib/l10n/app_localizations.dart
+   259  lib/features/gate/internet_gate.dart
+   259  lib/core/utils/pdf_shrinker.dart
+   248  lib/core/ads/ad_service.dart
+   241  lib/features/portal/portal_screen.dart
+   229  lib/models/document_models.dart
+   222  lib/features/vault_history/vault_history_screen.dart
+   209  lib/main.dart
+   200  lib/features/settings/settings_screen.dart
+   195  lib/core/theme/app_palette.dart
+   186  lib/features/quick_tools/quick_tool_screen.dart
+   174  lib/core/database/document_repository.dart
+   146  lib/core/utils/compliance_checker.dart
+   145  lib/core/security/file_validator.dart
+   138  lib/core/database/vault_store.dart
+   136  lib/core/ads/ad_banner.dart
+   115  lib/core/utils/dpi_header_patcher.dart
+   110  lib/core/widgets/skeleton.dart
+   108  lib/models/portal_group.dart
+   104  lib/core/theme/tokens.dart
+   103  lib/core/utils/slate_renderer.dart
+    97  lib/core/ads/reward_gate.dart
+    93  lib/core/widgets/page_header.dart
+    89  lib/features/home/home_shell.dart
+    88  lib/l10n/app_localizations_en.dart
+    81  lib/models/portal_preset.dart
+    79  lib/core/ads/admob_controller.dart
+    76  lib/core/widgets/empty_state.dart
+    69  lib/core/security/auth_service.dart
+    55  lib/core/legal.dart
+    47  lib/core/utils/pdf_rasterizer.dart
+    46  lib/core/share_intake.dart
+    39  lib/core/logging/audit_logger.dart
+    36  lib/core/widgets/pressable.dart
+    36  lib/core/settings_store.dart
+    19  lib/core/providers.dart
+     9  lib/models/input_file.dart
+
+=== 4. DUPLICATED HELPERS ===
+  lib\features\home\home_screen.dart:384: l10n?.nextDocument(_shortSlot(next.slotName)) ??
+  lib\features\home\home_screen.dart:385: 'Next: ${_shortSlot(next.slotName)}',
+  lib\features\home\home_screen.dart:418: String _shortSlot(String slotName) {
+  lib\features\studio_editor\studio_editor_screen.dart:60: TextEditingController(text: _formatToday());
+  lib\features\studio_editor\studio_editor_screen.dart:81: static String _formatToday() {
+  lib\features\studio_editor\studio_editor_screen.dart:389: title: _shortSlot(p.slotName),
+  lib\features\studio_editor\studio_editor_screen.dart:688: String _shortSlot(String slotName) {
+  lib\features\studio_editor\studio_editor_screen.dart:778: static String _date(DateTime d) =>
+  lib\features\vault_history\vault_history_screen.dart:24: static String _formatDate(DateTime d) {
+  lib\features\vault_history\vault_history_screen.dart:192: '${v.outputSizeKb.toStringAsFixed(1)} KB • ${v.outputWidthPx}×${v.outputHeightPx} px • ${v.outputDpi} DPI\n${_formatDate(v.createdAt)} • ${passed ? 'Passed' : 'Check warnings'}',
+
+=== 5. SWALLOWED EXCEPTIONS (catch (_) / catchError) IN lib/ ===
+  lib\core\legal.dart:47: .catchError((_) => false);
+  lib\core\settings_store.dart:21: } catch (_) {
+  lib\core\settings_store.dart:32: } catch (_) {
+  lib\core\ads\ad_service.dart:44: } catch (_) {
+  lib\core\ads\ad_service.dart:203: } catch (_) {
+  lib\core\database\vault_store.dart:89: } catch (_) {
+  lib\core\database\vault_store.dart:94: } catch (_) {}
+  lib\core\security\auth_service.dart:43: } catch (_) {
+  lib\core\security\auth_service.dart:53: } catch (_) {
+  lib\core\utils\pdf_shrinker.dart:95: } catch (_) {
+  lib\features\gate\internet_gate.dart:84: unawaited(ref.read(adServiceProvider).initialize().catchError((_) {}));
+  lib\features\home\home_screen.dart:43: } catch (_) {
+  lib\features\home_search\home_search_screen.dart:84: } catch (_) {
+
+=== 6. HARD-CODED COLOURS IN lib/features/ ===
+  Non-white/black/transparent hits: 41
+  lib\features\gate\internet_gate.dart:125: static const navy = Color(0xFF001559);
+  lib\features\gate\internet_gate.dart:168: AppText.body.copyWith(color: const Color(0xFFB9C6F2)),
+  lib\features\gate\internet_gate.dart:178: backgroundColor: Color(0x33FFFFFF),
+  lib\features\gate\internet_gate.dart:200: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:66: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:150: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:203: shadowColor: const Color(0x401E293B),
+  lib\features\home\home_screen.dart:253: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:280: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:324: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:431: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:450: c.highContrast ? const Color(0xFFD1D5DB) : c.primaryWash,
+  lib\features\home\home_screen.dart:479: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:554: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:621: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:689: final c = AppColors.of(context);
+  lib\features\home\home_screen.dart:757: final c = AppColors.of(context);
+  lib\features\home_search\home_search_screen.dart:94: final c = AppColors.of(context);
+  lib\features\home_search\home_search_screen.dart:234: final c = AppColors.of(context);
+  lib\features\portal\portal_screen.dart:22: final c = AppColors.of(context);
+  lib\features\portal\portal_screen.dart:165: final c = AppColors.of(context);
+  lib\features\quick_tools\quick_tool_screen.dart:113: final c = AppColors.of(context);
+  lib\features\settings\settings_screen.dart:17: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:180: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:222: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:383: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:700: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:792: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:842: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:881: final c = AppColors.of(context);
+  lib\features\studio_editor\studio_editor_screen.dart:902: final c = AppColors.of(context);
+  lib\features\vault_history\vault_history_screen.dart:53: final c = AppColors.of(context);
+  lib\features\vault_history\vault_history_screen.dart:84: backgroundColor: AppColors.of(context).danger,
+  lib\features\vault_history\vault_history_screen.dart:85: foregroundColor: AppColors.of(context).onPrimary,
+  lib\features\vault_history\vault_history_screen.dart:99: final c = AppColors.of(context);
+  lib\features\verification_report\verification_report_screen.dart:80: final c = AppColors.of(context);
+  lib\features\verification_report\verification_report_screen.dart:251: final c = AppColors.of(context);
+  lib\features\verification_report\verification_report_screen.dart:388: final c = AppColors.of(context);
+  lib\features\verification_report\verification_report_screen.dart:436: final c = AppColors.of(context);
+  lib\features\verification_report\verification_report_screen.dart:483: final c = AppColors.of(context);
+  lib\features\verification_report\verification_report_screen.dart:515: final c = AppColors.of(context);
+
+=== 7. ICONBUTTONS AND TOOLTIPS IN lib/ ===
+  lib\core\widgets\page_header.dart:58: child: IconButton( | next: icon: const Icon(Icons.arrow_back), tooltip: MaterialLocalizations.of(context).backButtonTooltip, onPressed: () => Navigator.of(context).maybePop(), ),
+  lib\features\home_search\home_search_screen.dart:304: IconButton( | next: tooltip: 'All $portalSlotCount documents for this portal', icon: Icon(Icons.checklist_rounded, color: c.primary), onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+  lib\features\studio_editor\studio_editor_screen.dart:650: IconButton( | next: tooltip: 'Remove', icon: Icon(Icons.close, color: c.mutedInk), onPressed: () => setState(() => _uploads.removeAt(i)), ),
+  lib\features\vault_history\vault_history_screen.dart:202: IconButton( | next: tooltip: 'Share again', icon: const Icon(Icons.share_outlined), onPressed: () => _share(context, ref, repo, v), ),
+  lib\features\vault_history\vault_history_screen.dart:207: IconButton( | next: tooltip: 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _confirmDelete(context, repo, v), ),
+
+=== 8. ADBANNERSLOT USAGES IN lib/ ===
+  lib\core\ads\ad_banner.dart:19: class AdBannerSlot extends ConsumerStatefulWidget {
+  lib\core\ads\ad_banner.dart:22: const AdBannerSlot({super.key, this.placement = BannerPlacement.anchored});
+  lib\core\ads\ad_banner.dart:25: ConsumerState<AdBannerSlot> createState() => _AdBannerSlotState();
+  lib\core\ads\ad_banner.dart:28: class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
+  lib\features\home\home_screen.dart:121: const AdBannerSlot(placement: BannerPlacement.inline),
+  lib\features\home_search\home_search_screen.dart:113: bottomNavigationBar: const AdBannerSlot(),
+  lib\features\portal\portal_screen.dart:41: bottomNavigationBar: const AdBannerSlot(),
+  lib\features\vault_history\vault_history_screen.dart:131: return const AdBannerSlot(
+  lib\features\verification_report\verification_report_screen.dart:359: const AdBannerSlot(placement: BannerPlacement.inline),
+
+=== 9. GIT CHECK-IGNORE & SIGNING FILES EXISTENCE (never reading key.properties) ===
+  android/key.properties exists: True
+  android/upload-keystore.jks exists: True
+  git check-ignore -v android/key.properties: android/.gitignore:14:key.properties	android/key.properties
+  git check-ignore -v android/upload-keystore.jks: android/.gitignore:16:**/*.jks	android/upload-keystore.jks
+
+=== 10. SECRETS PATTERN SCAN (paths + line numbers only; excludes build/, .dart_tool/, key.properties) ===
+  Pattern matches: 4
+  android\key.properties.example:7 (matched pattern, value omitted)
+  android\key.properties.example:9 (matched pattern, value omitted)
+  android\app\build.gradle.kts:71 (matched pattern, value omitted)
+  android\app\build.gradle.kts:73 (matched pattern, value omitted)
+
+=== 11. WEBSITE/ REPO FILES ===
+  website/.nojekyll (0 bytes)
+  website/app-ads.txt (59 bytes)
+  website/index.html (797 bytes)
+  website/snapspec/disclaimer.html (3448 bytes)
+  website/snapspec/icon.png (50794 bytes)
+  website/snapspec/index.html (1824 bytes)
+  website/snapspec/privacy.html (5886 bytes)
+  website/snapspec/style.css (1857 bytes)
+  website/snapspec/terms.html (4581 bytes)
+
+=== 12. STORE ASSETS & PNG DIMENSIONS ===
+  feature_graphic_1024x500.png: 1024x500 px (161101 bytes)
+  play_icon_512.png: 512x512 px (297226 bytes)
+  Phone screenshot files in repo: 0
+  Store listing text files in repo: 0
+  Debug APK size: 114392413 bytes (109.09 MB)
+
+=== 13. TEST COUNTS PER FILE & REAL-TIME DELAYS ===
+  test/audit/admob_config_test.dart          tests= 1  delayed_calls=0
+  test/audit/ads_and_online_test.dart        tests= 7  delayed_calls=0
+  test/audit/critical_fixes_test.dart        tests= 6  delayed_calls=0
+  test/audit/honest_claims_test.dart         tests= 8  delayed_calls=0
+  test/audit/legal_test.dart                 tests= 3  delayed_calls=0
+  test/audit/regression_audit_test.dart      tests= 9  delayed_calls=0
+  test/audit/vault_persistence_test.dart     tests= 4  delayed_calls=0
+  test/engine/shrink_engine_test.dart        tests=13  delayed_calls=0
+  test/ui/phase2_test.dart                   tests=11  delayed_calls=2
+  test/ui/polish_test.dart                   tests= 2  delayed_calls=0
+  test/ui/screens_smoke_test.dart            tests= 9  delayed_calls=3
+
+=== 14. MANIFEST MERGER REPORT ===
+  Copied manifest merger report: C:\Document Shrink\document_shrinking_starter\build\app\outputs\logs\manifest-merger-debug-report.txt (143077 bytes)

@@ -1,0 +1,46 @@
+﻿Per-file coverage from coverage/lcov.info:
+ 18.03% (  11/  61)  lib/core/ads/ad_banner.dart
+  8.18% (   9/ 110)  lib/core/ads/ad_service.dart
+ 77.27% (  17/  22)  lib/core/ads/admob_controller.dart
+ 94.29% (  33/  35)  lib/core/ads/reward_gate.dart
+ 89.53% (  77/  86)  lib/core/database/document_repository.dart
+ 93.88% (  46/  49)  lib/core/database/vault_store.dart
+  0.00% (   0/   6)  lib/core/legal.dart
+100.00% (   7/   7)  lib/core/logging/audit_logger.dart
+ 60.00% (   3/   5)  lib/core/providers.dart
+ 66.67% (  12/  18)  lib/core/security/auth_service.dart
+ 97.73% (  43/  44)  lib/core/security/file_validator.dart
+ 92.31% (  12/  13)  lib/core/settings_store.dart
+ 29.41% (   5/  17)  lib/core/share_intake.dart
+ 93.33% (  14/  15)  lib/core/theme/app_palette.dart
+ 94.37% ( 134/ 142)  lib/core/utils/binary_kb_compressor.dart
+ 95.31% (  61/  64)  lib/core/utils/compliance_checker.dart
+ 85.00% (  51/  60)  lib/core/utils/dpi_header_patcher.dart
+  0.00% (   0/   9)  lib/core/utils/pdf_rasterizer.dart
+ 78.43% (  80/ 102)  lib/core/utils/pdf_shrinker.dart
+ 97.73% (  43/  44)  lib/core/utils/slate_renderer.dart
+100.00% (  25/  25)  lib/core/widgets/empty_state.dart
+100.00% (  31/  31)  lib/core/widgets/page_header.dart
+ 92.31% (  12/  13)  lib/core/widgets/pressable.dart
+100.00% (  34/  34)  lib/core/widgets/skeleton.dart
+ 97.73% (  86/  88)  lib/features/gate/internet_gate.dart
+ 96.46% ( 327/ 339)  lib/features/home/home_screen.dart
+ 70.27% (  26/  37)  lib/features/home/home_shell.dart
+ 95.74% ( 135/ 141)  lib/features/home_search/home_search_screen.dart
+ 97.27% ( 107/ 110)  lib/features/portal/portal_screen.dart
+ 97.47% (  77/  79)  lib/features/quick_tools/quick_tool_screen.dart
+ 83.54% (  66/  79)  lib/features/settings/settings_screen.dart
+ 74.76% ( 311/ 416)  lib/features/studio_editor/studio_editor_screen.dart
+ 70.53% (  67/  95)  lib/features/vault_history/vault_history_screen.dart
+ 83.20% ( 208/ 250)  lib/features/verification_report/verification_report_screen.dart
+ 93.33% (  14/  15)  lib/l10n/app_localizations.dart
+ 70.37% (  19/  27)  lib/l10n/app_localizations_en.dart
+ 91.67% (  77/  84)  lib/main.dart
+100.00% (  93/  93)  lib/models/document_models.dart
+100.00% (   1/   1)  lib/models/input_file.dart
+ 97.56% (  40/  41)  lib/models/portal_group.dart
+ 51.35% (  19/  37)  lib/models/portal_preset.dart
+
+TOTAL (files in lcov.info): 82.64% (2433/2944 lines across 41 files)
+Files in lib/ with 0 lines in lcov.info (not imported by any test): 1
+  0.00% (unimported, 104 total lines)  lib/core/theme/tokens.dart

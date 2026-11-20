@@ -1,0 +1,95 @@
+﻿
+> docs\audit\evidence\16_manifest_merger_report.txt:188:uses-permission#android.permission.INTERNET
+  docs\audit\evidence\16_manifest_merger_report.txt:189:ADDED from C:\Document 
+Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:3:5-66
+  docs\audit\evidence\16_manifest_merger_report.txt:190:MERGED from C:\Document 
+Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:3:5-66
+  docs\audit\evidence\16_manifest_merger_report.txt:191:MERGED from C:\Document 
+Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:3:5-66
+> docs\audit\evidence\16_manifest_merger_report.txt:200:uses-permission#android.permission.ACCESS_NETWORK_STATE
+  docs\audit\evidence\16_manifest_merger_report.txt:201:ADDED from C:\Document 
+Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:4:5-78
+  docs\audit\evidence\16_manifest_merger_report.txt:202:MERGED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:25:5-79
+  docs\audit\evidence\16_manifest_merger_report.txt:203:MERGED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:25:5-79
+> docs\audit\evidence\16_manifest_merger_report.txt:210:uses-permission#android.permission.WRITE_EXTERNAL_STORAGE
+  docs\audit\evidence\16_manifest_merger_report.txt:211:ADDED from C:\Document 
+Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:6:5-108
+  docs\audit\evidence\16_manifest_merger_report.txt:212:	android:maxSdkVersion
+  docs\audit\evidence\16_manifest_merger_report.txt:213:		ADDED from C:\Document 
+Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:6:79-105
+> docs\audit\evidence\16_manifest_merger_report.txt:564:uses-permission#com.google.android.gms.permission.AD_ID
+  docs\audit\evidence\16_manifest_merger_report.txt:565:ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:26:5-79
+  docs\audit\evidence\16_manifest_merger_report.txt:566:MERGED from 
+[com.google.android.gms:play-services-ads-identifier:18.0.0] C:\gradle\caches\8.14\transforms\c9ed29590836887940d06e2e5
+d72cae2\transformed\play-services-ads-identifier-18.0.0\AndroidManifest.xml:23:5-79
+  docs\audit\evidence\16_manifest_merger_report.txt:567:MERGED from 
+[com.google.android.gms:play-services-ads-identifier:18.0.0] C:\gradle\caches\8.14\transforms\c9ed29590836887940d06e2e5
+d72cae2\transformed\play-services-ads-identifier-18.0.0\AndroidManifest.xml:23:5-79
+> docs\audit\evidence\16_manifest_merger_report.txt:572:uses-permission#android.permission.ACCESS_ADSERVICES_AD_ID
+  docs\audit\evidence\16_manifest_merger_report.txt:573:ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:27:5-82
+  docs\audit\evidence\16_manifest_merger_report.txt:574:	android:name
+  docs\audit\evidence\16_manifest_merger_report.txt:575:		ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:27:22-79
+> 
+docs\audit\evidence\16_manifest_merger_report.txt:576:uses-permission#android.permission.ACCESS_ADSERVICES_ATTRIBUTION
+  docs\audit\evidence\16_manifest_merger_report.txt:577:ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:28:5-88
+  docs\audit\evidence\16_manifest_merger_report.txt:578:	android:name
+  docs\audit\evidence\16_manifest_merger_report.txt:579:		ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:28:22-85
+> docs\audit\evidence\16_manifest_merger_report.txt:580:uses-permission#android.permission.ACCESS_ADSERVICES_TOPICS
+  docs\audit\evidence\16_manifest_merger_report.txt:581:ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:29:5-83
+  docs\audit\evidence\16_manifest_merger_report.txt:582:	android:name
+  docs\audit\evidence\16_manifest_merger_report.txt:583:		ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:29:22-80
+> docs\audit\evidence\16_manifest_merger_report.txt:584:uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+  docs\audit\evidence\16_manifest_merger_report.txt:585:ADDED from 
+[com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4
+\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:30:5-32:31
+  docs\audit\evidence\16_manifest_merger_report.txt:586:REJECTED from [androidx.work:work-runtime:2.7.0] C:\gradle\cach
+es\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:27:5-81
+  docs\audit\evidence\16_manifest_merger_report.txt:587:	tools:node
+> docs\audit\evidence\16_manifest_merger_report.txt:691:uses-permission#android.permission.WAKE_LOCK
+  docs\audit\evidence\16_manifest_merger_report.txt:692:ADDED from 
+[com.google.android.gms:play-services-measurement-sdk-api:20.1.2] C:\gradle\caches\8.14\transforms\af457acc8d9f883d93f0
+763164121d0f\transformed\play-services-measurement-sdk-api-20.1.2\AndroidManifest.xml:25:5-68
+  docs\audit\evidence\16_manifest_merger_report.txt:693:MERGED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches
+\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:25:5-68
+  docs\audit\evidence\16_manifest_merger_report.txt:694:MERGED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches
+\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:25:5-68
+> docs\audit\evidence\16_manifest_merger_report.txt:739:uses-permission#android.permission.FOREGROUND_SERVICE
+  docs\audit\evidence\16_manifest_merger_report.txt:740:ADDED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches\
+8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:28:5-77
+  docs\audit\evidence\16_manifest_merger_report.txt:741:	android:name
+  docs\audit\evidence\16_manifest_merger_report.txt:742:		ADDED from [androidx.work:work-runtime:2.7.0] C:\gradle\cache
+s\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:28:22-74
+> docs\audit\evidence\16_manifest_merger_report.txt:983:uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_
+PERMISSION
+  docs\audit\evidence\16_manifest_merger_report.txt:984:ADDED from [androidx.core:core:1.18.0] 
+C:\gradle\caches\8.14\transforms\7930c23c0b270ac851b4f43148d80205\transformed\core-1.18.0\AndroidManifest.xml:26:5-97
+  docs\audit\evidence\16_manifest_merger_report.txt:985:	android:name
+  docs\audit\evidence\16_manifest_merger_report.txt:986:		ADDED from [androidx.core:core:1.18.0] 
+C:\gradle\caches\8.14\transforms\7930c23c0b270ac851b4f43148d80205\transformed\core-1.18.0\AndroidManifest.xml:26:22-94
+> docs\audit\evidence\16_manifest_merger_report.txt:987:uses-permission#com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXP
+ORTED_PERMISSION
+  docs\audit\evidence\16_manifest_merger_report.txt:988:ADDED from [androidx.core:core:1.18.0] 
+C:\gradle\caches\8.14\transforms\7930c23c0b270ac851b4f43148d80205\transformed\core-1.18.0\AndroidManifest.xml:26:5-97
+  docs\audit\evidence\16_manifest_merger_report.txt:989:	android:name
+  docs\audit\evidence\16_manifest_merger_report.txt:990:		ADDED from [androidx.core:core:1.18.0] 
+C:\gradle\caches\8.14\transforms\7930c23c0b270ac851b4f43148d80205\transformed\core-1.18.0\AndroidManifest.xml:26:22-94
+
+

@@ -1,0 +1,42 @@
+﻿=== GET https://psuvraneel-cyber.github.io/snapspec/privacy.html ===
+Status: 200 OK
+Content-Length: 5878
+  | <!doctype html>
+  | <html lang="en">
+  | <head>
+  | <meta charset="utf-8">
+  | <meta name="viewport" content="width=device-width, initial-scale=1">
+  | <title>Privacy Policy – SnapSpec</title>
+  | <meta name="description" content="Privacy policy for SnapSpec: Photo & PDF Tools.">
+  | <link rel="stylesheet" href="style.css">
+
+=== GET https://psuvraneel-cyber.github.io/snapspec/terms.html ===
+Status: 200 OK
+Content-Length: 4579
+  | <!doctype html>
+  | <html lang="en">
+  | <head>
+  | <meta charset="utf-8">
+  | <meta name="viewport" content="width=device-width, initial-scale=1">
+  | <title>Terms and Conditions – SnapSpec</title>
+  | <meta name="description" content="Terms and conditions for SnapSpec: Photo & PDF Tools.">
+  | <link rel="stylesheet" href="style.css">
+
+=== GET https://psuvraneel-cyber.github.io/snapspec/disclaimer.html ===
+Status: 200 OK
+Content-Length: 3439
+  | <!doctype html>
+  | <html lang="en">
+  | <head>
+  | <meta charset="utf-8">
+  | <meta name="viewport" content="width=device-width, initial-scale=1">
+  | <title>Disclaimer and Official Sources – SnapSpec</title>
+  | <meta name="description" content="SnapSpec is not affiliated with any government body. Official sources for portal requirements.">
+  | <link rel="stylesheet" href="style.css">
+
+=== GET https://psuvraneel-cyber.github.io/app-ads.txt ===
+Status: 200 OK
+Content-Length: 59
+  | google.com, pub-4491880979711157, DIRECT, f08c47fec0942fa0
+  | 
+
