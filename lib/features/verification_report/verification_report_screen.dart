@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import '../../core/ads/ad_banner.dart';
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
@@ -7,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
@@ -18,6 +15,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
+import '../../core/utils/temp_files.dart';
 import '../../core/widgets/page_header.dart';
 import '../../models/document_models.dart';
 import '../../models/portal_preset.dart';
@@ -209,9 +207,7 @@ class _VerificationReportScreenState
       return;
     }
     try {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/$_fileName');
-      await file.writeAsBytes(result.outputBytes);
+      final file = await TempFiles.writeForShare(_fileName, result.outputBytes);
       await _keepInVault();
       await Share.shareXFiles(
         [XFile(file.path, mimeType: _isPdf ? 'application/pdf' : 'image/jpeg')],

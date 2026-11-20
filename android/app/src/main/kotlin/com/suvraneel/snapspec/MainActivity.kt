@@ -68,12 +68,14 @@ class MainActivity : FlutterActivity() {
         }
         val out = mutableListOf<Map<String, String>>()
         for ((index, uri) in uris.take(MAX_FILES).withIndex()) {
+            var target: File? = null
             try {
                 val name = displayName(uri) ?: "shared_$index"
                 val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
-                val target = File(dir, "${index}_$safe")
+                val file = File(dir, "${index}_$safe")
+                target = file
                 contentResolver.openInputStream(uri)?.use { input ->
-                    target.outputStream().use { output ->
+                    file.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         var total = 0L
                         while (true) {
@@ -85,8 +87,10 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 } ?: continue
-                out.add(mapOf("path" to target.absolutePath, "name" to name))
+                out.add(mapOf("path" to file.absolutePath, "name" to name))
             } catch (_: Exception) {
+                // Never leave a partial copy behind (unreadable or over the cap).
+                target?.delete()
                 // Skip unreadable or oversized files; Dart reports if none arrive.
             }
         }

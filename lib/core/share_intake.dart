@@ -39,8 +39,30 @@ class ShareIntake {
       final file = File(map['path'] as String);
       if (await file.exists()) {
         out.add(InputFile(await file.readAsBytes(), map['name'] as String));
+        await deleteQuietly(file);
+      }
+    }
+    // Remove the native copy folder once it is empty.
+    if (raw.isNotEmpty) {
+      final first = Map<String, dynamic>.from(raw.first as Map);
+      final dir = File(first['path'] as String).parent;
+      try {
+        if (await dir.exists() && await dir.list().isEmpty) {
+          await dir.delete();
+        }
+      } catch (_) {
+        // Cache folder cleanup is best-effort; Android clears cache anyway.
       }
     }
     return out;
+  }
+
+  /// Deletes [file], ignoring errors (it is a cache copy).
+  static Future<void> deleteQuietly(File file) async {
+    try {
+      await file.delete();
+    } catch (_) {
+      // Best-effort: the OS clears the cache directory too.
+    }
   }
 }

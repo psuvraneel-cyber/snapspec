@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'core/providers.dart';
 import 'core/settings_store.dart';
 import 'core/theme/app_palette.dart';
 import 'core/theme/tokens.dart';
+import 'core/utils/temp_files.dart';
 import 'features/gate/internet_gate.dart';
 import 'features/home/home_shell.dart';
 import 'l10n/app_localizations.dart';
@@ -29,6 +32,7 @@ void registerFontLicenses() {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(TempFiles.purgeShareDir());
   registerFontLicenses();
   // Draw behind the status and navigation bars; screens pick icon colours.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_banner.dart';
@@ -10,6 +9,7 @@ import '../../core/ads/reward_gate.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/temp_files.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
@@ -41,9 +41,9 @@ class VaultHistoryScreen extends ConsumerWidget {
       if (!await File(path).exists()) {
         final bytes = await repo.readOutput(v);
         if (bytes == null) throw StateError('File is no longer on this device');
-        final tmp = await getTemporaryDirectory();
-        path = '${tmp.path}/${v.presetId}_fitted.$ext';
-        await File(path).writeAsBytes(bytes);
+        path =
+            (await TempFiles.writeForShare('${v.presetId}_fitted.$ext', bytes))
+                .path;
       }
       final title = repo.documentFor(v)?.title ?? v.presetId;
       await Share.shareXFiles([XFile(path, mimeType: v.outputMimeType)],
