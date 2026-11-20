@@ -7,10 +7,12 @@ import '../studio_editor/studio_editor_screen.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_screen.dart';
+import '../tools/tools_screen.dart';
 import '../vault_history/vault_history_screen.dart';
 import 'home_screen.dart';
 
-/// Root of the app: Home, Vault and Settings behind a bottom navigation bar.
+/// Root of the app: Home, Tools, Vault and Settings behind a bottom
+/// navigation bar.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -58,7 +60,8 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(onOpenVault: () => setState(() => _index = 1)),
+          HomeScreen(onOpenVault: () => setState(() => _index = 2)),
+          const ToolsScreen(),
           VaultHistoryScreen(onGoHome: () => setState(() => _index = 0)),
           const SettingsScreen(),
         ],
@@ -71,6 +74,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: const Icon(Icons.home_outlined),
             selectedIcon: const Icon(Icons.home),
             label: l10n?.navHome ?? 'Home',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.handyman_outlined),
+            selectedIcon: Icon(Icons.handyman),
+            label: 'Tools',
           ),
           NavigationDestination(
             icon: const Icon(Icons.folder_special_outlined),

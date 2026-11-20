@@ -9,6 +9,8 @@ import 'core/settings_store.dart';
 import 'core/theme/app_palette.dart';
 import 'core/theme/tokens.dart';
 import 'core/utils/temp_files.dart';
+import 'core/pdf/pdf_tools.dart';
+import 'package:pdfrx/pdfrx.dart' show pdfrxFlutterInitialize;
 import 'features/gate/internet_gate.dart';
 import 'features/home/home_shell.dart';
 import 'l10n/app_localizations.dart';
@@ -33,6 +35,8 @@ void registerFontLicenses() {
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   unawaited(TempFiles.purgeShareDir());
+  // PDF tools run on PDFium; initialised lazily on first use.
+  PdfTools.initializer = pdfrxFlutterInitialize;
   registerFontLicenses();
   // Draw behind the status and navigation bars; screens pick icon colours.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

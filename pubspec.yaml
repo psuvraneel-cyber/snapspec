@@ -25,6 +25,9 @@ dependencies:
   crypto: ^3.0.5
   image_picker: ^1.2.4
   file_picker: ^11.0.3
+  pdfrx: ^2.4.5
+  google_mlkit_document_scanner: ^0.5.0
+  google_mlkit_face_detection: ^0.14.0
 
 dev_dependencies:
   flutter_test:

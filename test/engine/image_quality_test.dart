@@ -312,6 +312,20 @@ void main() {
     expect(find.widgetWithText(TextFormField, 'Width'), findsOneWidget);
   });
 
+  test('Q-13: a truncated JPEG gives a clear error, not a crash', () async {
+    final good = img.encodeJpg(img.Image(width: 400, height: 400), quality: 90);
+    final truncated = Uint8List.fromList(good.sublist(0, good.length ~/ 3));
+    expect(
+        () => ShrinkEngine.shrinkImage(ShrinkRequest(
+            sourceBytes: truncated,
+            targetWidth: 200,
+            targetHeight: 200,
+            minKb: 1,
+            maxKb: 50)),
+        throwsA(isA<ShrinkException>()
+            .having((e) => e.code, 'code', ShrinkErrorCode.decodeCorrupt)));
+  });
+
   testWidgets('Q-8: Result screen shows quality warnings as attention checks',
       (tester) async {
     final repo = DocumentRepository()

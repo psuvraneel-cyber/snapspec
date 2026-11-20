@@ -119,7 +119,12 @@ class ShrinkEngine {
         );
       }
 
-      final decoded = img.decodeImage(req.sourceBytes);
+      img.Image? decoded;
+      try {
+        decoded = img.decodeImage(req.sourceBytes);
+      } catch (_) {
+        decoded = null; // truncated or corrupt data behind a valid header
+      }
       if (decoded == null || decoded.width <= 0 || decoded.height <= 0) {
         throw const ShrinkException(
           ShrinkErrorCode.decodeCorrupt,

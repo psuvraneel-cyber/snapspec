@@ -36,4 +36,29 @@ class TempFiles {
     await file.writeAsBytes(bytes, flush: true);
     return file;
   }
+
+  /// Purges old share files once, then writes all [files] for one share.
+  /// Duplicate names get a number so none overwrite each other.
+  static Future<List<File>> writeManyForShare(
+      List<(String name, List<int> bytes)> files) async {
+    await purgeShareDir();
+    final dir = await shareDir();
+    final used = <String>{};
+    final out = <File>[];
+    for (final (name, bytes) in files) {
+      var n = name;
+      var i = 2;
+      while (!used.add(n.toLowerCase())) {
+        final dot = name.lastIndexOf('.');
+        n = dot > 0
+            ? '${name.substring(0, dot)} ($i)${name.substring(dot)}'
+            : '$name ($i)';
+        i++;
+      }
+      final f = File('${dir.path}/$n');
+      await f.writeAsBytes(bytes, flush: true);
+      out.add(f);
+    }
+    return out;
+  }
 }
