@@ -1,0 +1,6 @@
+01_home.png: 1080x2400 OK
+02_portal.png: 1080x2400 OK
+03_studio.png: 1080x2400 OK
+04_result.png: 1080x2400 OK
+05_settings_dark.png: 1080x2400 OK
+06_home_dark.png: 1080x2400 OK

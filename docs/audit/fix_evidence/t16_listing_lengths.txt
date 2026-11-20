@@ -1,0 +1,4 @@
+app_name: 27 / 30 PASS
+short_description: 75 / 80 PASS
+full_description: 2080 / 4000 PASS
+whats_new: 205 / 500 PASS
