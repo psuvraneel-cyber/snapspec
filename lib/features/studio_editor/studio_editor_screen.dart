@@ -18,6 +18,11 @@ import '../../models/input_file.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../verification_report/verification_report_screen.dart';
+import 'widgets/spec_card.dart';
+import 'widgets/upload_list.dart';
+import 'widgets/source_buttons.dart';
+import 'widgets/option_cards.dart';
+import '../../core/utils/formatters.dart';
 
 /// Studio: upload, set options, fit to the portal spec. Strictly no ads.
 class StudioEditorScreen extends StatefulWidget {
@@ -46,16 +51,6 @@ class StudioEditorScreen extends StatefulWidget {
   State<StudioEditorScreen> createState() => _StudioEditorScreenState();
 }
 
-class _Upload {
-  final Uint8List bytes;
-  final String name;
-  final SupportedDocMime mime;
-
-  const _Upload(this.bytes, this.name, this.mime);
-
-  bool get isPdf => mime == SupportedDocMime.pdf;
-}
-
 class _StudioEditorScreenState extends State<StudioEditorScreen> {
   late bool _addSlate;
   late bool _cleanWhiteBg;
@@ -67,7 +62,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
       TextEditingController(text: _formatToday());
   final ImagePicker _picker = ImagePicker();
 
-  final List<_Upload> _uploads = [];
+  final List<StudioUpload> _uploads = [];
   bool _processing = false;
 
   /// Human-readable step shown on the button while processing.
@@ -85,11 +80,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   PortalPreset get p => widget.preset;
   bool get _isPdfSlot => p.docFormat.toUpperCase() == 'PDF';
 
-  static String _formatToday() {
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(now.day)}-${two(now.month)}-${now.year}';
-  }
+  static String _formatToday() => formatDdMmYyyy(DateTime.now());
 
   @override
   void initState() {
@@ -120,7 +111,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   bool _addFile(Uint8List bytes, String name, {bool silent = false}) {
     try {
       final mime = FileInputValidator.validateMagicBytes(bytes);
-      final upload = _Upload(bytes, name, mime);
+      final upload = StudioUpload(bytes, name, mime);
       if (_isPdfSlot) {
         final total =
             _uploads.fold<int>(0, (sum, u) => sum + u.bytes.lengthInBytes);
@@ -409,7 +400,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: SnapAppBar(
-        title: _shortSlot(p.slotName),
+        title: shortSlotName(p.slotName),
         subtitle: PortalNaming.shortName(p.portalName),
       ),
       bottomNavigationBar: SafeArea(
@@ -502,12 +493,20 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         padding:
             const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
         children: [
-          _SpecCard(preset: p),
+          SpecCard(preset: p),
           const SizedBox(height: Space.lg),
-          _uploads.isEmpty ? _emptyUpload(c) : _uploadedList(c),
+          _uploads.isEmpty
+              ? _emptyUpload(c)
+              : UploadList(
+                  uploads: _uploads,
+                  isPdfSlot: _isPdfSlot,
+                  canAddMore: _uploads.length < _maxPages,
+                  onRemove: (i) => setState(() => _uploads.removeAt(i)),
+                  onAdd: _showSourceSheet,
+                ),
           if (_isPdfSlot) ...[
             const SizedBox(height: Space.md),
-            _Note(
+            StudioNote(
               icon: Icons.info_outline,
               text: _keepsOriginalPdf
                   ? 'Your PDF already fits the size limit, so it will be kept exactly as it is.'
@@ -516,7 +515,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           ],
           if (_isPdfSlot && _uploads.any((u) => !u.isPdf)) ...[
             const SizedBox(height: Space.lg),
-            _OptionCard(
+            OptionCard(
               children: [
                 SwitchListTile(
                   title: const Text(
@@ -533,7 +532,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           ],
           if (!_isPdfSlot) ...[
             const SizedBox(height: Space.lg),
-            _OptionCard(
+            OptionCard(
               children: [
                 SwitchListTile(
                   title: const Text(
@@ -575,7 +574,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
               ],
             ),
             const SizedBox(height: Space.md),
-            _OptionCard(
+            OptionCard(
               children: [
                 SwitchListTile(
                   title: const Text(
@@ -621,17 +620,17 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           const SizedBox(height: Space.lg),
           Row(
             children: [
-              _SourceButton(
+              SourceButton(
                   icon: Icons.photo_camera_outlined,
                   label: 'Camera',
                   onTap: _pickCamera),
               const SizedBox(width: Space.sm),
-              _SourceButton(
+              SourceButton(
                   icon: Icons.photo_library_outlined,
                   label: 'Gallery',
                   onTap: _pickGallery),
               const SizedBox(width: Space.sm),
-              _SourceButton(
+              SourceButton(
                   icon: Icons.folder_open_outlined,
                   label: 'Files',
                   onTap: _pickFiles),
@@ -644,312 +643,6 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _uploadedList(AppColors c) {
-    return Container(
-      padding: const EdgeInsets.all(Space.md),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: Radii.xlAll,
-        border: c.cardBorder(c.primary),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (int i = 0; i < _uploads.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.sm),
-              child: Row(
-                children: [
-                  _Thumb(upload: _uploads[i]),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _isPdfSlot && _uploads.length > 1
-                              ? 'Page ${i + 1}'
-                              : _uploads[i].name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.bodyStrong.copyWith(color: c.ink),
-                        ),
-                        Text(
-                          '${(_uploads[i].bytes.lengthInBytes / 1024).toStringAsFixed(1)} KB'
-                          '${_uploads[i].isPdf ? ' • PDF' : ''}',
-                          style: AppText.caption.copyWith(
-                            color: c.mutedInk,
-                            fontFeatures: AppType.numbers.fontFeatures,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Remove',
-                    icon: Icon(Icons.close, color: c.mutedInk),
-                    onPressed: () => setState(() => _uploads.removeAt(i)),
-                  ),
-                ],
-              ),
-            ),
-          Row(
-            children: [
-              if (_isPdfSlot && _uploads.length < _maxPages)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _showSourceSheet,
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48)),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add page'),
-                  ),
-                ),
-              if (!_isPdfSlot)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _showSourceSheet,
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48)),
-                    icon: const Icon(Icons.swap_horiz),
-                    label: const Text('Change file'),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String _shortSlot(String slotName) {
-  final paren = slotName.indexOf(' (');
-  return paren > 0 ? slotName.substring(0, paren) : slotName;
-}
-
-class _SpecCard extends StatelessWidget {
-  final PortalPreset preset;
-
-  const _SpecCard({required this.preset});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final p = preset;
-    final isPdf = p.docFormat.toUpperCase() == 'PDF';
-    final chips = <String>[
-      if (!isPdf) '${p.targetWidthPx}×${p.targetHeightPx} px',
-      '${p.minSizeKb}–${p.maxSizeKb} KB',
-      if (!isPdf) '${p.targetDpi} DPI',
-      p.docFormat.toUpperCase(),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(Space.lg),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: Radii.xlAll,
-        border: c.cardBorder(),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            p.portalName,
-            style: AppText.caption.copyWith(color: c.mutedInk),
-          ),
-          const SizedBox(height: Space.xs),
-          Text(
-            p.slotName,
-            style: AppText.section.copyWith(color: c.ink),
-          ),
-          const SizedBox(height: Space.md),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              for (final chip in chips)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Space.md, vertical: Space.xs),
-                  decoration: BoxDecoration(
-                    color: c.primaryWash,
-                    borderRadius: Radii.pillAll,
-                    border: c.highContrast ? c.cardBorder(c.primary) : null,
-                  ),
-                  child: Text(
-                    chip,
-                    style: AppText.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: c.primary,
-                      fontFeatures: AppType.numbers.fontFeatures,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: Space.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                p.isVerified ? Icons.verified_outlined : Icons.info_outline,
-                size: 16,
-                color: p.isVerified ? c.verified : c.warning,
-              ),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: Text(
-                  p.isVerified
-                      ? 'Checked against the official notice on ${_date(p.lastVerified!)}.'
-                      : 'Sizes are from our catalogue and not yet checked against this year\'s official notice. Please confirm them there.',
-                  style: AppText.caption.copyWith(color: c.mutedInk),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  static String _date(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
-}
-
-class _SourceButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _SourceButton(
-      {required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Expanded(
-      child: Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        child: Material(
-          color: c.primaryWash,
-          borderRadius: Radii.mdAll,
-          child: InkWell(
-            borderRadius: Radii.mdAll,
-            onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 72),
-              decoration: BoxDecoration(
-                borderRadius: Radii.mdAll,
-                border: c.highContrast ? c.cardBorder(c.primary) : null,
-              ),
-              padding: const EdgeInsets.symmetric(
-                  vertical: Space.sm, horizontal: Space.xs),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: c.primary),
-                  const SizedBox(height: Space.xs),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: AppText.bodyStrong.copyWith(color: c.primary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Thumb extends StatelessWidget {
-  final _Upload upload;
-
-  const _Thumb({required this.upload});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final box = BoxDecoration(
-      color: c.primaryWash,
-      borderRadius: Radii.smAll,
-    );
-    if (upload.isPdf) {
-      return Container(
-        width: 52,
-        height: 52,
-        decoration: box,
-        child: Icon(Icons.picture_as_pdf_outlined, color: c.danger),
-      );
-    }
-    return ClipRRect(
-      borderRadius: Radii.smAll,
-      child: Image.memory(
-        upload.bytes,
-        width: 52,
-        height: 52,
-        fit: BoxFit.cover,
-        cacheWidth: 156,
-        errorBuilder: (_, __, ___) => Container(
-          width: 52,
-          height: 52,
-          decoration: box,
-          child: Icon(Icons.image_outlined, color: c.primary),
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionCard extends StatelessWidget {
-  final List<Widget> children;
-
-  const _OptionCard({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: Radii.lgAll,
-        border: c.cardBorder(),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: children),
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _Note({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: c.mutedInk),
-        const SizedBox(width: Space.sm),
-        Expanded(
-          child: Text(text, style: AppText.caption.copyWith(color: c.mutedInk)),
-        ),
-      ],
     );
   }
 }

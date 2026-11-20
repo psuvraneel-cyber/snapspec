@@ -9,6 +9,7 @@ import '../../core/ads/reward_gate.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/utils/temp_files.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
@@ -21,10 +22,7 @@ class VaultHistoryScreen extends ConsumerWidget {
 
   const VaultHistoryScreen({super.key, this.onGoHome});
 
-  static String _formatDate(DateTime d) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(d.day)}-${two(d.month)}-${d.year} ${two(d.hour)}:${two(d.minute)}';
-  }
+  static String _formatDate(DateTime d) => formatDdMmYyyyHhMm(d);
 
   Future<void> _share(BuildContext context, WidgetRef ref,
       DocumentRepository repo, DocumentVersion v) async {
