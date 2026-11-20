@@ -46,3 +46,4 @@ app.*.map.json
 
 # Separate GitHub Pages repository (psuvraneel-cyber/psuvraneel-cyber.github.io)
 /website/
+/release_test/
