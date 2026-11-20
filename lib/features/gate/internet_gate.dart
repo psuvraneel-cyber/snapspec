@@ -122,7 +122,7 @@ class _InternetGateState extends ConsumerState<InternetGate>
 class BootScreen extends StatelessWidget {
   const BootScreen({super.key});
 
-  static const navy = Color(0xFF001559);
+  static const navy = splashNavy;
 
   @override
   Widget build(BuildContext context) {
@@ -164,8 +164,7 @@ class BootScreen extends StatelessWidget {
                     const SizedBox(height: Space.xs),
                     Text(
                       'Fit any document to any portal',
-                      style:
-                          AppText.body.copyWith(color: const Color(0xFFB9C6F2)),
+                      style: AppText.body.copyWith(color: splashSubtitle),
                     ),
                     const SizedBox(height: Space.xxl),
                     const SizedBox(
@@ -175,7 +174,7 @@ class BootScreen extends StatelessWidget {
                         child: LinearProgressIndicator(
                           minHeight: 3,
                           color: Colors.white,
-                          backgroundColor: Color(0x33FFFFFF),
+                          backgroundColor: splashTrack,
                         ),
                       ),
                     ),

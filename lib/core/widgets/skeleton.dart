@@ -37,7 +37,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final base = colors.highContrast ? const Color(0xFFD1D5DB) : colors.border;
+    final base = colors.highContrast ? colors.trackMuted : colors.border;
     return Semantics(
       label: 'Loading',
       child: FadeTransition(

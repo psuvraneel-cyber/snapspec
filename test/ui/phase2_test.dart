@@ -301,6 +301,34 @@ void main() {
       }
     });
 
+    test('Every palette: warning and all tint inks reach 4.5:1 on their wash',
+        () {
+      for (final (name, palette) in [
+        ('standard', AppColors.standard),
+        ('dark', AppColors.dark),
+        ('highContrastLight', AppColors.highContrastLight),
+      ]) {
+        expect(
+          contrastRatio(palette.warning, palette.warningWash),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name: warning on warningWash',
+        );
+        for (final key in TintKey.values) {
+          final t = palette.tint(key);
+          expect(
+            contrastRatio(t.ink, t.wash),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name: tint $key ink on wash',
+          );
+        }
+      }
+      // The old amber (#B45309) failed on #FDEBD3; keep it that way.
+      expect(
+        contrastRatio(const Color(0xFFB45309), const Color(0xFFFDEBD3)),
+        lessThan(4.5),
+      );
+    });
+
     testWidgets(
         'HomeShell, PortalScreen, Settings and Result use AppColors.dark and pass contrast guideline',
         (tester) async {

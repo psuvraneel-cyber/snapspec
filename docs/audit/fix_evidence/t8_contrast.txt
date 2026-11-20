@@ -1,0 +1,3 @@
+WCAG contrast on warningWash #FDEBD3
+#B45309: 4.30:1
+#92400E: 6.08:1

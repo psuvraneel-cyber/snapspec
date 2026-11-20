@@ -207,7 +207,7 @@ class _Header extends StatelessWidget {
                   child: Material(
                     color: c.surface,
                     elevation: c.isDark ? Elevations.none : Elevations.floating,
-                    shadowColor: const Color(0x401E293B),
+                    shadowColor: c.shadow,
                     shape: RoundedRectangleBorder(
                       borderRadius: Radii.pillAll,
                       side: c.isDark || c.highContrast
@@ -453,8 +453,7 @@ class _ProgressRing extends StatelessWidget {
                 builder: (context, v, _) => CircularProgressIndicator(
                   value: v,
                   strokeWidth: 5,
-                  backgroundColor:
-                      c.highContrast ? const Color(0xFFD1D5DB) : c.primaryWash,
+                  backgroundColor: c.trackMuted,
                   color: c.primary,
                   strokeCap: StrokeCap.round,
                 ),

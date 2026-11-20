@@ -7,6 +7,14 @@ class Tint {
   const Tint(this.ink, this.wash);
 }
 
+/// Navy of the Android splash and boot screen (kept identical on purpose so
+/// the hand-over from the system splash is seamless; same in every theme).
+const Color splashNavy = Color(0xFF001559);
+
+/// Subtitle and progress-track tints used on [splashNavy].
+const Color splashSubtitle = Color(0xFFB9C6F2);
+const Color splashTrack = Color(0x33FFFFFF);
+
 enum TintKey { blue, indigo, teal, rose, amber, emerald, slate }
 
 /// SnapSpec colour tokens, delivered through the theme so the high-contrast
@@ -28,6 +36,12 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color warning;
   final Color warningWash;
   final Color danger;
+
+  /// Card drop shadow (transparent in high contrast, which uses borders).
+  final Color shadow;
+
+  /// Unfilled part of progress tracks and skeleton placeholders.
+  final Color trackMuted;
   final Gradient headerGradient;
   final Color onHeader;
   final double borderWidth;
@@ -49,6 +63,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.warningWash,
     required this.danger,
+    required this.shadow,
+    required this.trackMuted,
     required this.headerGradient,
     required this.onHeader,
     required this.borderWidth,
@@ -68,9 +84,11 @@ class AppColors extends ThemeExtension<AppColors> {
     primaryWash: Color(0xFFE0E9FF),
     verified: Color(0xFF047857),
     verifiedWash: Color(0xFFD7F2E6),
-    warning: Color(0xFFB45309),
+    warning: Color(0xFF92400E),
     warningWash: Color(0xFFFDEBD3),
     danger: Color(0xFFB91C1C),
+    shadow: Color(0x401E293B),
+    trackMuted: Color(0xFFE0E9FF),
     headerGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -83,7 +101,7 @@ class AppColors extends ThemeExtension<AppColors> {
       TintKey.indigo: Tint(Color(0xFF3730A3), Color(0xFFE4E4FB)),
       TintKey.teal: Tint(Color(0xFF0F766E), Color(0xFFD5F3EF)),
       TintKey.rose: Tint(Color(0xFFBE123C), Color(0xFFFDE2E7)),
-      TintKey.amber: Tint(Color(0xFFB45309), Color(0xFFFDEBD3)),
+      TintKey.amber: Tint(Color(0xFF92400E), Color(0xFFFDEBD3)),
       TintKey.emerald: Tint(Color(0xFF047857), Color(0xFFD7F2E6)),
       TintKey.slate: Tint(Color(0xFF334155), Color(0xFFE8EDF3)),
     },
@@ -106,6 +124,8 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFF6B26B),
     warningWash: Color(0xFF33240F),
     danger: Color(0xFFFF8A8A),
+    shadow: Color(0x66000000),
+    trackMuted: Color(0xFF1C2A4D),
     headerGradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -141,6 +161,8 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFF7C2D12),
     warningWash: Colors.white,
     danger: Color(0xFF7F1D1D),
+    shadow: Color(0x00000000),
+    trackMuted: Color(0xFFD1D5DB),
     headerGradient: LinearGradient(
       colors: [Color(0xFF0B1F5C), Color(0xFF0B1F5C)],
     ),
