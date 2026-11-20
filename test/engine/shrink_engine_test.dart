@@ -3,13 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:document_shrinking/core/database/document_repository.dart';
-import 'package:document_shrinking/core/security/auth_service.dart';
 import 'package:document_shrinking/core/security/file_validator.dart';
 import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
 import 'package:document_shrinking/core/utils/dpi_header_patcher.dart';
 import 'package:document_shrinking/core/utils/pdf_shrinker.dart';
 import 'package:document_shrinking/core/ads/admob_controller.dart';
-import 'package:document_shrinking/core/logging/audit_logger.dart';
 
 void main() {
   group('Stage 1 — Preset Catalog, Security Validator & Auth Tests', () {
@@ -126,21 +124,6 @@ void main() {
           equals('report.pdf'));
       expect(FileInputValidator.sanitizeExportFilename('my doc<1>.png'),
           equals('my_doc_1_.png'));
-    });
-
-    test(
-        'AuthService provisions anonymous UUID session and supports async init',
-        () async {
-      final auth = AuthService();
-      final session = await auth.initSession();
-
-      expect(session.sessionId, isNotEmpty);
-      expect(session.userId, startsWith('anon_'));
-      expect(session.isAnonymous, isTrue);
-
-      // Subsequent calls return the same session
-      final session2 = auth.ensureLocalSession();
-      expect(session2.sessionId, equals(session.sessionId));
     });
   });
 
@@ -349,24 +332,6 @@ void main() {
 
       // Immediate Export 4: counter is 2, but within 90-second cooldown window
       expect(admob.shouldTriggerPostExportInterstitial(), isFalse);
-    });
-
-    test('AuditLogger records telemetry entries into DocumentRepository', () {
-      final repo = DocumentRepository();
-      final logger =
-          AuditLogger(repository: repo, sessionId: 'test_session_123');
-
-      logger.logEvent(
-        eventType: 'SHRINK_COMPLETED',
-        stageName: 'Stage 2',
-        presetId: 'ssc_cgl_photo',
-        inputSizeBytes: 500000,
-        outputSizeBytes: 35000,
-        latencyMs: 120,
-      );
-
-      // Record preferences and versions
-      expect(repo.preference.userId, equals('local_anon_user'));
     });
   });
 }

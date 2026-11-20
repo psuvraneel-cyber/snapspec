@@ -5,7 +5,7 @@ import '../../models/portal_preset.dart';
 import '../../models/document_models.dart';
 import 'vault_store.dart';
 
-/// Local-first Repository managing PortalPresets, Documents, Versions, and AuditLogs.
+/// Local-first Repository managing PortalPresets, Documents, and Versions.
 ///
 /// The Verified Vault is persisted through [VaultStore] (files + JSON index on
 /// the device). Without a store (tests) everything stays in memory.
@@ -20,13 +20,10 @@ class DocumentRepository extends ChangeNotifier {
   final List<PortalPreset> _presets = [];
   final List<DocumentRecord> _documents = [];
   final List<DocumentVersion> _versions = [];
-  final List<AuditLog> _auditLogs = [];
-  UserPreference _preference = const UserPreference(userId: 'local_anon_user');
 
   bool get isSeeded => _presets.isNotEmpty;
   List<PortalPreset> get allPresets => List.unmodifiable(_presets);
   List<DocumentVersion> get allVersions => List.unmodifiable(_versions);
-  UserPreference get preference => _preference;
 
   /// Seeds the 150+ verified portal presets from bundled JSON asset
   Future<int> seedPresetsFromAsset([
@@ -162,13 +159,5 @@ class DocumentRepository extends ChangeNotifier {
 
   Future<void> _persist() async {
     await _store?.saveIndex(List.of(_documents), List.of(_versions));
-  }
-
-  void updatePreference(UserPreference updated) {
-    _preference = updated;
-  }
-
-  void recordAudit(AuditLog log) {
-    _auditLogs.add(log);
   }
 }

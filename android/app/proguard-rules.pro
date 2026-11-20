@@ -8,10 +8,6 @@
 
 
 
-# Flutter Image Compress keep rules
--keep class com.fluttercandies.flutter_image_compress.** { *; }
--keep class com.example.flutter_image_compress.** { *; }
--dontwarn com.fluttercandies.flutter_image_compress.**
 
 # Google Mobile Ads
 -keep class com.google.android.gms.ads.** { *; }
