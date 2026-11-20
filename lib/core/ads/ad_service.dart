@@ -31,6 +31,9 @@ abstract class AdService {
 
   Future<bool> privacyOptionsRequired();
   Future<void> showPrivacyOptions();
+
+  /// Releases loaded ads and listeners.
+  void dispose();
 }
 
 /// Is the device actually online (DNS reaches Google's ad servers)?
@@ -49,7 +52,11 @@ Future<bool> defaultConnectivityCheck() async {
 final connectivityCheckProvider =
     Provider<ConnectivityCheck>((ref) => defaultConnectivityCheck);
 
-final adServiceProvider = Provider<AdService>((ref) => GoogleAdService());
+final adServiceProvider = Provider<AdService>((ref) {
+  final service = GoogleAdService();
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 class GoogleAdService implements AdService {
   final AdMobController _caps = AdMobController();
@@ -209,6 +216,15 @@ class GoogleAdService implements AdService {
   Future<void> showPrivacyOptions() async {
     await ConsentForm.showPrivacyOptionsForm((_) {});
   }
+
+  @override
+  void dispose() {
+    _rewarded?.dispose();
+    _rewarded = null;
+    _interstitial?.dispose();
+    _interstitial = null;
+    _readyNotifier.dispose();
+  }
 }
 
 /// No ads at all (tests, previews). Rewarded always reports [outcome].
@@ -245,4 +261,9 @@ class NoAdService implements AdService {
 
   @override
   Future<void> showPrivacyOptions() async {}
+
+  bool disposed = false;
+
+  @override
+  void dispose() => disposed = true;
 }
