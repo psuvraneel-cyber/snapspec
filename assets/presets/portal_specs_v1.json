@@ -21,13 +21,15 @@
     "slot_name": "Candidate Signature (Black/Blue Ink on White Paper)",
     "doc_format": "JPG",
     "target_width_px": 472,
-    "target_height_px": 236,
+    "target_height_px": 157,
     "target_dpi": 200,
     "min_size_kb": 10,
     "max_size_kb": 20,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2025.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "ssc_cgl_id_pdf",
@@ -66,13 +68,15 @@
     "slot_name": "Candidate Signature (Black/Blue Ink on White Paper)",
     "doc_format": "JPG",
     "target_width_px": 472,
-    "target_height_px": 236,
+    "target_height_px": 157,
     "target_dpi": 200,
     "min_size_kb": 10,
     "max_size_kb": 20,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsle_2026.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "ssc_chsl_id_pdf",
@@ -548,11 +552,13 @@
     "target_width_px": 413,
     "target_height_px": 531,
     "target_dpi": 200,
-    "min_size_kb": 20,
-    "max_size_kb": 50,
+    "min_size_kb": 10,
+    "max_size_kb": 200,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": false,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "jee_main_signature",
@@ -564,10 +570,12 @@
     "target_height_px": 236,
     "target_dpi": 200,
     "min_size_kb": 10,
-    "max_size_kb": 20,
+    "max_size_kb": 100,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "jee_main_id_pdf",
@@ -582,7 +590,9 @@
     "max_size_kb": 300,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": false,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "jee_adv_photo",
@@ -638,11 +648,13 @@
     "target_width_px": 413,
     "target_height_px": 531,
     "target_dpi": 200,
-    "min_size_kb": 20,
-    "max_size_kb": 50,
+    "min_size_kb": 10,
+    "max_size_kb": 200,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": false,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602231394640855.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "neet_ug_signature",
@@ -654,10 +666,12 @@
     "target_height_px": 236,
     "target_dpi": 200,
     "min_size_kb": 10,
-    "max_size_kb": 20,
+    "max_size_kb": 100,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602231394640855.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "neet_ug_id_pdf",
@@ -672,7 +686,9 @@
     "max_size_kb": 300,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": false,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602231394640855.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "cuet_ug_photo",
@@ -1182,7 +1198,9 @@
     "max_size_kb": 50,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": false,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "ibps_po_signature",
@@ -1197,7 +1215,9 @@
     "max_size_kb": 20,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "ibps_po_thumb",
@@ -1212,7 +1232,9 @@
     "max_size_kb": 50,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "ibps_po_declaration",
@@ -1227,7 +1249,9 @@
     "max_size_kb": 100,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "ibps_clerk_photo",
@@ -2139,10 +2163,12 @@
     "target_height_px": 276,
     "target_dpi": 200,
     "min_size_kb": 10,
-    "max_size_kb": 50,
+    "max_size_kb": 20,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": false,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://tin.tin.proteantech.in/pan/InstructionDSC.html",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "pan_nsdl_sign",
@@ -2154,10 +2180,12 @@
     "target_height_px": 157,
     "target_dpi": 200,
     "min_size_kb": 5,
-    "max_size_kb": 50,
+    "max_size_kb": 10,
     "requires_name_dop_slate": false,
     "requires_white_bg_clean": true,
-    "version_number": 1
+    "version_number": 1,
+    "source_url": "https://tin.tin.proteantech.in/pan/InstructionDSC.html",
+    "last_verified": "2026-11-20"
   },
   {
     "preset_id": "pan_nsdl_doc_pdf",
