@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/pump.dart';
 import 'package:image/image.dart' as img;
 import 'package:document_shrinking/core/database/document_repository.dart';
 import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
@@ -90,8 +92,7 @@ void main() {
     testWidgets(
         'TC-3.1: High contrast recolours screens and is restored after restart',
         (tester) async {
-      final dir = Directory.systemTemp.createTempSync('settings_test_');
-      final store = SettingsStore(dir: () async => dir);
+      final store = MemorySettingsStore();
       final container = ProviderContainer(
         overrides: [
           documentRepositoryProvider.overrideWithValue(sharedRepo),
@@ -113,17 +114,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(colors().highContrast, isTrue);
       expect(colors().ink, Colors.black);
-      final settingsFile = File('${dir.path}/settings.json');
-      for (int i = 0;
-          i < 40 &&
-              !(settingsFile.existsSync() &&
-                  settingsFile.readAsStringSync().contains('high_contrast'));
-          i++) {
-        await tester
-            .runAsync(() => Future.delayed(const Duration(milliseconds: 25)));
-        await tester.pump();
-      }
-      expect(settingsFile.readAsStringSync(), contains('"high_contrast":true'));
+      await tester.pump();
+      expect(store.values['high_contrast'], isTrue);
 
       // "Restart": a fresh app with the same settings file comes back in
       // high contrast.
@@ -139,16 +131,11 @@ void main() {
         child: DocumentShrinkingApp(
             key: const ValueKey('restart'), settingsStore: store),
       ));
-      for (int i = 0; i < 40 && !container2.read(highContrastProvider); i++) {
-        await tester
-            .runAsync(() => Future.delayed(const Duration(milliseconds: 25)));
-        await tester.pump();
-      }
+      await tester.pump();
       expect(container2.read(highContrastProvider), isTrue);
       // Let the branded boot screen finish before the test ends.
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      dir.deleteSync(recursive: true);
     });
 
     testWidgets(
@@ -196,13 +183,8 @@ void main() {
       final shrinkBtn = find.text('Fit to portal spec');
       expect(shrinkBtn, findsOneWidget);
       await tester.tap(shrinkBtn);
-      // Processing runs in a real isolate and paints a step label per frame:
-      // alternate real waiting with frame pumps until the Result appears.
-      for (int i = 0; i < 60 && find.text('Result').evaluate().isEmpty; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 100)));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      // Processing runs in a real isolate (see pumpUntilFound).
+      await pumpUntilFound(tester, find.text('Result'));
       await tester.pumpAndSettle();
 
       // Verifies navigation to VerificationReportScreen

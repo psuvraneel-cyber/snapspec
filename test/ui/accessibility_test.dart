@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:document_shrinking/core/ads/ad_service.dart';
 import 'package:document_shrinking/core/database/document_repository.dart';
 import 'package:document_shrinking/core/database/vault_store.dart';
-import 'package:document_shrinking/core/providers.dart';
 import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
 import 'package:document_shrinking/features/home_search/home_search_screen.dart';
 import 'package:document_shrinking/features/portal/portal_screen.dart';

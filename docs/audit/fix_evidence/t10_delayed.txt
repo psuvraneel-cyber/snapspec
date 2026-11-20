@@ -1,0 +1,3 @@
+Future.delayed in test/ before Task 10: 4 (phase2_test x2, screens_smoke_test x2) plus 1 ad-hoc Studio loop
+after: 1
+test/helpers/pump.dart:17:    await tester.runAsync(() => Future<void>.delayed(step));

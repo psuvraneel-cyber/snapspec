@@ -380,8 +380,7 @@ void main() {
 
     testWidgets('ThemeMode persists across restart and High contrast overrides',
         (tester) async {
-      final dir = Directory.systemTemp.createTempSync('theme_mode_test_');
-      final store = SettingsStore(dir: () async => dir);
+      final store = MemorySettingsStore();
       final container = ProviderContainer(
         overrides: [
           documentRepositoryProvider.overrideWithValue(repo),
@@ -408,17 +407,7 @@ void main() {
         AppColors.dark.canvas,
       );
 
-      final settingsFile = File('${dir.path}/settings.json');
-      for (int i = 0;
-          i < 40 &&
-              !(settingsFile.existsSync() &&
-                  settingsFile.readAsStringSync().contains('"theme_mode"'));
-          i++) {
-        await tester
-            .runAsync(() => Future.delayed(const Duration(milliseconds: 25)));
-        await tester.pump();
-      }
-      expect(settingsFile.readAsStringSync(), contains('"theme_mode":"dark"'));
+      expect(store.values['theme_mode'], 'dark');
 
       // Restart with a fresh container and verify dark mode is restored.
       final container2 = ProviderContainer(
@@ -435,13 +424,7 @@ void main() {
           settingsStore: store,
         ),
       ));
-      for (int i = 0;
-          i < 40 && container2.read(themeModeProvider) != ThemeMode.dark;
-          i++) {
-        await tester
-            .runAsync(() => Future.delayed(const Duration(milliseconds: 25)));
-        await tester.pump();
-      }
+      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
 
@@ -458,8 +441,6 @@ void main() {
         AppColors.of(tester.element(find.byType(HomeShell))).canvas,
         AppColors.highContrastLight.canvas,
       );
-
-      dir.deleteSync(recursive: true);
     });
 
     testWidgets(

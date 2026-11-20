@@ -147,7 +147,7 @@ ThemeMode _decodeThemeMode(Object? raw) => switch (raw) {
 
 class DocumentShrinkingApp extends ConsumerStatefulWidget {
   /// Injectable for tests; defaults to the on-device settings file.
-  final SettingsStore? settingsStore;
+  final SettingsStoreBase? settingsStore;
 
   const DocumentShrinkingApp({super.key, this.settingsStore});
 
@@ -157,7 +157,8 @@ class DocumentShrinkingApp extends ConsumerStatefulWidget {
 }
 
 class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
-  late final SettingsStore _settings = widget.settingsStore ?? SettingsStore();
+  late final SettingsStoreBase _settings =
+      widget.settingsStore ?? SettingsStore();
 
   @override
   void initState() {
