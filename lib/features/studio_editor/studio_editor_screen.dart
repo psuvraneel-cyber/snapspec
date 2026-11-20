@@ -26,6 +26,10 @@ class StudioEditorScreen extends StatefulWidget {
   /// Files to pre-load (e.g. received through Android "Share to SnapSpec").
   final List<InputFile> initialFiles;
 
+  /// Combined upload limit for one PDF job, so 20 large files can't exhaust
+  /// the phone's memory while pages are decoded.
+  static const int maxTotalBytes = 60 * 1024 * 1024;
+
   StudioEditorScreen({
     super.key,
     required this.preset,
@@ -117,6 +121,18 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     try {
       final mime = FileInputValidator.validateMagicBytes(bytes);
       final upload = _Upload(bytes, name, mime);
+      if (_isPdfSlot) {
+        final total =
+            _uploads.fold<int>(0, (sum, u) => sum + u.bytes.lengthInBytes);
+        if (total + bytes.lengthInBytes > StudioEditorScreen.maxTotalBytes) {
+          if (!silent) {
+            _showSnack(
+                "That's too much for one PDF – keep it under 60 MB in total",
+                error: true);
+          }
+          return false;
+        }
+      }
       void apply() {
         if (!_isPdfSlot) _uploads.clear();
         if (_uploads.length < _maxPages) _uploads.add(upload);
