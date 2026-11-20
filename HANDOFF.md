@@ -1,11 +1,11 @@
-# SnapSpec – Handoff (18 Nov 2026)
+# SnapSpec – Handoff (20 Nov 2026)
 
 Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-ID portal rules (px, KB window, DPI), processed on-device, monetised with Google AdMob.
 
 - **App name:** SnapSpec: Photo & PDF Tools
 - **Package / applicationId:** `com.suvraneel.snapspec` (Dart package name in pubspec is still `document_shrinking` – imports use `package:document_shrinking/...`; that is fine, do not rename)
 - **Flutter:** 3.41.x stable, Dart 3.x, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's bundled JBR is Java 25 and breaks Gradle CLI)
-- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **73 passing** · debug APK builds (`android-x64`).
+- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **99 passing** · debug APK builds (`android-x64`).
 - **Version control:** initialized on `main` and published to private GitHub repo `psuvraneel-cyber/snapspec`. `website/` is ignored (`/website/`) because it is its own separate GitHub Pages repo; `android/key.properties` and `*.jks` are ignored by `android/.gitignore`.
 
 ---
@@ -23,16 +23,16 @@ Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-
 | `core/ads/ad_banner.dart` | `AdBannerSlot` (anchored / inline adaptive banner; hides until ready / on failure) |
 | `core/ads/reward_gate.dart` | Opt-in "Watch a short ad" bottom sheet → rewarded ad → unlock decision |
 | `core/database/document_repository.dart` + `vault_store.dart` | Vault persisted as files + `index.json` in app documents; `markUnlocked`, `isSlotDone`, ChangeNotifier |
-| `core/settings_store.dart` | `settings.json` (`high_contrast`, `theme_mode`: `'system'\|'light'\|'dark'`) |
+| `core/settings_store.dart` | `SettingsStoreBase`; `SettingsStore` = `settings.json` (`high_contrast`, `theme_mode`: `'system'\|'light'\|'dark'`); `MemorySettingsStore` for tests |
 | `core/legal.dart` | Legal URLs, short/full non-affiliation disclaimer, official sources, `Legal.open()` (url_launcher) |
 | `core/share_intake.dart` | MethodChannel `snapspec/share` – files shared from other apps (native side in `MainActivity.kt`) |
-| `core/utils/` | `binary_kb_compressor.dart` (ShrinkEngine: crop/contain, slate below photo, binary-search KB, DPI, padding), `pdf_shrinker.dart` (multi-page, min-KB padding via Info dict), `pdf_rasterizer.dart` (printing), `slate_renderer.dart` (Unicode name strip, equal font size), `compliance_checker.dart` (re-reads output: format, real px, KB, DPI / PDF header+EOF+pages), `dpi_header_patcher.dart` |
+| `core/utils/` | `binary_kb_compressor.dart` (ShrinkEngine: paper clean-up + ink crop, crop/contain, slate below photo, binary-search KB with 4:2:0 fallback, DPI, padding, `qualityWarnings`), `image_quality.dart` (area-average resize + unsharp, `cleanDocument`, `inkBounds`, grey detection), `pdf_shrinker.dart` (multi-page; lowers resolution before quality; grey pages; scanner look; `skippedPages`; min-KB padding via Info dict), `pdf_rasterizer.dart` (printing, ≤ 200 DPI), `slate_renderer.dart`, `compliance_checker.dart` (re-reads output), `dpi_header_patcher.dart`, `formatters.dart`, `temp_files.dart` (share files in `<temp>/share/`, purged at start and before each share) |
 | `core/widgets/` | `skeleton.dart` (`SkeletonBox`, `HomeSkeleton`, `ListSkeleton`), `pressable.dart` (press-scale), `page_header.dart` (`SnapAppBar`), `empty_state.dart` (`EmptyState`) |
 | `features/gate/internet_gate.dart` | `BootScreen` (continues splash), offline screen, background ad init, cross-fade |
-| `features/home/` | `home_shell.dart` (NavigationBar Home/Vault/Settings, share-intake routing), `home_screen.dart` (gradient header, Continue card, Popular portals tiles w/ Hero badge, inline banner, Quick tools, categories, legal footer) |
+| `features/home/` | `home_shell.dart` (NavigationBar Home/Vault/Settings, share-intake routing), `home_screen.dart` + `widgets/` (header, Continue card, Popular portals, Quick tools, categories, legal footer) |
 | `features/portal/portal_screen.dart` | Portal checklist (Hero badge, progress, slots, anchored banner) |
 | `features/home_search/home_search_screen.dart` | Search/browse + **pick mode** (`onPick`) used for shared files |
-| `features/studio_editor/studio_editor_screen.dart` | Upload (camera/gallery/files, multi-page for PDF slots, keep-original PDF), options, step labels while processing. **No ads here (policy).** |
+| `features/studio_editor/` | `studio_editor_screen.dart` + `widgets/` (spec card, source buttons, upload list, option cards). Upload (camera/gallery/files, multi-page PDF slots up to 60 MB total, keep-original PDF), options (name strip, paper clean-up, scanner look), step labels. **No ads here (policy).** |
 | `features/verification_report/verification_report_screen.dart` | `_ResultHero` (animated badge + "3.0 MB → 22.0 KB · 413 × 531 px"), checks, Save (Gallery / SAF PDF) + Share behind rewarded gate, auto-Vault, interstitial on leave |
 | `features/vault_history/`, `features/settings/`, `features/quick_tools/` | Vault (share gated if not unlocked, delete), Settings (high contrast, privacy, consent, About & legal), custom-size tools |
 | `models/` | `portal_preset.dart` (has optional `sourceUrl`/`lastVerified`), `portal_group.dart` (short names, monograms, tints), `document_models.dart` (`exportUnlocked`), `input_file.dart` |
@@ -57,11 +57,14 @@ Docs: `docs/phase2_plan.md`.
 
 ## 3. Open items
 
-**Next – full audit:** evidence-based review with an App Quality Score and a Play Store Readiness Score (fixed rubrics, claims ledger, read-only). Prompt: `AUDIT_ANTIGRAVITY_PROMPT.md`; output goes to `docs/audit/AUDIT_REPORT.md`.
+Audit fix tasks **not done yet** (from `FIX_AUDIT_ANTIGRAVITY_PROMPT.md`):
+- Task 13 – emulator cold-start timings; Task 2/3 emulator smoke test of the R8 release APK with ads (only screenshots exist, no pass/fail log).
+- Task 14 – privacy policy sentence about theme setting + no FOREGROUND_SERVICE (needs a push to the website repo – ask first).
+- Task 15 – verify presets against official notices (`source_url`, `last_verified`).
+- Task 16 – store listing copy and screenshots.
+- Task 18 – final re-score → `docs/audit/FIX_REPORT.md`.
 
-**Leftovers / optional:**
-- Optional emulator visual screenshot pass (`docs/phase2_screens/`) in light, dark, and high contrast was not run during Phase 2.
-- Pre-existing light palette `AppColors.standard.warning` on `warningWash` (`#B45309` on `#FDEBD3`) has 4.30:1 contrast (kept unchanged per Phase 2 constraint not to alter light palette colours; consider darkening `warning` slightly in a future pass).
+Product next steps discussed: Pro tier (Play Billing), premium PDF/image tools, global presets (US/UK/CA/AU/Schengen, "under X MB"), interactive crop/rotate, zoomable before/after.
 
 **User-only tasks:**
 1. AdMob → **Fix it** (payment profile: name, address, tax). Add own phone in AdMob → Settings → Test devices.
@@ -73,13 +76,28 @@ Docs: `docs/phase2_plan.md`.
 
 ## 4. Gotchas
 
-- **Tests:** always override `adServiceProvider` with `NoAdService()` and `connectivityCheckProvider` with `() async => true` (see `test/ui/screens_smoke_test.dart` `createTestApp`). Anything with an indeterminate progress indicator or repeating animation (BootScreen, SkeletonBox, processing spinner) will make `pumpAndSettle` time out if left on screen; pump past `InternetGate.minBootTime` (700 ms) and use runAsync/pump loops for isolate work (pattern in the Studio smoke test).
+- **Tests:** real-isolate waits go through `test/helpers/pump.dart` `pumpUntilFound`; settings tests use `MemorySettingsStore`. Always override `adServiceProvider` with `NoAdService()` and `connectivityCheckProvider` with `() async => true` (see `test/ui/screens_smoke_test.dart` `createTestApp`). Anything with an indeterminate progress indicator or repeating animation (BootScreen, SkeletonBox, processing spinner) will make `pumpAndSettle` time out if left on screen; pump past `InternetGate.minBootTime` (700 ms).
 - Use `AppColors.of(context)` for every colour – never hard-code hex in widgets (high contrast depends on it).
 - AdMob policy: no ads in Studio or next to Save/Share; rewarded must stay opt-in; interstitial cap stays.
 - Emulator on this PC: start with `-gpu swiftshader_indirect -memory 2048`; build the APK **before** starting the emulator (16 GB RAM, OOM otherwise); screenshots via `adb shell screencap -p /data/local/tmp/a.png` (don't save into /sdcard – it lands in the Gallery).
 - `flutter gen-l10n` after editing `app_en.arb`. Fonts must be bundled locally (no runtime downloads – app must not fetch fonts at launch).
 
+## 5. Permissions (merged debug manifest, 20 Nov 2026)
+
+| Permission | Origin | Why |
+|---|---|---|
+| INTERNET, ACCESS_NETWORK_STATE | app | ads need the internet; connectivity gate |
+| WRITE_EXTERNAL_STORAGE (maxSdk 29) | app | Gallery save on Android 10 and older |
+| com.google.android.gms.permission.AD_ID | Google Mobile Ads | advertising ID for ads (declare in Play Data safety) |
+| ACCESS_ADSERVICES_AD_ID / _ATTRIBUTION / _TOPICS | Google Mobile Ads | Android Privacy Sandbox ad APIs |
+| WAKE_LOCK | WorkManager via Google Mobile Ads | background ad / measurement jobs |
+| `com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX core | internal, signature-level |
+| FOREGROUND_SERVICE | WorkManager | **removed** with `tools:node="remove"`; the app never starts one |
+
+Evidence: `docs/audit/fix_evidence/final_debug_permissions.txt`. The release manifest should match; re-check it on the next release build.
+
 ## Audit & fixes (20 Nov 2026)
 - Independent audit: `docs/audit/AUDIT_REPORT.md` — App Quality 77/100, Play Store Readiness 48/100. Main facts, test count (73) and score arithmetic were re-checked independently and are correct.
 - Correction: AUD-J1 (`FOREGROUND_SERVICE` from WorkManager via Google Mobile Ads) is Low/Medium, not High — `SystemForegroundService` declares no `foregroundServiceType`.
 - Next step: run `FIX_AUDIT_ANTIGRAVITY_PROMPT.md` (18 tasks, re-score at the end → `docs/audit/FIX_REPORT.md`).
+- Antigravity stopped after Task 2 (per user). Claude finished Tasks 2–12 and 17 plus a compression rewrite (commits `97f453d`..HEAD). Compression: area-average resize, real paper clean-up with ink crop, PDF resolution-before-quality, quality warnings on the Result screen; regression tests `test/engine/image_quality_test.dart`.

@@ -1,3 +1,5 @@
+> Archived: describes the pre-SnapSpec starter; not current.
+
 # MASTER ANTIGRAVITY IDE EXECUTION PROMPT — "Document Shrinking" (Stages 1 to 5 Complete)
 
 > **HOW TO USE THIS FILE IN GOOGLE ANTIGRAVITY IDE:**

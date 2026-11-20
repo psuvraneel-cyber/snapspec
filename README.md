@@ -1,22 +1,86 @@
-# Document Shrinking — Starter Flutter Repository (Stages 1 & 2 Pre-Loaded)
+# SnapSpec: Photo & PDF Tools
 
-This repository is pre-configured for **Google Antigravity IDE** and **VS Code** using **Gemini 3.8 Flash (High)** and **Google Stitch MCP**.
+Android app (Flutter) that fits photos, signatures and PDFs to the exact rules of
+online application portals: pixel size, KB window, DPI and format. All processing
+happens on the phone; files are never uploaded. The app is free and shows Google
+AdMob ads, so it needs an internet connection.
 
-## What Is Included Out-of-the-Box
-- **`.vscode/mcp.json`**: Pre-configured MCP bindings for `dart-flutter` (`dart_mcp_server`), `supabase` (`https://mcp.supabase.com/mcp`), `context7`, `pubdev`, `flutter-inspector`, and `sequential-thinking`.
-- **`.antigravity/rules.md` & `GEMINI.md`**: Stage-gated guardrails and copy-pasteable prompts for **Stage 3 (`SA-04`, `SA-05`, `SA-06`)**, **Stage 4 (`AdMob` & `Supabase` sync)**, and **Stage 5 (`QA` & `Play Store AAB`)**.
-- **`.antigravity/skills/verify-portal-spec/SKILL.md`**: Custom workspace verification skill for checking JFIF binary DPI headers (`200`/`300` DPI) and `[minKb, maxKb]` byte windows.
-- **`assets/presets/portal_specs_v1.json`**: **156 pre-loaded portal specifications** across Indian Competitive Exams (`SSC`, `UPSC`, `GATE`, `JEE`, `NEET`, `CAT`, `CLAT`, `RRB`), Banking (`IBPS`, `SBI`, `RBI`, `NABARD`, `LIC`), State & University Portals (`MAKAUT`, `WBJEE`, `WBPSC`, `SVMCM`, `DU`, `IGNOU`), and Government IDs (`PAN Protean NSDL`, `PAN UTIITSL`, `Passport Seva`, `Voter Form 6`, `Parivahan DL`, `US/Schengen Visa`).
-- **Stage 1 & Stage 2 Production Dart Code**:
-  - `lib/models/` & `lib/core/database/isar_service.dart`
-  - `lib/core/security/file_validator.dart` (Magic-byte JPEG/PNG/PDF header validation & filename sanitization)
-  - `lib/core/utils/binary_kb_compressor.dart` (7-step `Isolate.run()` binary search, Name/DOP slate stamper, signature shadow threshold filter)
-  - `lib/core/utils/dpi_header_patcher.dart` (Binary JFIF APP0 `200`/`300` DPI injector + `0xFFFE` lossless JPEG comment byte padding)
-  - `lib/core/ads/admob_controller.dart` (`google_mobile_ads: ^9.2.0` test/prod ID router with 4,000 ms offline fallback)
-  - `lib/l10n/app_{en,bn,hi}.arb` (English, Bengali, and Hindi localization catalogs)
-  - `test/engine/shrink_engine_test.dart` (Unit test suite for Stage 1, Stage 2, and Stage 4 fallbacks)
+Package: `com.suvraneel.snapspec` · Version 1.0.0 · English only.
 
-## Quickstart in Google Antigravity IDE / VS Code
-1. Extract `document_shrinking_starter.zip` and open the folder in **Google Antigravity IDE**.
-2. Run `flutter pub get` and `flutter test` in the integrated terminal to verify all Stage 1–2 tests pass.
-3. Open `.antigravity/rules.md` and run the **Stage 3 Prompt** with **Google Stitch MCP** to generate the 5 full Material 3 screens (`HomeSearchScreen`, `ComboPackScreen`, `StudioEditorScreen`, `VerificationReportScreen`, `VaultHistoryScreen`).
+## Features
+
+- **Portal-first flow:** pick a portal (156 catalogue presets), see its document
+  checklist, fit each slot, keep results in the on-device Vault.
+- **Image engine:** aspect-safe crop (photos) or fit (signatures), area-average
+  downscaling, paper clean-up that flattens shadows and crops to the ink,
+  binary search for the KB window, JFIF DPI patching, lossless padding up to the
+  minimum size, optional name/date strip.
+- **PDF engine:** combine photos, scans and PDFs (up to 20 pages, 60 MB), keep an
+  already-fitting PDF untouched, otherwise rebuild pages, preferring lower
+  resolution over heavy JPEG compression, with a scanner look for photographed
+  pages.
+- **Honest results:** the Result screen re-reads the output file itself (format,
+  pixels, KB, DPI, PDF structure) and lists quality warnings (heavy compression,
+  image filling only part of the box, unreadable pages).
+- Share files into the app from other apps; Save to Gallery / Files; Share.
+- Light, dark and high-contrast themes; WCAG AA contrast; 48 dp touch targets.
+- Ads: banners away from Studio and Save/Share, an opt-in rewarded ad per saved
+  file, a capped interstitial; Google UMP consent.
+
+## Architecture
+
+See [`HANDOFF.md`](HANDOFF.md) for the full map. In short:
+
+- `lib/core/utils/` – shrink engines (`binary_kb_compressor.dart`,
+  `image_quality.dart`, `pdf_shrinker.dart`, `pdf_rasterizer.dart`), compliance
+  checks, formatters, temp files.
+- `lib/core/ads/` – AdMob service, banner slot, reward gate.
+- `lib/core/database/` – Vault repository and file store.
+- `lib/features/` – screens (home, portal, search, studio, result, vault,
+  settings, quick tools, internet gate).
+- State: Riverpod providers; theme via the `AppColors` ThemeExtension and tokens
+  in `lib/core/theme/tokens.dart`.
+
+## Setup
+
+- Flutter **3.41.x** stable, Dart 3.x
+- **JDK 17** (Android Studio's bundled Java 25 breaks the Gradle CLI)
+- `flutter pub get`
+
+## Everyday commands
+
+```powershell
+flutter analyze --fatal-infos
+```
+
+```powershell
+dart format --output=none --set-exit-if-changed lib test tool
+```
+
+```powershell
+flutter test
+```
+
+```powershell
+flutter build apk --debug --target-platform android-x64
+```
+
+Debug builds use Google's test ad units.
+
+## Release
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1
+```
+
+Builds the signed Play bundle with production AdMob IDs (`config/admob.prod.json`,
+`ENV=prod`). Requires `android/key.properties` and the upload keystore, which are
+not in version control.
+
+## Legal
+
+- Privacy policy: https://psuvraneel-cyber.github.io/snapspec/privacy.html
+- Terms: https://psuvraneel-cyber.github.io/snapspec/terms.html
+- Disclaimer and official sources: https://psuvraneel-cyber.github.io/snapspec/disclaimer.html
+
+SnapSpec is not affiliated with any government body or exam authority.
