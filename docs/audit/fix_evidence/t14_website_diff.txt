@@ -1,0 +1,32 @@
+diff --git a/snapspec/privacy.html b/snapspec/privacy.html
+index be2e70b..390e6db 100644
+--- a/snapspec/privacy.html
++++ b/snapspec/privacy.html
+@@ -20,7 +20,7 @@
+   <a href="disclaimer.html">Disclaimer &amp; official sources</a>
+ </nav>
+ <article>
+-<p class="muted">Effective date: 18 November 2026</p>
++<p class="muted">Effective date: 20 November 2026</p>
+ 
+ <p>SnapSpec: Photo &amp; PDF Tools ("SnapSpec", "the app") is developed by Suvraneel Paul ("we", "us"). This policy explains what information the app handles and why. SnapSpec has no user accounts and we do not run any servers that receive your documents.</p>
+ 
+@@ -30,7 +30,8 @@
+   <li><strong>Vault:</strong> fitted files you save are kept only in the app's private storage on your device, together with basic details such as the portal preset, file size and date. You can delete them at any time from the Vault. Uninstalling the app or clearing its data deletes them.</li>
+   <li><strong>Name strip:</strong> a candidate name and date you type are drawn onto the image on your device and are not sent anywhere.</li>
+   <li><strong>Saving and sharing:</strong> files leave the app only when you tap Save (to your Gallery or a folder you choose) or Share (to an app you pick). That app's own privacy policy then applies.</li>
+-  <li><strong>Settings:</strong> your display setting (high contrast) is stored on your device.</li>
++  <li><strong>Settings:</strong> your display settings (theme and high contrast) are stored on your device.</li>
++  <li><strong>Temporary copies:</strong> files you share into SnapSpec from another app are copied to the app's cache only long enough to read them and are then deleted. Copies made for the Share button are deleted the next time you share or open the app.</li>
+ </ul>
+ 
+ <h2>2. Advertising (Google AdMob)</h2>
+@@ -52,6 +53,8 @@
+   <tr><td>Camera (through your phone's camera app)</td><td>Only when you tap Camera to take a photo of a document.</td></tr>
+   <tr><td>Photos (system photo picker)</td><td>Only the photos you pick are shared with the app; it has no access to the rest of your gallery.</td></tr>
+   <tr><td>Storage (Android 10 and older only)</td><td>To save a fitted photo to your Gallery when you ask.</td></tr>
++  <tr><td>Ad services (Android Privacy Sandbox)</td><td>Added by the Google Mobile Ads SDK to show and measure ads (see section 2).</td></tr>
++  <tr><td>Wake lock</td><td>Added by the Google Mobile Ads SDK for short background ad tasks. SnapSpec does not run any foreground service.</td></tr>
+ </table>
+ 
+ <h2>4. What we do not do</h2>
