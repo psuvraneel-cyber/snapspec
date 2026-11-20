@@ -86,13 +86,16 @@ class FileVaultStore implements VaultStore {
             docs.where((d) => liveDocIds.contains(d.documentId)).toList(),
         versions: versions,
       );
-    } catch (_) {
-      // Corrupt index: keep a copy for diagnosis and start fresh rather
-      // than crashing on launch.
+    } catch (e) {
+      // Corrupt index: keep a copy for diagnosis so the next launch starts
+      // fresh, then report the failure (the repository shows a message
+      // instead of silently presenting an empty Vault).
       try {
         await file.rename('${file.path}.corrupt');
-      } catch (_) {}
-      return VaultSnapshot.empty;
+      } catch (_) {
+        // The original error below is the one worth reporting.
+      }
+      throw FileSystemException('Vault index unreadable: $e', file.path);
     }
   }
 

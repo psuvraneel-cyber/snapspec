@@ -88,6 +88,16 @@ void main() {
     final repo = DocumentRepository(store: store());
     await repo.loadVault();
     expect(repo.allVersions, isEmpty);
+    // The failure is reported (not hidden) and the bad index is kept aside.
+    expect(repo.vaultLoadError, isNotNull);
+    expect(
+        File('${root.path}${Platform.pathSeparator}index.json.corrupt')
+            .existsSync(),
+        isTrue);
+    // Next launch starts cleanly.
+    final next = DocumentRepository(store: store());
+    await next.loadVault();
+    expect(next.vaultLoadError, isNull);
   });
 
   test('VAULT-4: entries whose file was deleted externally are dropped',

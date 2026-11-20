@@ -1,0 +1,2 @@
+Fetched https://psuvraneel-cyber.github.io/snapspec/privacy.html on 20 Nov 2026: HTTP 200.
+Contains: "Effective date: 20 November 2026"; "your display settings (theme and high contrast) are stored on your device"; rows "Ad services (Android Privacy Sandbox)" and "Wake lock".

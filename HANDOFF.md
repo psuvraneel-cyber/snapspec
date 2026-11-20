@@ -5,7 +5,7 @@ Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-
 - **App name:** SnapSpec: Photo & PDF Tools
 - **Package / applicationId:** `com.suvraneel.snapspec` (Dart package name in pubspec is still `document_shrinking` – imports use `package:document_shrinking/...`; that is fine, do not rename)
 - **Flutter:** 3.41.x stable, Dart 3.x, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's bundled JBR is Java 25 and breaks Gradle CLI)
-- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **99 passing** · debug APK builds (`android-x64`).
+- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **100 passing** (84.03 % line coverage) · debug APK builds (`android-x64`).
 - **Version control:** initialized on `main` and published to private GitHub repo `psuvraneel-cyber/snapspec`. `website/` is ignored (`/website/`) because it is its own separate GitHub Pages repo; `android/key.properties` and `*.jks` are ignored by `android/.gitignore`.
 
 ---
@@ -57,12 +57,7 @@ Docs: `docs/phase2_plan.md`.
 
 ## 3. Open items
 
-Audit fix tasks **not done yet** (from `FIX_AUDIT_ANTIGRAVITY_PROMPT.md`):
-- Task 13 – emulator cold-start timings; Task 2/3 emulator smoke test of the R8 release APK with ads (only screenshots exist, no pass/fail log).
-- Task 14 – privacy policy sentence about theme setting + no FOREGROUND_SERVICE (needs a push to the website repo – ask first).
-- Task 15 – verify presets against official notices (`source_url`, `last_verified`).
-- Task 16 – store listing copy and screenshots.
-- Task 18 – final re-score → `docs/audit/FIX_REPORT.md`.
+All 18 audit fix tasks are done or reported in `docs/audit/FIX_REPORT.md` (App Quality 77 → 97, Play Store Readiness 48 → 70, Ready for Internal testing). Remaining: Task 13 3-run timing median; 24 in-scope presets unverified (`docs/presets_verification.md`); decide on SSC photo slots (SSC 2026 uses live photo capture); test the new compression on a physical phone.
 
 Product next steps discussed: Pro tier (Play Billing), premium PDF/image tools, global presets (US/UK/CA/AU/Schengen, "under X MB"), interactive crop/rotate, zoomable before/after.
 
