@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'binary_kb_compressor.dart';
+import 'image_quality.dart';
 
 class PdfShrinkRequest {
   final List<Uint8List> pageImagesBytes;
@@ -17,7 +18,12 @@ class PdfShrinkRequest {
     required this.minKb,
     required this.maxKb,
     this.targetDpi = 150,
+    this.cleanPageIndexes = const {},
   });
+
+  /// Pages (by index in [pageImagesBytes]) that are phone photos of paper
+  /// and get the "scanner look": shadows flattened, paper made white.
+  final Set<int> cleanPageIndexes;
 }
 
 class PdfShrinkResult {
@@ -32,9 +38,17 @@ class PdfShrinkResult {
     required this.appliedJpegQuality,
     required this.durationMs,
     this.paddedBytesCount = 0,
+    this.skippedPages = 0,
+    this.qualityWarnings = const [],
   });
 
   final int paddedBytesCount;
+
+  /// Input pages that could not be decoded and are NOT in the PDF.
+  final int skippedPages;
+
+  /// Plain-English warnings about visible quality (see [ShrinkResult]).
+  final List<String> qualityWarnings;
 
   double get sizeKb => pdfBytes.lengthInBytes / 1024.0;
 }
@@ -87,38 +101,26 @@ class PdfShrinker {
       }
 
       final decodedPages = <img.Image>[];
-      for (final raw in req.pageImagesBytes) {
-        if (raw.length < 8) continue;
+      int skipped = 0;
+      for (var index = 0; index < req.pageImagesBytes.length; index++) {
+        final raw = req.pageImagesBytes[index];
         img.Image? decoded;
-        try {
-          decoded = img.decodeImage(raw);
-        } catch (_) {
-          decoded = null;
-        }
-        if (decoded != null) {
-          final bool isLandscape = decoded.width > decoded.height;
-          final int maxW = isLandscape ? pageH : pageW;
-          final int maxH = isLandscape ? pageW : pageH;
-
-          if (decoded.width > maxW || decoded.height > maxH) {
-            final double scale =
-                (maxW / decoded.width) < (maxH / decoded.height)
-                    ? (maxW / decoded.width)
-                    : (maxH / decoded.height);
-            final int targetW = (decoded.width * scale).round();
-            final int targetH = (decoded.height * scale).round();
-            decodedPages.add(
-              img.copyResize(
-                decoded,
-                width: targetW,
-                height: targetH,
-                interpolation: img.Interpolation.linear,
-              ),
-            );
-          } else {
-            decodedPages.add(decoded);
+        if (raw.length >= 8) {
+          try {
+            decoded = img.decodeImage(raw);
+          } catch (_) {
+            decoded = null;
           }
         }
+        if (decoded == null) {
+          skipped++;
+          continue;
+        }
+        if (req.cleanPageIndexes.contains(index)) {
+          decoded = ImageQuality.cleanDocument(
+              ImageQuality.limitLongSide(decoded, 2400));
+        }
+        decodedPages.add(ImageQuality.rgb8(decoded));
       }
 
       if (decodedPages.isEmpty) {
@@ -128,28 +130,80 @@ class PdfShrinker {
         );
       }
 
+      // Text-only pages compress far better without colour noise.
+      final bool grey =
+          decodedPages.every((p) => ImageQuality.colourfulness(p) < 8);
+
+      // Fit every page inside the A4 box at [scale] x the target DPI, with
+      // area-average downscaling (cached per scale).
+      final cache = <double, List<img.Image>>{};
+      List<img.Image> pagesAt(double scale) => cache.putIfAbsent(scale, () {
+            return [
+              for (final d in decodedPages)
+                () {
+                  final bool landscape = d.width > d.height;
+                  final int maxW =
+                      ((landscape ? pageH : pageW) * scale).round();
+                  final int maxH =
+                      ((landscape ? pageW : pageH) * scale).round();
+                  var page = d;
+                  if (d.width > maxW || d.height > maxH) {
+                    final double k = (maxW / d.width) < (maxH / d.height)
+                        ? maxW / d.width
+                        : maxH / d.height;
+                    page = ImageQuality.resize(
+                      d,
+                      (d.width * k).round().clamp(1, maxW),
+                      (d.height * k).round().clamp(1, maxH),
+                    );
+                  }
+                  return grey ? ImageQuality.toGrey(page) : page;
+                }(),
+            ];
+          });
+
       // PDF wrapper overhead is approximately 1.5KB per page + 1KB header/catalog
       final int estimatedPdfOverhead = (decodedPages.length * 1536) + 1024;
       final int targetBytesForImages = (maxBytes > estimatedPdfOverhead)
           ? (maxBytes - estimatedPdfOverhead)
           : (maxBytes * 0.8).floor();
-      final int targetBytesPerPage =
-          (targetBytesForImages / decodedPages.length).floor();
 
-      // Step 1: Fast binary search on the representative page to determine optimal quality
-      int low = 10;
-      int high = 85;
-      int bestQuality = 10;
-      final samplePage = decodedPages.first;
+      Uint8List jpg(img.Image page, int q) => Uint8List.fromList(
+          img.encodeJpg(page, quality: q, chroma: img.JpegChroma.yuv420));
 
-      while (low <= high) {
-        final int mid = (low + high) >> 1;
-        final sampleJpg = img.encodeJpg(samplePage, quality: mid);
-        if (sampleJpg.length <= targetBytesPerPage) {
-          bestQuality = mid;
-          low = mid + 1;
-        } else {
-          high = mid - 1;
+      // Estimate the best quality for a set of pages from up to 3 samples
+      // (first, middle, last), extrapolated to the whole document.
+      int estimateQuality(List<img.Image> pages) {
+        final idx = <int>{0, pages.length ~/ 2, pages.length - 1}.toList();
+        int low = 10, high = 85, best = 10;
+        while (low <= high) {
+          final int mid = (low + high) >> 1;
+          var sample = 0;
+          for (final i in idx) {
+            sample += jpg(pages[i], mid).length;
+          }
+          final projected = sample * pages.length / idx.length;
+          if (projected <= targetBytesForImages) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        return best;
+      }
+
+      // Step 1: Prefer fewer pixels over ugly compression. A page at 85 % of
+      // the DPI with clean JPEG looks far better than full DPI at quality 15.
+      const minGoodQuality = 50;
+      double scale = 1.0;
+      int bestQuality = estimateQuality(pagesAt(scale));
+      for (final s in const [0.85, 0.72, 0.6]) {
+        if (bestQuality >= minGoodQuality) break;
+        final q = estimateQuality(pagesAt(s));
+        if (q > bestQuality) {
+          scale = s;
+          bestQuality = q;
         }
       }
 
@@ -158,9 +212,7 @@ class PdfShrinker {
           [String? padding]) async {
         final doc = pw.Document(producer: 'SnapSpec', keywords: padding);
         for (final pageImg in pages) {
-          final compressedJpg = Uint8List.fromList(
-            img.encodeJpg(pageImg, quality: q),
-          );
+          final compressedJpg = jpg(pageImg, q);
           final memImg = pw.MemoryImage(compressedJpg);
           final bool isLandscape = pageImg.width > pageImg.height;
           doc.addPage(
@@ -177,7 +229,7 @@ class PdfShrinker {
         return await doc.save();
       }
 
-      List<img.Image> currentPages = decodedPages;
+      List<img.Image> currentPages = pagesAt(scale);
       Uint8List candidateBytes =
           await buildPdfWithQuality(currentPages, bestQuality);
 
@@ -196,11 +248,10 @@ class PdfShrinker {
         downscaled = true;
         currentPages = currentPages
             .map(
-              (p) => img.copyResize(
+              (p) => ImageQuality.resize(
                 p,
-                width: (p.width * 0.75).round(),
-                height: (p.height * 0.75).round(),
-                interpolation: img.Interpolation.linear,
+                (p.width * 0.75).round(),
+                (p.height * 0.75).round(),
               ),
             )
             .toList();
@@ -244,7 +295,26 @@ class PdfShrinker {
         }
       }
 
-      return (candidateBytes, decodedPages.length, bestQuality, padded);
+      final warnings = <String>[];
+      if (skipped > 0) {
+        warnings.add(skipped == 1
+            ? "1 page couldn't be read and was left out."
+            : "$skipped pages couldn't be read and were left out.");
+      }
+      if (bestQuality < 40 || downscaled) {
+        warnings.add('The size limit forced heavy compression, so small text '
+            'may be hard to read. Open the PDF and check every page, or upload '
+            'fewer pages.');
+      }
+
+      return (
+        candidateBytes,
+        decodedPages.length,
+        bestQuality,
+        padded,
+        skipped,
+        warnings,
+      );
     });
 
     sw.stop();
@@ -254,6 +324,8 @@ class PdfShrinker {
       appliedJpegQuality: result.$3,
       durationMs: sw.elapsedMilliseconds,
       paddedBytesCount: result.$4,
+      skippedPages: result.$5,
+      qualityWarnings: result.$6,
     );
   }
 }

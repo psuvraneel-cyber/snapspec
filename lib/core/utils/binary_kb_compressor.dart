@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import '../security/file_validator.dart';
 import 'dpi_header_patcher.dart';
+import 'image_quality.dart';
 
 enum ShrinkErrorCode {
   decodeCorrupt,
@@ -77,6 +78,11 @@ class ShrinkResult {
   /// Pages in the output (PDF slots only).
   final int? pageCount;
 
+  /// Plain-English warnings about visible quality (heavy compression, image
+  /// filling only part of the box, pages left out). Shown on the Result
+  /// screen as checks that need attention.
+  final List<String> qualityWarnings;
+
   const ShrinkResult({
     required this.outputBytes,
     required this.appliedQuality,
@@ -87,6 +93,7 @@ class ShrinkResult {
     required this.durationMs,
     this.usedFallback = false,
     this.pageCount,
+    this.qualityWarnings = const [],
   });
 
   double get sizeKb => outputBytes.lengthInBytes / 1024.0;
@@ -129,36 +136,44 @@ class ShrinkEngine {
         sourceImage = whiteBg;
       }
 
+      final warnings = <String>[];
+
       // 1. Reserve the bottom 18% for the Name & DOP slate (if any) so the
       //    slate sits BELOW the photo instead of painting over the chin.
       final int slateH =
           req.hasSlate ? ShrinkEngine.slateHeightFor(req.targetHeight) : 0;
       final int photoH = req.targetHeight - slateH;
 
-      // 2. Aspect-preserving fit into the photo box (no stretching).
-      final img.Image photo = _fitInto(
+      // 2. Paper clean-up (signatures, thumb impressions, declarations):
+      //    flatten shadows and whiten the paper at a working resolution, then
+      //    crop to the ink so a whole-page photo doesn't end up as a tiny
+      //    signature in the middle of a white box.
+      if (req.cleanWhitePaper) {
+        final longTarget = req.targetWidth > photoH ? req.targetWidth : photoH;
+        final workSide = (longTarget * 3).clamp(1200, 2000);
+        var work = ImageQuality.limitLongSide(sourceImage, workSide);
+        work = ImageQuality.cleanDocument(work);
+        if (req.fitMode == FitMode.contain) {
+          final b = ImageQuality.inkBounds(work);
+          if (b != null) {
+            work = img.copyCrop(work, x: b.x, y: b.y, width: b.w, height: b.h);
+          }
+        }
+        sourceImage = work;
+      }
+
+      // 3. Aspect-preserving fit into the photo box (no stretching).
+      final fitted = _fitInto(
         sourceImage,
         req.targetWidth,
         photoH,
         req.fitMode,
       );
-
-      // 3. Optional Signature / Thumbprint Shadow Remover (Luminance threshold)
-      if (req.cleanWhitePaper) {
-        for (final pixel in photo) {
-          final lum = img.getLuminance(pixel);
-          if (lum > 165) {
-            pixel
-              ..r = 255
-              ..g = 255
-              ..b = 255;
-          } else {
-            pixel
-              ..r = (pixel.r * 0.7).clamp(0, 255).toInt()
-              ..g = (pixel.g * 0.7).clamp(0, 255).toInt()
-              ..b = (pixel.b * 0.7).clamp(0, 255).toInt();
-          }
-        }
+      final img.Image photo = fitted.image;
+      if (fitted.fill < 0.45) {
+        warnings.add(
+            'Your image fills only ${(fitted.fill * 100).round()}% of the box. '
+            'Crop it closer to the subject before uploading it here.');
       }
 
       final img.Image canvas = img.Image(
@@ -180,30 +195,50 @@ class ShrinkEngine {
       final int maxBytes = req.maxKb * 1024;
       final int minBytes = req.minKb * 1024;
       final int maxSearchBytes = maxBytes > 32 ? (maxBytes - 32) : maxBytes;
-      int low = 1;
-      int high = 98;
-      int bestQuality = 1;
-      Uint8List? bestCandidate;
+      ({int q, Uint8List? bytes}) search(img.JpegChroma chroma) {
+        int low = 1;
+        int high = 98;
+        int q = 1;
+        Uint8List? best;
+        while (low <= high) {
+          final int mid = (low + high) >> 1;
+          final Uint8List candidate = Uint8List.fromList(
+            img.encodeJpg(canvas, quality: mid, chroma: chroma),
+          );
+          if (candidate.lengthInBytes <= maxSearchBytes) {
+            best = candidate;
+            q = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        return (q: q, bytes: best);
+      }
 
-      while (low <= high) {
-        final int mid = (low + high) >> 1;
-        final Uint8List candidate = Uint8List.fromList(
-          img.encodeJpg(canvas, quality: mid),
-        );
-
-        if (candidate.lengthInBytes <= maxSearchBytes) {
-          bestCandidate = candidate;
-          bestQuality = mid;
-          low = mid + 1;
-        } else {
-          high = mid - 1;
+      // Full-colour detail first; when the size limit is tight, 4:2:0 colour
+      // sampling frees bytes for a much higher quality setting.
+      var found = search(img.JpegChroma.yuv444);
+      if (found.bytes == null || found.q < 75) {
+        final sub = search(img.JpegChroma.yuv420);
+        if (sub.bytes != null &&
+            (found.bytes == null || sub.q >= found.q + 5)) {
+          found = sub;
         }
       }
+      final int bestQuality = found.q;
+      Uint8List? bestCandidate = found.bytes;
 
       bool usedFallback = false;
       if (bestCandidate == null) {
-        bestCandidate = Uint8List.fromList(img.encodeJpg(canvas, quality: 1));
+        bestCandidate = Uint8List.fromList(
+            img.encodeJpg(canvas, quality: 1, chroma: img.JpegChroma.yuv420));
         usedFallback = bestCandidate.lengthInBytes > maxBytes;
+      }
+      if (bestQuality < 40) {
+        warnings.add('The size limit forced heavy compression '
+            '(JPEG quality $bestQuality), so fine detail may look blocky. '
+            'A plainer background or a closer crop compresses better.');
       }
 
       // 6. Patch JFIF Header with exact 200 or 300 DPI
@@ -245,6 +280,7 @@ class ShrinkEngine {
         dpi: req.targetDpi,
         durationMs: 0,
         usedFallback: usedFallback,
+        qualityWarnings: warnings,
       );
     });
 
@@ -258,6 +294,7 @@ class ShrinkEngine {
       dpi: result.dpi,
       durationMs: sw.elapsedMilliseconds,
       usedFallback: result.usedFallback,
+      qualityWarnings: result.qualityWarnings,
     );
   }
 
@@ -265,7 +302,10 @@ class ShrinkEngine {
   static int slateHeightFor(int targetHeight) =>
       targetHeight - (targetHeight * 0.82).round();
 
-  static img.Image _fitInto(img.Image src, int w, int h, FitMode mode) {
+  /// Fits [src] into a [w] x [h] box. Returns the image and the fraction of
+  /// the box covered by real content (1.0 for cover mode).
+  static ({img.Image image, double fill}) _fitInto(
+      img.Image src, int w, int h, FitMode mode) {
     final double srcAspect = src.width / src.height;
     final double dstAspect = w / h;
 
@@ -282,30 +322,20 @@ class ShrinkEngine {
       final int y = ((src.height - cropH) * 0.35).round();
       final cropped =
           img.copyCrop(src, x: x, y: y, width: cropW, height: cropH);
-      return img.copyResize(
-        cropped,
-        width: w,
-        height: h,
-        interpolation: img.Interpolation.cubic,
-      );
+      return (image: ImageQuality.resize(cropped, w, h), fill: 1.0);
     }
 
-    // contain: scale down to fit, center on white
+    // contain: scale to fit, center on white
     final double scale =
         (w / src.width) < (h / src.height) ? w / src.width : h / src.height;
     final int fitW = (src.width * scale).round().clamp(1, w);
     final int fitH = (src.height * scale).round().clamp(1, h);
-    final resized = img.copyResize(
-      src,
-      width: fitW,
-      height: fitH,
-      interpolation: img.Interpolation.cubic,
-    );
+    final resized = ImageQuality.resize(src, fitW, fitH);
     final out = img.Image(width: w, height: h, numChannels: 3);
     img.fill(out, color: img.ColorRgb8(255, 255, 255));
     img.compositeImage(out, resized,
         dstX: (w - fitW) ~/ 2, dstY: (h - fitH) ~/ 2);
-    return out;
+    return (image: out, fill: (fitW * fitH) / (w * h));
   }
 
   static void _drawSlate(
@@ -325,7 +355,7 @@ class ShrinkEngine {
       if (slate != null) {
         final fitted = (slate.width == canvas.width && slate.height == slateH)
             ? slate
-            : _fitInto(slate, canvas.width, slateH, FitMode.contain);
+            : _fitInto(slate, canvas.width, slateH, FitMode.contain).image;
         img.compositeImage(canvas, fitted, dstX: 0, dstY: slateTop);
         return;
       }

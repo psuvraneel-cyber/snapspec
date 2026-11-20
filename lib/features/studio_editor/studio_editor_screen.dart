@@ -55,6 +55,9 @@ class _Upload {
 class _StudioEditorScreenState extends State<StudioEditorScreen> {
   late bool _addSlate;
   late bool _cleanWhiteBg;
+
+  /// PDF slots: give phone photos of pages a clean "scanner" look.
+  bool _scanLook = true;
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _dateCtrl =
       TextEditingController(text: _formatToday());
@@ -281,7 +284,9 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           keptOriginal = true;
         } else {
           final pages = <Uint8List>[];
+          final cleanIdx = <int>{};
           for (final u in _uploads) {
+            if (!u.isPdf && _scanLook) cleanIdx.add(pages.length);
             if (u.isPdf) {
               await _step('Reading PDF pages…');
               pages.addAll(await PdfRasterizer.rasterize(
@@ -301,6 +306,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
             minKb: p.minSizeKb,
             maxKb: p.maxSizeKb,
             targetDpi: p.targetDpi,
+            cleanPageIndexes: cleanIdx,
           ));
           result = ShrinkResult(
             outputBytes: pdf.pdfBytes,
@@ -311,6 +317,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
             dpi: p.targetDpi,
             durationMs: pdf.durationMs,
             pageCount: pdf.pageCount,
+            qualityWarnings: pdf.qualityWarnings,
           );
         }
       } else {
@@ -491,6 +498,23 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                   : 'Pages are rebuilt as images to reach the size limit. Text in the PDF will not be selectable afterwards.',
             ),
           ],
+          if (_isPdfSlot && _uploads.any((u) => !u.isPdf)) ...[
+            const SizedBox(height: Space.lg),
+            _OptionCard(
+              children: [
+                SwitchListTile(
+                  title: const Text(
+                    'Scanner look for photos',
+                    style: AppText.bodyStrong,
+                  ),
+                  subtitle: const Text(
+                      'Removes shadows and makes the paper white, so text stays sharp at small sizes'),
+                  value: _scanLook,
+                  onChanged: (v) => setState(() => _scanLook = v),
+                ),
+              ],
+            ),
+          ],
           if (!_isPdfSlot) ...[
             const SizedBox(height: Space.lg),
             _OptionCard(
@@ -542,8 +566,9 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                     'Clean white paper',
                     style: AppText.bodyStrong,
                   ),
-                  subtitle: const Text(
-                      'Turns grey, shadowy paper pure white and darkens the ink'),
+                  subtitle: Text(p.requiresWhiteBgClean
+                      ? 'Removes shadows, makes the paper white and crops to the ink'
+                      : 'Removes shadows and makes the paper white'),
                   value: _cleanWhiteBg,
                   onChanged: (v) => setState(() => _cleanWhiteBg = v),
                 ),

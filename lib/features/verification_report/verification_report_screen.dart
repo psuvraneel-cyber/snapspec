@@ -52,8 +52,13 @@ class VerificationReportScreen extends ConsumerStatefulWidget {
 
 class _VerificationReportScreenState
     extends ConsumerState<VerificationReportScreen> {
-  late final ComplianceReport _report =
-      ComplianceChecker.check(widget.preset, widget.result.outputBytes);
+  /// File checks plus the engine's visible-quality warnings: a file that
+  /// fits the rules but looks bad (or lost a page) is not a clean pass.
+  late final ComplianceReport _report = ComplianceReport([
+    ...ComplianceChecker.check(widget.preset, widget.result.outputBytes).checks,
+    for (final w in widget.result.qualityWarnings)
+      ComplianceCheck('Quality', w, false),
+  ]);
 
   bool _busy = false;
   bool _inVault = false;
