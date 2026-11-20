@@ -78,3 +78,8 @@ Docs: `docs/phase2_plan.md`.
 - AdMob policy: no ads in Studio or next to Save/Share; rewarded must stay opt-in; interstitial cap stays.
 - Emulator on this PC: start with `-gpu swiftshader_indirect -memory 2048`; build the APK **before** starting the emulator (16 GB RAM, OOM otherwise); screenshots via `adb shell screencap -p /data/local/tmp/a.png` (don't save into /sdcard – it lands in the Gallery).
 - `flutter gen-l10n` after editing `app_en.arb`. Fonts must be bundled locally (no runtime downloads – app must not fetch fonts at launch).
+
+## Audit & fixes (20 Nov 2026)
+- Independent audit: `docs/audit/AUDIT_REPORT.md` — App Quality 77/100, Play Store Readiness 48/100. Main facts, test count (73) and score arithmetic were re-checked independently and are correct.
+- Correction: AUD-J1 (`FOREGROUND_SERVICE` from WorkManager via Google Mobile Ads) is Low/Medium, not High — `SystemForegroundService` declares no `foregroundServiceType`.
+- Next step: run `FIX_AUDIT_ANTIGRAVITY_PROMPT.md` (18 tasks, re-score at the end → `docs/audit/FIX_REPORT.md`).
