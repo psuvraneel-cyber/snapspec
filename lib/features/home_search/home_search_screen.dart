@@ -2,6 +2,8 @@ export '../../core/providers.dart';
 
 import '../../core/ads/ad_banner.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/database/document_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
@@ -79,14 +81,21 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
     if (!repo.isSeeded) {
       await repo.seedPresetsFromAsset();
     }
-    try {
-      await repo.loadVault();
-    } catch (_) {
-      // Vault failures must never block the preset catalog.
-    }
+    // Vault failures never block the catalogue; they are reported once.
+    await repo.loadVault();
     if (mounted) {
       setState(() => _loaded = true);
     }
+    _reportVaultError(repo);
+  }
+
+  void _reportVaultError(DocumentRepository repo) {
+    if (repo.vaultLoadError == null || repo.vaultErrorShown || !mounted) return;
+    repo.vaultErrorShown = true;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text("Couldn't open your Vault. Saved files may be missing."),
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 
   @override

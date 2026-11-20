@@ -38,12 +38,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _init() async {
     final repo = ref.read(documentRepositoryProvider);
     if (!repo.isSeeded) await repo.seedPresetsFromAsset();
-    try {
-      await repo.loadVault();
-    } catch (_) {
-      // Vault failures must never block the catalogue.
-    }
+    // Vault failures never block the catalogue; they are reported once.
+    await repo.loadVault();
     if (mounted) setState(() => _loaded = true);
+    _reportVaultError(repo);
+  }
+
+  void _reportVaultError(DocumentRepository repo) {
+    if (repo.vaultLoadError == null || repo.vaultErrorShown || !mounted) return;
+    repo.vaultErrorShown = true;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text("Couldn't open your Vault. Saved files may be missing."),
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 
   void _openSearch({String? category}) {

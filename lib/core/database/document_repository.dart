@@ -61,12 +61,25 @@ class DocumentRepository extends ChangeNotifier {
   }
 
   /// Loads the persisted vault once. Safe to call repeatedly.
+  /// Set when the Vault index could not be read (the catalogue still works).
+  String? vaultLoadError;
+
+  /// True once the user has been told about [vaultLoadError] this run.
+  bool vaultErrorShown = false;
+
   Future<void> loadVault() async {
     if (_vaultLoaded) return;
     _vaultLoaded = true;
     final store = _store;
     if (store == null) return;
-    final snap = await store.load();
+    final VaultSnapshot snap;
+    try {
+      snap = await store.load();
+    } catch (e) {
+      vaultLoadError = '$e';
+      notifyListeners();
+      return;
+    }
     _documents
       ..clear()
       ..addAll(snap.documents);
