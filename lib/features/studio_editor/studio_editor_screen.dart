@@ -435,6 +435,10 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: c.primary,
                     foregroundColor: c.onPrimary,
+                    // Readable even while waiting for input (WCAG text
+                    // contrast), but clearly not the active blue.
+                    disabledBackgroundColor: c.primaryWash,
+                    disabledForegroundColor: c.mutedInk,
                     minimumSize: const Size.fromHeight(54),
                     shape: const RoundedRectangleBorder(
                       borderRadius: Radii.mdAll,
