@@ -69,15 +69,25 @@ class ComplianceChecker {
     ));
 
     final dims = isJpeg ? jpegDimensions(bytes) : null;
-    checks.add(ComplianceCheck(
-      'Pixel size',
-      dims == null
-          ? 'Could not read'
-          : '${dims.$1} × ${dims.$2} px (required ${preset.targetWidthPx} × ${preset.targetHeightPx})',
-      dims != null &&
-          dims.$1 == preset.targetWidthPx &&
-          dims.$2 == preset.targetHeightPx,
-    ));
+    if (preset.flexibleSize) {
+      checks.add(ComplianceCheck(
+        'Pixel size',
+        dims == null
+            ? 'Could not read'
+            : '${dims.$1} × ${dims.$2} px (whole photo, same shape)',
+        dims == null ? false : null,
+      ));
+    } else {
+      checks.add(ComplianceCheck(
+        'Pixel size',
+        dims == null
+            ? 'Could not read'
+            : '${dims.$1} × ${dims.$2} px (required ${preset.targetWidthPx} × ${preset.targetHeightPx})',
+        dims != null &&
+            dims.$1 == preset.targetWidthPx &&
+            dims.$2 == preset.targetHeightPx,
+      ));
+    }
 
     checks.add(ComplianceCheck(
       'File size',

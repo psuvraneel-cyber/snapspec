@@ -34,7 +34,16 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
   late final TextEditingController _maxKb;
   int _dpi = 200;
 
+  /// "Resize photo to KB" keeps the whole photo and its shape unless the
+  /// user asks for an exact pixel size.
+  bool _exactPixels = false;
+
+  /// Largest side kept in keep-shape mode (bigger photos are scaled down).
+  static const int maxKeepShapeSide = 3000;
+
   bool get _isPdf => widget.mode == QuickToolMode.pdf;
+  bool get _isPhoto => widget.mode == QuickToolMode.photo;
+  bool get _showPixels => !_isPdf && (!_isPhoto || _exactPixels);
 
   @override
   void initState() {
@@ -80,8 +89,11 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
       portalName: 'Custom size',
       slotName: widget.mode.label,
       docFormat: _isPdf ? 'PDF' : 'JPG',
-      targetWidthPx: _isPdf ? 1240 : int.parse(_w.text),
-      targetHeightPx: _isPdf ? 1754 : int.parse(_h.text),
+      targetWidthPx:
+          _isPdf ? 1240 : (_showPixels ? int.parse(_w.text) : maxKeepShapeSide),
+      targetHeightPx:
+          _isPdf ? 1754 : (_showPixels ? int.parse(_h.text) : maxKeepShapeSide),
+      flexibleSize: _isPhoto && !_exactPixels,
       targetDpi: _dpi,
       minSizeKb: minKb,
       maxSizeKb: maxKb,
@@ -122,11 +134,26 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
             Text(
               _isPdf
                   ? 'Enter the file size limit from your form. Scans and PDFs are rebuilt to fit.'
-                  : 'Enter the size rules from your form. Check the official notice for exact values.',
+                  : _isPhoto
+                      ? 'Enter the file size you need. Check the official notice for exact values.'
+                      : 'Enter the size rules from your form. Check the official notice for exact values.',
               style: AppText.body.copyWith(color: c.mutedInk),
             ),
             const SizedBox(height: Space.xl),
-            if (!_isPdf) ...[
+            if (_isPhoto) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title:
+                    const Text('Exact pixel size', style: AppText.bodyStrong),
+                subtitle: Text(_exactPixels
+                    ? 'The photo is cropped to exactly these pixels.'
+                    : 'Off: keeps your whole photo and its shape. The pixel size is lowered only if needed to reach the KB limit.'),
+                value: _exactPixels,
+                onChanged: (v) => setState(() => _exactPixels = v),
+              ),
+              const SizedBox(height: Space.md),
+            ],
+            if (_showPixels) ...[
               Row(
                 children: [
                   Expanded(child: _numberField(_w, 'Width', suffix: 'px')),

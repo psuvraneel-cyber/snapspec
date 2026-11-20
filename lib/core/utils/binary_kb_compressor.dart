@@ -1,4 +1,5 @@
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import '../security/file_validator.dart';
@@ -27,6 +28,11 @@ enum FitMode {
   /// Fit the whole image inside the box and pad with white (signatures,
   /// thumb impressions, declarations: never cuts off ink).
   contain,
+
+  /// "Resize to KB": keep the whole picture and its shape. The box is only a
+  /// maximum; the photo is never cropped, padded or enlarged, and its pixel
+  /// size is lowered only when the KB limit can't be met at good quality.
+  keepShape,
 }
 
 class ShrinkRequest {
@@ -140,8 +146,10 @@ class ShrinkEngine {
 
       // 1. Reserve the bottom 18% for the Name & DOP slate (if any) so the
       //    slate sits BELOW the photo instead of painting over the chin.
-      final int slateH =
-          req.hasSlate ? ShrinkEngine.slateHeightFor(req.targetHeight) : 0;
+      final bool keepShape = req.fitMode == FitMode.keepShape;
+      final int slateH = req.hasSlate && !keepShape
+          ? ShrinkEngine.slateHeightFor(req.targetHeight)
+          : 0;
       final int photoH = req.targetHeight - slateH;
 
       // 2. Paper clean-up (signatures, thumb impressions, declarations):
@@ -163,30 +171,33 @@ class ShrinkEngine {
       }
 
       // 3. Aspect-preserving fit into the photo box (no stretching).
-      final fitted = _fitInto(
-        sourceImage,
-        req.targetWidth,
-        photoH,
-        req.fitMode,
-      );
-      final img.Image photo = fitted.image;
-      if (fitted.fill < 0.45) {
-        warnings.add(
-            'Your image fills only ${(fitted.fill * 100).round()}% of the box. '
-            'Crop it closer to the subject before uploading it here.');
-      }
+      img.Image canvas;
+      if (keepShape) {
+        canvas = _scaleDownInto(sourceImage, req.targetWidth, req.targetHeight);
+      } else {
+        final fitted = _fitInto(
+          sourceImage,
+          req.targetWidth,
+          photoH,
+          req.fitMode,
+        );
+        if (fitted.fill < 0.45) {
+          warnings.add(
+              'Your image fills only ${(fitted.fill * 100).round()}% of the box. '
+              'Crop it closer to the subject before uploading it here.');
+        }
+        canvas = img.Image(
+          width: req.targetWidth,
+          height: req.targetHeight,
+          numChannels: 3,
+        );
+        img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+        img.compositeImage(canvas, fitted.image, dstX: 0, dstY: 0);
 
-      final img.Image canvas = img.Image(
-        width: req.targetWidth,
-        height: req.targetHeight,
-        numChannels: 3,
-      );
-      img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
-      img.compositeImage(canvas, photo, dstX: 0, dstY: 0);
-
-      // 4. Name & Date slate in the reserved bottom strip
-      if (slateH > 0) {
-        _drawSlate(canvas, req, photoH, slateH);
+        // 4. Name & Date slate in the reserved bottom strip
+        if (slateH > 0) {
+          _drawSlate(canvas, req, photoH, slateH);
+        }
       }
 
       // 5. 7-Step Binary Search on JPEG Quality (1..98)
@@ -195,7 +206,8 @@ class ShrinkEngine {
       final int maxBytes = req.maxKb * 1024;
       final int minBytes = req.minKb * 1024;
       final int maxSearchBytes = maxBytes > 32 ? (maxBytes - 32) : maxBytes;
-      ({int q, Uint8List? bytes}) search(img.JpegChroma chroma) {
+      ({int q, Uint8List? bytes}) search(
+          img.Image image, img.JpegChroma chroma) {
         int low = 1;
         int high = 98;
         int q = 1;
@@ -203,7 +215,7 @@ class ShrinkEngine {
         while (low <= high) {
           final int mid = (low + high) >> 1;
           final Uint8List candidate = Uint8List.fromList(
-            img.encodeJpg(canvas, quality: mid, chroma: chroma),
+            img.encodeJpg(image, quality: mid, chroma: chroma),
           );
           if (candidate.lengthInBytes <= maxSearchBytes) {
             best = candidate;
@@ -218,12 +230,55 @@ class ShrinkEngine {
 
       // Full-colour detail first; when the size limit is tight, 4:2:0 colour
       // sampling frees bytes for a much higher quality setting.
-      var found = search(img.JpegChroma.yuv444);
-      if (found.bytes == null || found.q < 75) {
-        final sub = search(img.JpegChroma.yuv420);
-        if (sub.bytes != null &&
-            (found.bytes == null || sub.q >= found.q + 5)) {
-          found = sub;
+      ({int q, Uint8List? bytes}) bestFor(img.Image image) {
+        var found = search(image, img.JpegChroma.yuv444);
+        if (found.bytes == null || found.q < 75) {
+          final sub = search(image, img.JpegChroma.yuv420);
+          if (sub.bytes != null &&
+              (found.bytes == null || sub.q >= found.q + 5)) {
+            found = sub;
+          }
+        }
+        return found;
+      }
+
+      if (keepShape) {
+        // One probe encode at good quality: JPEG size grows roughly with the
+        // pixel count, so jump straight to about the right size instead of
+        // searching every step (keeps big phone photos fast).
+        final probe =
+            img.encodeJpg(canvas, quality: 60, chroma: img.JpegChroma.yuv420);
+        if (probe.length > maxSearchBytes) {
+          final k = math.sqrt(maxSearchBytes / probe.length) * 0.95;
+          if (k < 1) {
+            canvas = ImageQuality.resize(
+              canvas,
+              math.max(1, (canvas.width * k).round()),
+              math.max(1, (canvas.height * k).round()),
+            );
+          }
+        }
+      }
+      var found = bestFor(canvas);
+      if (keepShape) {
+        // Prefer fewer pixels over ugly compression: step the size down until
+        // the photo fits the KB limit at a quality that still looks clean.
+        const goodQuality = 60;
+        var current = canvas;
+        while ((found.bytes == null || found.q < goodQuality) &&
+            (current.width > 320 || current.height > 320)) {
+          final next = ImageQuality.resize(
+            current,
+            (current.width * 0.85).round().clamp(1, current.width),
+            (current.height * 0.85).round().clamp(1, current.height),
+          );
+          final trial = bestFor(next);
+          current = next;
+          if (trial.bytes != null &&
+              (found.bytes == null || trial.q >= found.q)) {
+            found = trial;
+            canvas = next;
+          }
         }
       }
       final int bestQuality = found.q;
@@ -275,8 +330,8 @@ class ShrinkEngine {
         outputBytes: dpiPatched,
         appliedQuality: bestQuality,
         paddedBytesCount: paddedBytes,
-        width: req.targetWidth,
-        height: req.targetHeight,
+        width: canvas.width,
+        height: canvas.height,
         dpi: req.targetDpi,
         durationMs: 0,
         usedFallback: usedFallback,
@@ -301,6 +356,19 @@ class ShrinkEngine {
   /// Height of the Name & DOP slate strip for a given target height.
   static int slateHeightFor(int targetHeight) =>
       targetHeight - (targetHeight * 0.82).round();
+
+  /// Shrinks [src] to fit inside [maxW] x [maxH] keeping its shape; never
+  /// enlarges, crops or pads.
+  static img.Image _scaleDownInto(img.Image src, int maxW, int maxH) {
+    final k = [1.0, maxW / src.width, maxH / src.height]
+        .reduce((a, b) => a < b ? a : b);
+    if (k >= 1.0) return ImageQuality.rgb8(src);
+    return ImageQuality.resize(
+      src,
+      (src.width * k).round().clamp(1, maxW),
+      (src.height * k).round().clamp(1, maxH),
+    );
+  }
 
   /// Fits [src] into a [w] x [h] box. Returns the image and the fraction of
   /// the box covered by real content (1.0 for cover mode).

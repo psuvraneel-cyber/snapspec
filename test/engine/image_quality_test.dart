@@ -5,8 +5,12 @@ import 'dart:typed_data';
 import 'package:document_shrinking/core/ads/ad_service.dart';
 import 'package:document_shrinking/core/database/document_repository.dart';
 import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
+import 'package:document_shrinking/core/utils/compliance_checker.dart';
+import 'package:document_shrinking/models/portal_preset.dart';
 import 'package:document_shrinking/core/utils/image_quality.dart';
 import 'package:document_shrinking/core/utils/pdf_shrinker.dart';
+import 'package:document_shrinking/features/quick_tools/quick_tool_screen.dart';
+import 'package:document_shrinking/features/studio_editor/studio_editor_screen.dart';
 import 'package:document_shrinking/features/verification_report/verification_report_screen.dart';
 import 'package:document_shrinking/main.dart';
 import 'package:flutter/material.dart';
@@ -195,6 +199,117 @@ void main() {
         expect(r.appliedJpegQuality, greaterThanOrEqualTo(40));
       }
     });
+  });
+
+  group('Resize photo to KB (keep shape)', () {
+    // A busy phone screenshot: dark UI, many text-like strokes, 720 x 1600.
+    Uint8List screenshot() {
+      final rng = math.Random(7);
+      final im = img.Image(width: 720, height: 1600);
+      img.fill(im, color: img.ColorRgb8(18, 18, 22));
+      for (var i = 0; i < 2500; i++) {
+        final x = rng.nextInt(680), y = rng.nextInt(1580);
+        img.drawLine(im,
+            x1: x,
+            y1: y,
+            x2: x + 6 + rng.nextInt(30),
+            y2: y,
+            color: img.ColorRgb8(230, 230, 235),
+            thickness: 2);
+      }
+      img.fillRect(im,
+          x1: 0, y1: 180, x2: 720, y2: 420, color: img.ColorRgb8(170, 30, 40));
+      return Uint8List.fromList(img.encodeJpg(im, quality: 92));
+    }
+
+    test('Q-9: keeps the whole picture and shape, never crops to a box',
+        () async {
+      final r = await ShrinkEngine.shrinkImage(ShrinkRequest(
+        sourceBytes: screenshot(),
+        targetWidth: 3000,
+        targetHeight: 3000,
+        minKb: 10,
+        maxKb: 50,
+        fitMode: FitMode.keepShape,
+      ));
+      expect(r.sizeKb, inInclusiveRange(10, 50));
+      // Same shape as the 720 x 1600 source (within rounding).
+      expect((r.width / r.height - 720 / 1600).abs(), lessThan(0.01));
+      // Readable size, not a thumbnail.
+      expect(r.width, greaterThanOrEqualTo(320));
+      expect(r.appliedQuality, greaterThanOrEqualTo(60));
+      final dims = ComplianceChecker.jpegDimensions(r.outputBytes)!;
+      expect(dims, (r.width, r.height));
+    });
+
+    test('Q-10: a photo that already fits keeps its full pixel size', () async {
+      final small = img.Image(width: 640, height: 480);
+      img.fill(small, color: img.ColorRgb8(120, 160, 200));
+      final r = await ShrinkEngine.shrinkImage(ShrinkRequest(
+        sourceBytes: Uint8List.fromList(img.encodeJpg(small, quality: 90)),
+        targetWidth: 3000,
+        targetHeight: 3000,
+        minKb: 10,
+        maxKb: 200,
+        fitMode: FitMode.keepShape,
+      ));
+      expect((r.width, r.height), (640, 480));
+      expect(r.sizeKb, inInclusiveRange(10, 200));
+    });
+
+    test('Q-11: pixel check is informational for keep-shape presets', () {
+      const preset = PortalPreset(
+        presetId: 'custom_photo',
+        category: 'Custom',
+        portalName: 'Custom size',
+        slotName: 'Resize photo to KB',
+        docFormat: 'JPG',
+        targetWidthPx: 3000,
+        targetHeightPx: 3000,
+        targetDpi: 200,
+        minSizeKb: 1,
+        maxSizeKb: 50,
+        flexibleSize: true,
+      );
+      final jpg = Uint8List.fromList(
+          img.encodeJpg(img.Image(width: 300, height: 600), quality: 90));
+      final row = ComplianceChecker.check(preset, jpg)
+          .checks
+          .firstWhere((c) => c.label == 'Pixel size');
+      expect(row.passed, isNull);
+      expect(row.value, contains('300 × 600 px'));
+    });
+  });
+
+  testWidgets('Q-12: Resize photo to KB defaults to keeping the photo shape',
+      (tester) async {
+    final repo = DocumentRepository()
+      ..seedPresetsFromJsonString(
+          File('assets/presets/portal_specs_v1.json').readAsStringSync());
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        documentRepositoryProvider.overrideWithValue(repo),
+        adServiceProvider.overrideWithValue(NoAdService()),
+        connectivityCheckProvider.overrideWithValue(() async => true),
+      ],
+      child:
+          const MaterialApp(home: QuickToolScreen(mode: QuickToolMode.photo)),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Width'), findsNothing);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    final studio =
+        tester.widget<StudioEditorScreen>(find.byType(StudioEditorScreen));
+    expect(studio.preset.flexibleSize, isTrue);
+    expect(find.text('Keeps photo shape'), findsOneWidget);
+
+    // Exact pixel size is still available on request.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exact pixel size'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Width'), findsOneWidget);
   });
 
   testWidgets('Q-8: Result screen shows quality warnings as attention checks',

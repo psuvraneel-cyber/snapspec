@@ -15,7 +15,10 @@ class SpecCard extends StatelessWidget {
     final p = preset;
     final isPdf = p.docFormat.toUpperCase() == 'PDF';
     final chips = <String>[
-      if (!isPdf) '${p.targetWidthPx}×${p.targetHeightPx} px',
+      if (!isPdf)
+        p.flexibleSize
+            ? 'Keeps photo shape'
+            : '${p.targetWidthPx}×${p.targetHeightPx} px',
       '${p.minSizeKb}–${p.maxSizeKb} KB',
       if (!isPdf) '${p.targetDpi} DPI',
       p.docFormat.toUpperCase(),

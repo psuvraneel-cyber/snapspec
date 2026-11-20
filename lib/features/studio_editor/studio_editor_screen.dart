@@ -85,7 +85,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   @override
   void initState() {
     super.initState();
-    _addSlate = p.requiresNameDopSlate;
+    _addSlate = p.requiresNameDopSlate && !p.flexibleSize;
     _cleanWhiteBg = p.requiresWhiteBgClean;
     _nameCtrl.addListener(() => setState(() {}));
     final rejected = widget.initialFiles
@@ -344,8 +344,9 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
             heightPx: ShrinkEngine.slateHeightFor(p.targetHeightPx),
           );
         }
-        await _step(
-            'Resizing to ${p.targetWidthPx}×${p.targetHeightPx} px, ${p.minSizeKb}–${p.maxSizeKb} KB…');
+        await _step(p.flexibleSize
+            ? 'Compressing to ${p.minSizeKb}–${p.maxSizeKb} KB…'
+            : 'Resizing to ${p.targetWidthPx}×${p.targetHeightPx} px, ${p.minSizeKb}–${p.maxSizeKb} KB…');
         result = await ShrinkEngine.shrinkImage(ShrinkRequest(
           sourceBytes: source,
           targetWidth: p.targetWidthPx,
@@ -357,7 +358,9 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           slateName: _addSlate ? _nameCtrl.text : null,
           slateDate: _addSlate ? _dateCtrl.text : null,
           slateImageBytes: slatePng,
-          fitMode: p.requiresWhiteBgClean ? FitMode.contain : FitMode.cover,
+          fitMode: p.flexibleSize
+              ? FitMode.keepShape
+              : (p.requiresWhiteBgClean ? FitMode.contain : FitMode.cover),
         ));
       }
 
@@ -536,47 +539,48 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           ],
           if (!_isPdfSlot) ...[
             const SizedBox(height: Space.lg),
-            OptionCard(
-              children: [
-                SwitchListTile(
-                  title: const Text(
-                    'Add Candidate Name & Date of Photo Slate',
-                    style: AppText.bodyStrong,
-                  ),
-                  subtitle:
-                      const Text('Adds a name and date strip below the photo'),
-                  value: _addSlate,
-                  onChanged: (v) => setState(() => _addSlate = v),
-                ),
-                if (_addSlate)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        Space.lg, 0, Space.lg, Space.lg),
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _nameCtrl,
-                          textCapitalization: TextCapitalization.characters,
-                          decoration: const InputDecoration(
-                            labelText: 'Candidate name',
-                            hintText: 'As printed on your application',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: Space.md),
-                        TextField(
-                          controller: _dateCtrl,
-                          keyboardType: TextInputType.datetime,
-                          decoration: const InputDecoration(
-                            labelText: 'Date of photograph (DD-MM-YYYY)',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ],
+            if (!p.flexibleSize)
+              OptionCard(
+                children: [
+                  SwitchListTile(
+                    title: const Text(
+                      'Add Candidate Name & Date of Photo Slate',
+                      style: AppText.bodyStrong,
                     ),
+                    subtitle: const Text(
+                        'Adds a name and date strip below the photo'),
+                    value: _addSlate,
+                    onChanged: (v) => setState(() => _addSlate = v),
                   ),
-              ],
-            ),
+                  if (_addSlate)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          Space.lg, 0, Space.lg, Space.lg),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _nameCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: const InputDecoration(
+                              labelText: 'Candidate name',
+                              hintText: 'As printed on your application',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: Space.md),
+                          TextField(
+                            controller: _dateCtrl,
+                            keyboardType: TextInputType.datetime,
+                            decoration: const InputDecoration(
+                              labelText: 'Date of photograph (DD-MM-YYYY)',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             const SizedBox(height: Space.md),
             OptionCard(
               children: [

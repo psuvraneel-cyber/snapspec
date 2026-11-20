@@ -18,6 +18,12 @@ class PortalPreset {
   final String? sourceUrl;
   final DateTime? lastVerified;
 
+  /// Quick tool "Resize photo to KB": [targetWidthPx] x [targetHeightPx] is
+  /// only a maximum. The photo keeps its whole picture and shape, and its
+  /// pixel size is lowered only as far as the KB limit needs. Never set from
+  /// the catalogue JSON.
+  final bool flexibleSize;
+
   bool get isVerified => sourceUrl != null && lastVerified != null;
 
   const PortalPreset({
@@ -36,6 +42,7 @@ class PortalPreset {
     this.versionNumber = 1,
     this.sourceUrl,
     this.lastVerified,
+    this.flexibleSize = false,
   });
 
   factory PortalPreset.fromJson(Map<String, dynamic> json) {
