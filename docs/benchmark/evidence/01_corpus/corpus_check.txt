@@ -1,0 +1,49 @@
+pdf/fonts_embedded.pdf	qpdf_check_exit=0
+pdf/pdfa_1b.pdf	qpdf_check_exit=0
+pdf/rich_features.pdf	qpdf_check_exit=0
+pdf/scan_20.pdf	qpdf_check_exit=0
+pdf/scan_5.pdf	qpdf_check_exit=0
+pdf/vec_100_a4.pdf	qpdf_check_exit=0
+pdf/vec_100_letter.pdf	qpdf_check_exit=0
+pdf/vec_1_a4.pdf	qpdf_check_exit=0
+pdf/vec_1_letter.pdf	qpdf_check_exit=0
+pdf/vec_20_a4.pdf	qpdf_check_exit=0
+pdf/vec_20_letter.pdf	qpdf_check_exit=0
+pdf/vec_5_a4.pdf	qpdf_check_exit=0
+pdf/vec_5_letter.pdf	qpdf_check_exit=0
+pdf/damaged/broken_xref.pdf	qpdf_check_exit=3
+pdf/damaged/jpeg_renamed.pdf	qpdf_check_exit=2
+pdf/damaged/truncated.pdf	qpdf_check_exit=3
+pdf/damaged/zero_pages.pdf	qpdf_check_exit=2
+== pdf/enc/enc_aes_128.pdf
+R = 4
+P = -1028
+User password = user123
+== pdf/enc/enc_aes_256.pdf
+R = 6
+P = -1028
+User password = user123
+== pdf/enc/enc_owner_only.pdf
+Incorrect password supplied
+R = 6
+P = -3080
+== pdf/enc/enc_rc4_128.pdf
+R = 3
+P = -1028
+User password = user123
+== pdf/enc/enc_rc4_40.pdf
+R = 2
+P = -12
+User password = user123
+== exif
+Orientation                     : Rotate 90 CW
+GPS Latitude                    : 51 deg 30' 12.00" N
+GPS Longitude                   : 0 deg 7' 39.00" W
+Make                            : BenchmarkCam
+Image Size                      : 4000x3000
+== pdfa
+Producer:        GPL Ghostscript 10.08.0
+PDF version:     1.4
+pdfaid 1 B
+== rich
+outline 3 acroform fields 2 annots/page [5, 3, 3] title Rich Features Title

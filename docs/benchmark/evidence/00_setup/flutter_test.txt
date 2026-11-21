@@ -1,0 +1,291 @@
+00:00 +0: loading C:/Document Shrink/document_shrinking_starter/test/audit/admob_config_test.dart
+00:00 +0: C:/Document Shrink/document_shrinking_starter/test/audit/admob_config_test.dart: ADMOB-1: production config holds real, consistent AdMob IDs
+00:00 +1: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:01 +2: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:01 +3: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:02 +4: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:02 +5: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:02 +6: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:02 +7: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:02 +8: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:03 +9: C:/Document Shrink/document_shrinking_starter/test/audit/ads_and_online_test.dart: ADS-1: offline shows the connect screen; Try again recovers
+00:04 +10: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +11: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +12: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +13: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +14: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +15: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +16: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:05 +17: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+00:06 +18: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+Shell: Corrupt JPEG data: 25165822 extraneous bytes before marker 0xd9
+Shell: JPEG datastream contains no image
+00:06 +19: C:/Document Shrink/document_shrinking_starter/test/audit/fix_audit_test.dart: FIX-G1: PDF uploads are capped at 60 MB in total
+Shell: Corrupt JPEG data: 25165822 extraneous bytes before marker 0xd9
+Shell: JPEG datastream contains no image
+00:06 +20: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:06 +21: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:06 +22: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +23: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +24: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +25: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +26: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +27: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +28: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +29: C:/Document Shrink/document_shrinking_starter/test/audit/legal_test.dart: LEGAL-2: Settings shows the disclaimer and legal links
+00:07 +30: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +31: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +32: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +33: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +34: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +35: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +36: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +37: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +38: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:07 +39: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:08 +40: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:08 +41: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:08 +42: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:08 +43: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-2: a PDF that already fits is kept byte-for-byte
+00:08 +44: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-1: big reductions average pixels instead of aliasing
+00:08 +45: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-1: big reductions average pixels instead of aliasing
+00:08 +46: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-1: big reductions average pixels instead of aliasing
+00:08 +47: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.1, TC-2.2 & TC-2.3: Shrinks image into exact 10–20 KB window with 200 DPI header and slate
+00:09 +48: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-4: shared-file pick mode returns the chosen document
+00:09 +49: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-4: shared-file pick mode returns the chosen document
+00:09 +50: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-4: shared-file pick mode returns the chosen document
+00:09 +51: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-4: shared-file pick mode returns the chosen document
+00:09 +52: C:/Document Shrink/document_shrinking_starter/test/audit/honest_claims_test.dart: HONEST-4: shared-file pick mode returns the chosen document
+00:09 +53: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:09 +54: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:09 +55: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:09 +56: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:09 +57: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:09 +58: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:10 +59: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:10 +60: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:10 +61: C:/Document Shrink/document_shrinking_starter/test/engine/shrink_engine_test.dart: Stage 2 — Core Shrinking, Binary-Search KB, JFIF DPI & PDF Engine Tests TC-2.4: Multi-page scanned document PDF shrink under 200 KB ceiling in < 1,800 ms
+00:10 +62: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +63: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +64: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +65: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +66: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +66: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools merge keeps every page, in order, with selectable text
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:10 +67: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +67: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools merge needs two PDFs and rejects non-PDFs and damaged files
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:10 +68: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +68: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools organize reorders, deletes and rotates pages
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:10 +69: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +70: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +71: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +72: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +72: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools organize rejects empty selections and missing pages
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:10 +73: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +74: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +75: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +76: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +77: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +78: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +78: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools split by ranges and by chunks
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:10 +79: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +80: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +80: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools pageCount and pageSizes report the real document
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:10 +81: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:10 +81: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools renderPages gives one JPEG per page at the requested DPI
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:11 +82: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:11 +83: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:11 +83: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools render is capped for huge pages
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:11 +83: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:11 +84: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:11 +85: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:11 +86: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +87: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +88: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +89: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +90: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +91: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +92: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +93: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +94: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +94: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_engines_test.dart: Unlock PDF a protected PDF is detected
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:12 +95: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +96: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +97: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +98: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +99: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:12 +99: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_engines_test.dart: Redact redacted text is really gone from the page, other pages untouched
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:13 +100: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: max side shrinks and keeps the shape
+00:13 +101: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools render is capped for huge pages
+00:13 +102: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools render is capped for huge pages
+00:13 +103: C:/Document Shrink/document_shrinking_starter/test/tools/id_photo_test.dart: make US: 600 x 600 digital, six photos on a 6 x 4 in sheet at 300 DPI
+00:13 +103: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools thumbnail is small PNG
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:13 +104: C:/Document Shrink/document_shrinking_starter/test/tools/id_photo_test.dart: make US: 600 x 600 digital, six photos on a 6 x 4 in sheet at 300 DPI
+00:14 +105: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_engines_test.dart: Redact redacted text is really gone from the page, other pages untouched
+00:14 +106: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:14 +107: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:14 +108: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:14 +108: C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tools_test.dart: PdfTools stampPages draws on stamped pages only and keeps others intact
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Shell: Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:15 +109: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:15 +110: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:15 +111: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+Shell: Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:16 +112: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:16 +113: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:16 +114: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+Shell: Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:17 +115: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:17 +116: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:17 +117: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:18 +118: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:19 +119: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:19 +120: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:19 +121: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:19 +122: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:19 +123: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +124: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +125: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +125: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Merge: two PDFs become one, in order
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:20 +126: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +127: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +128: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +129: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +130: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +131: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:20 +132: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:21 +133: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:21 +134: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:22 +135: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:22 +135: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Unlock: an unprotected PDF needs nothing
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:23 +136: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:23 +137: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:23 +138: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:23 +138: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Merge: one PDF is not enough
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:23 +138: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Redact: dragging a box removes the text underneath
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:24 +139: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:24 +139: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: extract pages, bad ranges show an error
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:24 +140: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:24 +141: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+Shell: JPEG datastream contains no image
+00:25 +142: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:25 +143: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:26 +144: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:26 +145: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:26 +145: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:26 +146: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:26 +147: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Image quality (compression regression) Q-7: tight PDF budget lowers resolution before quality
+00:27 +148: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:27 +149: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:27 +150: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:27 +151: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:27 +152: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:28 +153: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:28 +153: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Redact: a tap is not a box
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+Shell: JPEG datastream contains no image
+00:28 +154: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:28 +155: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:28 +156: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:28 +157: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:28 +158: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:29 +159: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:29 +160: C:/Document Shrink/document_shrinking_starter/test/tools/image_converter_test.dart: JPG under 1 MB on a detailed photo
+00:29 +160: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:29 +161: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:29 +162: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:29 +163: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:29 +164: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:30 +165: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:30 +166: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:30 +167: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Split: one PDF per page
+00:30 +168: C:/Document Shrink/document_shrinking_starter/test/engine/image_quality_test.dart: Q-12: Resize photo to KB defaults to keeping the photo shape
+00:30 +168: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Organise: remove and rotate, Save stays off until a change
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:31 +169: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:31 +170: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:31 +171: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:31 +172: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:31 +173: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:32 +174: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:32 +175: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:32 +175: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Organise: deleting every page blocks saving
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:32 +176: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:32 +177: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:32 +178: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:32 +179: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:33 +180: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:33 +180: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: PDF to images: chosen pages become JPGs
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:33 +181: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:33 +182: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:33 +183: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:34 +184: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:34 +185: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:34 +186: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:34 +187: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:34 +188: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:35 +189: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:36 +190: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:36 +191: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+Shell: JPEG datastream contains no image
+00:36 +192: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:36 +193: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:36 +194: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:37 +195: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+Shell: JPEG datastream contains no image
+00:37 +196: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:37 +197: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: every page is marked; numbers alone work too
+00:38 +198: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Images to PDF: size limit is met
+00:38 +198: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Watermark: nothing chosen keeps the button off
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:41 +199: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Images to PDF: size limit is met
+00:41 +199: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Accessibility guidelines pass
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:45 +200: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Images to PDF: size limit is met
+00:45 +200: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Accessibility 200 % text lays out
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:48 +201: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Accessibility 200 % text lays out
+00:49 +202: C:/Document Shrink/document_shrinking_starter/test/tools/tier2_screens_test.dart: Accessibility 200 % text lays out
+00:49 +202: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Fill & sign: a date stamp lands on page 1 only
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:50 +203: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Fill & sign: a date stamp lands on page 1 only
+00:52 +204: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Passport photo: guides placed by hand, US output
+00:53 +205: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: headFromFaceBox puts the head top above the face box
+00:53 +206: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Output screen: one rewarded ad covers Save and Share
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+00:53 +207: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Output screen: offline blocks export without an ad
+00:53 +208: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Stamp renderer makes real transparent PNGs
+00:53 +209: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: file sizes read naturally, including tiny files
+00:53 +210: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: dates follow the locale
+00:53 +211: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: default page size: Letter in North America, A4 elsewhere
+00:53 +212: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: placed stamp height follows its shape on the page
+00:53 +213: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Accessibility guidelines pass on every tool screen
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+01:00 +214: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: Accessibility every tool screen lays out at 200 % text
+Helvetica has no Unicode support see https://github.com/DavBfr/dart_pdf/wiki/Fonts-Management
+01:06 +215: C:/Document Shrink/document_shrinking_starter/test/tools/tool_screens_test.dart: (tearDownAll)
+01:06 +215: All tests passed!
+test exit 0

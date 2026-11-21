@@ -1,0 +1,157 @@
+preset_id,format,w,h,dpi,min_kb,max_kb,input,out_bytes,out_w,out_h,all_passed,failed_checks,ms
+ssc_cgl_photo,JPG,413,531,200,20,50,p_medium_light,25171,413,531,true,,408
+ssc_cgl_signature,JPG,472,157,200,10,20,signature_1,20162,472,157,true,,626
+ssc_cgl_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,3084
+ssc_chsl_photo,JPG,413,531,200,20,50,p_medium_light,25171,413,531,true,,331
+ssc_chsl_signature,JPG,472,157,200,10,20,signature_1,20162,472,157,true,,616
+ssc_chsl_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,3107
+ssc_mts_photo,JPG,413,531,200,20,50,p_medium_light,25171,413,531,true,,296
+ssc_mts_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,669
+ssc_mts_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2955
+ssc_gd_photo,JPG,413,531,200,20,50,p_medium_light,25171,413,531,true,,281
+ssc_gd_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,626
+ssc_gd_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2894
+ssc_je_photo,JPG,413,531,200,20,50,p_medium_light,25171,413,531,true,,273
+ssc_je_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,623
+ssc_je_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2792
+ssc_cpo_photo,JPG,413,531,200,20,50,p_medium_light,25171,413,531,true,,267
+ssc_cpo_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,629
+ssc_cpo_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,3007
+upsc_cse_photo,JPG,350,350,200,20,300,p_medium_light,92160,350,350,true,,206
+upsc_cse_signature,JPG,350,350,200,20,300,signature_1,30018,350,350,true,,555
+upsc_cse_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2820
+upsc_nda_photo,JPG,350,350,200,20,300,p_medium_light,92160,350,350,true,,204
+upsc_nda_signature,JPG,350,350,200,20,300,signature_1,30018,350,350,true,,562
+upsc_nda_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2837
+upsc_cds_photo,JPG,350,350,200,20,300,p_medium_light,92160,350,350,true,,203
+upsc_cds_signature,JPG,350,350,200,20,300,signature_1,30018,350,350,true,,536
+upsc_cds_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,3160
+upsc_capf_photo,JPG,350,350,200,20,300,p_medium_light,92160,350,350,true,,300
+upsc_capf_signature,JPG,350,350,200,20,300,signature_1,30018,350,350,true,,649
+upsc_capf_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2943
+upsc_ese_photo,JPG,350,350,200,20,300,p_medium_light,92160,350,350,true,,220
+upsc_ese_signature,JPG,350,350,200,20,300,signature_1,30018,350,350,true,,586
+upsc_ese_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2757
+gate_2027_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,272
+gate_2027_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,627
+gate_2027_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2862
+jee_main_photo,JPG,413,531,200,10,200,p_medium_light,20667,413,531,true,,275
+jee_main_signature,JPG,472,236,200,10,100,signature_1,44458,472,236,true,,648
+jee_main_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2814
+jee_adv_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,282
+jee_adv_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,616
+jee_adv_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2706
+neet_ug_photo,JPG,413,531,200,10,200,p_medium_light,20667,413,531,true,,256
+neet_ug_signature,JPG,472,236,200,10,100,signature_1,44458,472,236,true,,580
+neet_ug_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2891
+cuet_ug_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,271
+cuet_ug_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,628
+cuet_ug_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2822
+cuet_pg_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,283
+cuet_pg_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,709
+cuet_pg_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,3140
+ugc_net_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,302
+ugc_net_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,660
+ugc_net_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2907
+cat_iim_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,294
+cat_iim_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,631
+cat_iim_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2945
+clat_ug_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,286
+clat_ug_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,631
+clat_ug_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2827
+rrb_ntpc_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,280
+rrb_ntpc_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,620
+rrb_ntpc_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2745
+rrb_alp_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,273
+rrb_alp_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,607
+rrb_alp_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2799
+rrb_group_d_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,265
+rrb_group_d_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,598
+rrb_group_d_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2726
+rrb_je_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,288
+rrb_je_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,664
+rrb_je_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2796
+agniveer_army_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,261
+agniveer_army_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,600
+agniveer_army_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2880
+afcat_iaf_photo,JPG,413,531,200,20,50,p_medium_light,20667,413,531,true,,267
+afcat_iaf_signature,JPG,472,236,200,10,20,signature_1,20173,472,236,true,,653
+afcat_iaf_id_pdf,PDF,1240,1754,150,50,300,scan_5 p1-2,298786,,,true,,2840
+ibps_po_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,172
+ibps_po_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,478
+ibps_po_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,503
+ibps_po_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,957
+ibps_clerk_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,180
+ibps_clerk_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,489
+ibps_clerk_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,512
+ibps_clerk_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,989
+ibps_so_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,183
+ibps_so_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,486
+ibps_so_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,550
+ibps_so_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,1035
+ibps_rrb_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,179
+ibps_rrb_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,497
+ibps_rrb_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,531
+ibps_rrb_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,973
+sbi_po_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,178
+sbi_po_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,488
+sbi_po_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,516
+sbi_po_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,956
+sbi_clerk_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,174
+sbi_clerk_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,487
+sbi_clerk_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,519
+sbi_clerk_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,964
+rbi_grade_b_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,177
+rbi_grade_b_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,489
+rbi_grade_b_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,521
+rbi_grade_b_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,1005
+rbi_assistant_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,179
+rbi_assistant_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,497
+rbi_assistant_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,515
+rbi_assistant_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,953
+nabard_grade_a_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,180
+nabard_grade_a_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,510
+nabard_grade_a_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,521
+nabard_grade_a_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,956
+lic_aao_photo,JPG,200,230,200,20,50,p_medium_light,28160,200,230,true,,177
+lic_aao_signature,JPG,140,60,200,10,20,signature_1,12800,140,60,true,,474
+lic_aao_thumb,JPG,240,240,200,20,50,signature_1,28160,240,240,true,,504
+lic_aao_declaration,JPG,800,400,200,50,100,signature_1,92256,800,400,true,,939
+makaut_exam_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,273
+makaut_exam_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,655
+makaut_exam_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2749
+wbjee_main_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,307
+wbjee_main_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,611
+wbjee_main_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2703
+wbpsc_civil_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,244
+wbpsc_civil_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,623
+wbpsc_civil_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2709
+wbp_constable_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,240
+wbp_constable_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,593
+wbp_constable_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2715
+svmcm_wb_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,239
+svmcm_wb_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,601
+svmcm_wb_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2881
+oasis_wb_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,248
+oasis_wb_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,609
+oasis_wb_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2733
+du_csas_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,244
+du_csas_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,615
+du_csas_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2767
+ignou_samarth_photo,JPG,354,472,200,10,100,p_medium_light,18196,354,472,true,,247
+ignou_samarth_signature,JPG,472,177,200,5,30,signature_1,29292,472,177,true,,609
+ignou_samarth_marksheet_pdf,PDF,1240,1754,150,40,200,scan_5 p1-2,198506,,,true,,2791
+pan_nsdl_photo,JPG,197,276,200,10,20,p_medium_light,12800,197,276,true,,183
+pan_nsdl_sign,JPG,354,157,200,5,10,signature_1,10035,354,157,true,,568
+pan_nsdl_doc_pdf,PDF,1240,1754,200,30,300,scan_5 p1-2,300560,,,true,,7147
+pan_utiitsl_photo,JPG,213,213,300,10,30,p_medium_light,15360,213,213,true,,178
+pan_utiitsl_sign,JPG,400,200,300,10,60,signature_1,35017,400,200,true,,535
+passport_seva_photo,JPG,350,450,200,20,250,p_medium_light,79360,350,450,true,,244
+passport_seva_sign,JPG,350,150,200,10,100,signature_1,28724,350,150,true,,543
+voter_nvsp_photo,JPG,413,531,200,20,200,p_medium_light,20667,413,531,true,,275
+voter_nvsp_age_pdf,JPG,1000,1400,200,50,1024,p_medium_light,80490,1000,1400,true,,751
+aadhaar_uidai_pdf,PDF,1240,1754,150,30,1024,scan_5 p1-2,591732,,,true,,3167
+parivahan_dl_photo,JPG,420,525,200,10,20,p_medium_light,18972,420,525,true,,282
+parivahan_dl_sign,JPG,256,64,200,10,20,signature_1,15726,256,64,true,,530
+us_visa_ds160,JPG,600,600,300,40,240,p_medium_light,92160,600,600,true,,337
+schengen_visa_photo,JPG,413,531,300,30,200,p_medium_light,74240,413,531,true,,287

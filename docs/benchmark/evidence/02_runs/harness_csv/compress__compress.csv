@@ -1,0 +1,13 @@
+input,pages,target_kb,out_bytes,hit_target,jpeg_quality,padded,warnings,raster_ms,shrink_ms,file,raster_retry
+vec_5_a4,5,100,99089,true,10,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",1501,6547,vec_5_a4_100kb.pdf,false
+vec_5_a4,5,300,299932,true,68,0,,1501,4411,vec_5_a4_300kb.pdf,false
+vec_5_a4,5,1024,653636,true,85,0,,1501,2087,vec_5_a4_1024kb.pdf,false
+vec_20_a4,20,100,86574,true,10,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",4560,18458,vec_20_a4_100kb.pdf,false
+vec_20_a4,20,300,219071,true,10,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",4560,17290,vec_20_a4_300kb.pdf,false
+vec_20_a4,20,1024,1025769,true,50,0,,4560,9360,vec_20_a4_1024kb.pdf,false
+scan_5,5,100,86656,true,10,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",4439,8225,scan_5_100kb.pdf,false
+scan_5,5,300,296726,true,67,0,,4439,5819,scan_5_300kb.pdf,false
+scan_5,5,1024,997793,true,82,0,,4439,3227,scan_5_1024kb.pdf,false
+scan_20,20,100,80431,true,10,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",19812,25602,scan_20_100kb.pdf,false
+scan_20,20,300,209169,true,10,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",19812,28484,scan_20_300kb.pdf,false
+scan_20,20,1024,1029475,true,59,0,,19812,17660,scan_20_1024kb.pdf,false

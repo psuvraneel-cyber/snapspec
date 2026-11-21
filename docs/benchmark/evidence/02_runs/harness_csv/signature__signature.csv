@@ -1,0 +1,4 @@
+input,ink_x,ink_y,ink_w,ink_h,clean_ms,out_bytes,out_w,out_h,quality,compliance_all_passed,compliance,clean_file,out_file
+signature_1,577,723,1934,555,464,12800,140,60,98,true,File format=JPEG[true]; Pixel size=140 × 60 px (required 140 × 60)[true]; File size=12.5 KB (allowed 10–20 KB)[true]; DPI in file header=200 DPI (required 200)[true],signature_1_cleaned.png,signature_1_out.jpg
+signature_2,590,723,1930,554,472,12800,140,60,98,true,File format=JPEG[true]; Pixel size=140 × 60 px (required 140 × 60)[true]; File size=12.5 KB (allowed 10–20 KB)[true]; DPI in file header=200 DPI (required 200)[true],signature_2_cleaned.png,signature_2_out.jpg
+signature_3,582,723,1932,555,424,12800,140,60,98,true,File format=JPEG[true]; Pixel size=140 × 60 px (required 140 × 60)[true]; File size=12.5 KB (allowed 10–20 KB)[true]; DPI in file header=200 DPI (required 200)[true],signature_3_cleaned.png,signature_3_out.jpg

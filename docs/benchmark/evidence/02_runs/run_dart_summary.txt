@@ -1,0 +1,15 @@
+01 compress: 05:29 +1: All tests passed!
+02 merge: 00:01 +1: All tests passed!
+03 PDF to images: 00:23 +1: All tests passed!
+04 images to PDF: 00:26 +1: All tests passed!
+05 fill: 00:18 +1: All tests passed!
+09 unlock: 00:00 +1: All tests passed!
+06 searchable: 00:08 +1: All tests passed!
+15 robustness: PDF: 00:10 +1: All tests passed!
+11 convert: 01:55 +1: All tests passed!
+11b resize: 00:58 +1: All tests passed!
+10 passport: 00:56 +1: All tests passed!
+13 straighten: 00:15 +1: All tests passed!
+12 remove: 00:34 +1: All tests passed!
+14 signature: 02:49 +1: All tests passed!
+15 robustness: photo: 00:00 +1: All tests passed!

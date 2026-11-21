@@ -1,0 +1,162 @@
+input,mask_source,iou,boundary_f_2px,png_has_alpha,bg_mean_white_output,ms,error
+composite_00_bottle,gt,1.0,1.0,True,255.0,1405,
+composite_00_bottle,rembg,0.9928,0.9899,True,254.9,1344,
+composite_01_mug,gt,1.0,1.0,True,255.0,1269,
+composite_01_mug,rembg,0.9793,0.723,True,254.3,1232,
+composite_02_figure,gt,1.0,1.0,True,255.0,1067,
+composite_02_figure,rembg,0.9971,0.9829,True,254.8,1004,
+composite_03_box,gt,1.0,1.0,True,255.0,1149,
+composite_03_box,rembg,0.9938,0.98,True,254.8,1138,
+composite_04_lamp,gt,1.0,1.0,True,255.0,1353,
+composite_04_lamp,rembg,0.6869,0.6196,True,254.2,1343,
+composite_05_bottle,gt,1.0,1.0,True,255.0,1219,
+composite_05_bottle,rembg,0.9934,0.9877,True,254.8,1340,
+composite_06_mug,gt,1.0,1.0,True,255.0,1253,
+composite_06_mug,rembg,0.9536,0.8511,True,253.6,1267,
+composite_07_figure,gt,1.0,1.0,True,255.0,1017,
+composite_07_figure,rembg,0.9969,0.9777,True,254.7,1037,
+composite_08_box,gt,1.0,1.0,True,255.0,1235,
+composite_08_box,rembg,0.9931,0.8999,True,254.7,1177,
+composite_09_lamp,gt,1.0,1.0,True,255.0,1378,
+composite_09_lamp,rembg,0.5919,0.4441,True,254.6,1422,
+composite_00_bottle,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_01_mug,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_02_figure,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_03_box,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_04_lamp,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_05_bottle,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_06_mug,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_07_figure,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_08_box,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+composite_09_lamp,mlkit_device,,,,,,"PlatformException(Subject segmentation failure!, Waiting for the subject segmentation optional module to be downloaded. Please wait., com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(com.google.android.gms:play-services-mlkit-subject-segmentation@@16.0.0-beta1:5)
+	at com.google.mlkit.common.sdkinternal.ModelResource.zza(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:10)
+	at com.google.mlkit.common.sdkinternal.zzt.run(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zze(com.google.mlkit:common@@18.11.0:4)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzc(com.google.mlkit:common@@18.11.0:1)
+	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:2)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at com.google.mlkit.common.sdkinternal.MlKitThreadPool.zzd(com.google.mlkit:common@@18.11.0:2)
+	at com.google.mlkit.common.sdkinternal.zzk.run(Unknown Source:2)
+	at java.lang.Thread.run(Thread.java:1012)
+, null)"
+rembg_u2net_timing,rembg,,,,,381,

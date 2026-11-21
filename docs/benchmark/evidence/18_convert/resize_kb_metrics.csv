@@ -1,0 +1,17 @@
+input,min_kb,max_kb,out_bytes,in_window,out_w,out_h,src_w,src_h,aspect_err,quality,warnings,median_ms,file,gps_leak,quality_ge60_or_pixels_reduced,ssim_snap,ssim_cjpeg_same_size_dims,cjpeg_quality
+photo_12mp_plain.jpg,10,50,50426,true,702,527,4000,3000,0.0009,65,,3251,photo_12mp_plain_10-50kb.jpg,False,True,0.9441,0.9476,62
+photo_12mp_plain.jpg,20,100,101013,true,994,745,4000,3000,0.0007,71,,4603,photo_12mp_plain_20-100kb.jpg,False,True,0.9634,0.9671,68
+photo_12mp_plain.jpg,50,200,202176,true,1653,1240,4000,3000,0.0002,66,,6138,photo_12mp_plain_50-200kb.jpg,False,True,0.9784,0.9798,65
+photo_12mp_plain.jpg,100,500,508255,true,3000,2250,4000,3000,0.0000,69,,6228,photo_12mp_plain_100-500kb.jpg,False,True,0.9866,0.9878,71
+photo_12mp_exif6_gps.jpg,10,50,50640,true,527,702,3000,4000,0.0009,65,,3021,photo_12mp_exif6_gps_10-50kb.jpg,False,True,0.9437,0.947,62
+photo_12mp_exif6_gps.jpg,20,100,101216,true,745,993,3000,4000,0.0003,71,,4426,photo_12mp_exif6_gps_20-100kb.jpg,False,True,0.9635,0.9671,68
+photo_12mp_exif6_gps.jpg,50,200,202400,true,1239,1652,3000,4000,0.0000,66,,5944,photo_12mp_exif6_gps_50-200kb.jpg,False,True,0.9783,0.9797,65
+photo_12mp_exif6_gps.jpg,100,500,509187,true,2250,3000,3000,4000,0.0000,69,,6301,photo_12mp_exif6_gps_100-500kb.jpg,False,True,0.9866,0.9878,71
+progressive.jpg,10,50,50864,true,638,479,2000,1500,0.0010,75,,1701,progressive_10-50kb.jpg,False,True,0.9476,0.9539,70
+progressive.jpg,20,100,101738,true,1061,796,2000,1500,0.0003,66,,2279,progressive_20-100kb.jpg,False,True,0.9578,0.9633,62
+progressive.jpg,50,200,203885,true,1765,1324,2000,1500,0.0002,61,,2282,progressive_50-200kb.jpg,False,True,0.967,0.9753,60
+progressive.jpg,100,500,502052,true,2000,1500,2000,1500,0.0000,77,,1527,progressive_100-500kb.jpg,False,True,0.9739,0.9974,88
+photo_12mp_plain.jpg,,50,87142,,4000,3000,,,,,reference: magick -define jpeg:extent (keeps full 4000x3000),1496,magick_extent_50kb.jpg,,,,,
+photo_12mp_plain.jpg,,100,92751,,4000,3000,,,,,reference: magick -define jpeg:extent (keeps full 4000x3000),1949,magick_extent_100kb.jpg,,,,,
+photo_12mp_plain.jpg,,200,188747,,4000,3000,,,,,reference: magick -define jpeg:extent (keeps full 4000x3000),1656,magick_extent_200kb.jpg,,,,,
+photo_12mp_plain.jpg,,500,496849,,4000,3000,,,,,reference: magick -define jpeg:extent (keeps full 4000x3000),1766,magick_extent_500kb.jpg,,,,,

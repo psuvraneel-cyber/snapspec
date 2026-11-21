@@ -1,0 +1,13 @@
+input,min_kb,max_kb,out_bytes,in_window,out_w,out_h,src_w,src_h,aspect_err,quality,warnings,median_ms,file
+photo_12mp_plain.jpg,10,50,50426,true,702,527,4000,3000,0.0009,65,,3251,photo_12mp_plain_10-50kb.jpg
+photo_12mp_plain.jpg,20,100,101013,true,994,745,4000,3000,0.0007,71,,4603,photo_12mp_plain_20-100kb.jpg
+photo_12mp_plain.jpg,50,200,202176,true,1653,1240,4000,3000,0.0002,66,,6138,photo_12mp_plain_50-200kb.jpg
+photo_12mp_plain.jpg,100,500,508255,true,3000,2250,4000,3000,0.0000,69,,6228,photo_12mp_plain_100-500kb.jpg
+photo_12mp_exif6_gps.jpg,10,50,50640,true,527,702,3000,4000,0.0009,65,,3021,photo_12mp_exif6_gps_10-50kb.jpg
+photo_12mp_exif6_gps.jpg,20,100,101216,true,745,993,3000,4000,0.0003,71,,4426,photo_12mp_exif6_gps_20-100kb.jpg
+photo_12mp_exif6_gps.jpg,50,200,202400,true,1239,1652,3000,4000,0.0000,66,,5944,photo_12mp_exif6_gps_50-200kb.jpg
+photo_12mp_exif6_gps.jpg,100,500,509187,true,2250,3000,3000,4000,0.0000,69,,6301,photo_12mp_exif6_gps_100-500kb.jpg
+progressive.jpg,10,50,50864,true,638,479,2000,1500,0.0010,75,,1701,progressive_10-50kb.jpg
+progressive.jpg,20,100,101738,true,1061,796,2000,1500,0.0003,66,,2279,progressive_20-100kb.jpg
+progressive.jpg,50,200,203885,true,1765,1324,2000,1500,0.0002,61,,2282,progressive_50-200kb.jpg
+progressive.jpg,100,500,502052,true,2000,1500,2000,1500,0.0000,77,,1527,progressive_100-500kb.jpg

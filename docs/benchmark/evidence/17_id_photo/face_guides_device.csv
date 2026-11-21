@@ -1,0 +1,10 @@
+input,faces,true_top,true_chin,guide_top,guide_chin,top_err_pct_of_head,chin_err_pct_of_head,centre_err_pct_of_width,within_5pct
+portrait/p_busy_bg.jpg,0,420,940,,,,,,
+portrait/p_dark_bg.jpg,1,420,940,311.0,983.0,21.0,8.3,0.21,False
+portrait/p_high.jpg,1,250,770,156.7,798.0,17.9,5.4,0.17,False
+portrait/p_large_light.jpg,1,360,1000,247.7,1040.0,17.6,6.2,0.38,False
+portrait/p_medium_light.jpg,1,420,940,325.2,969.0,18.2,5.6,0.17,False
+portrait/p_offset_left.jpg,1,420,940,318.4,975.0,19.5,6.7,0.04,False
+portrait/p_offset_right.jpg,1,420,940,323.6,970.0,18.5,5.8,0.29,False
+portrait/p_small_light.jpg,1,470,890,392.2,917.0,18.5,6.4,0.21,False
+portrait/p_toobig.jpg,0,150,1250,,,,,,

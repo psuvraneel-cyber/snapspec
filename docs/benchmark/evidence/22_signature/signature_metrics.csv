@@ -1,0 +1,10 @@
+input,tool,paper_mean,paper_std,ink_recall,false_ink_rate,crop_box_iou_vs_gt_ink,gt_ink_inside_crop,out_bytes,out_px,compliance_all_passed,ms
+signature_1,original,149.9,13.48,1.0,0.02435,,,,,,
+signature_1,snapspec cleanDocument,255.0,0.0,0.9984,0.0,0.701,True,12800,140x60,true,464
+signature_1,magick -lat 60x60-8% (reference),255.0,0.0,0.9817,0.0,0.9978,True,5431,140x60,,592
+signature_2,original,149.9,13.48,1.0,0.0242,,,,,,
+signature_2,snapspec cleanDocument,255.0,0.0,0.9981,0.0,0.6996,True,12800,140x60,true,472
+signature_2,magick -lat 60x60-8% (reference),255.0,0.0,0.9771,0.0,1.0,True,5542,140x60,,596
+signature_3,original,149.8,13.5,1.0,0.02434,,,,,,
+signature_3,snapspec cleanDocument,255.0,0.0,0.9985,0.0,0.6973,True,12800,140x60,true,424
+signature_3,magick -lat 60x60-8% (reference),255.0,0.0,0.9664,0.0,0.9978,True,5972,140x60,,667

@@ -1,0 +1,863 @@
+{
+ "pdf/vec_1_a4.pdf": {
+  "kind": "vector",
+  "pages": 1,
+  "size": "A4",
+  "generator": "reportlab",
+  "truth": "vec_1_a4.truth.json"
+ },
+ "pdf/vec_1_letter.pdf": {
+  "kind": "vector",
+  "pages": 1,
+  "size": "Letter",
+  "generator": "reportlab",
+  "truth": "vec_1_letter.truth.json"
+ },
+ "pdf/vec_5_a4.pdf": {
+  "kind": "vector",
+  "pages": 5,
+  "size": "A4",
+  "generator": "reportlab",
+  "truth": "vec_5_a4.truth.json"
+ },
+ "pdf/vec_5_letter.pdf": {
+  "kind": "vector",
+  "pages": 5,
+  "size": "Letter",
+  "generator": "reportlab",
+  "truth": "vec_5_letter.truth.json"
+ },
+ "pdf/vec_20_a4.pdf": {
+  "kind": "vector",
+  "pages": 20,
+  "size": "A4",
+  "generator": "reportlab",
+  "truth": "vec_20_a4.truth.json"
+ },
+ "pdf/vec_20_letter.pdf": {
+  "kind": "vector",
+  "pages": 20,
+  "size": "Letter",
+  "generator": "reportlab",
+  "truth": "vec_20_letter.truth.json"
+ },
+ "pdf/vec_100_a4.pdf": {
+  "kind": "vector",
+  "pages": 100,
+  "size": "A4",
+  "generator": "reportlab",
+  "truth": "vec_100_a4.truth.json"
+ },
+ "pdf/vec_100_letter.pdf": {
+  "kind": "vector",
+  "pages": 100,
+  "size": "Letter",
+  "generator": "reportlab",
+  "truth": "vec_100_letter.truth.json"
+ },
+ "pdf/rich_features.pdf": {
+  "kind": "rich",
+  "pages": 3,
+  "has": [
+   "outline(3)",
+   "URI link",
+   "GoTo link",
+   "text annotation",
+   "AcroForm(2 fields)",
+   "Title/Author/Subject"
+  ],
+  "generator": "reportlab"
+ },
+ "pdf/fonts_embedded.pdf": {
+  "kind": "fonts",
+  "latin": "Café über 100 € – naïve façade",
+  "cjk": "中文字体测试 日本語",
+  "cjk_font": "msyh.ttc",
+  "generator": "reportlab TTF subset embedding"
+ },
+ "pdf/pdfa_1b.pdf": {
+  "kind": "pdfa",
+  "generator": "Ghostscript -dPDFA=1 (PDF/A-1b claimed, not veraPDF validated)",
+  "ok": true,
+  "stderr": ""
+ },
+ "pdf/scan_5.pdf": {
+  "kind": "scanned",
+  "pages": 5,
+  "dpi": 300,
+  "degradations": [
+   "radial+side shadow",
+   "0.6deg skew",
+   "gaussian blur 1.1",
+   "noise sd 7",
+   "JPEG q55 then q80"
+  ],
+  "truth": "scan_5.truth.json",
+  "generator": "PIL+img2pdf"
+ },
+ "pdf/scan_20.pdf": {
+  "kind": "scanned",
+  "pages": 20,
+  "dpi": 300,
+  "degradations": [
+   "radial+side shadow",
+   "0.6deg skew",
+   "gaussian blur 1.1",
+   "noise sd 7",
+   "JPEG q55 then q80"
+  ],
+  "truth": "scan_20.truth.json",
+  "generator": "PIL+img2pdf"
+ },
+ "pdf/enc/enc_rc4_40.pdf": {
+  "kind": "encrypted",
+  "source": "vec_5_a4.pdf",
+  "user_password": "user123",
+  "R": 2,
+  "aes": false,
+  "generator": "pikepdf 10.18.2 / libqpdf 12.4.2"
+ },
+ "pdf/enc/enc_rc4_128.pdf": {
+  "kind": "encrypted",
+  "source": "vec_5_a4.pdf",
+  "user_password": "user123",
+  "R": 3,
+  "aes": false,
+  "generator": "pikepdf 10.18.2 / libqpdf 12.4.2"
+ },
+ "pdf/enc/enc_aes_128.pdf": {
+  "kind": "encrypted",
+  "source": "vec_5_a4.pdf",
+  "user_password": "user123",
+  "R": 4,
+  "aes": true,
+  "generator": "pikepdf 10.18.2 / libqpdf 12.4.2"
+ },
+ "pdf/enc/enc_aes_256.pdf": {
+  "kind": "encrypted",
+  "source": "vec_5_a4.pdf",
+  "user_password": "user123",
+  "R": 6,
+  "aes": true,
+  "generator": "pikepdf 10.18.2 / libqpdf 12.4.2"
+ },
+ "pdf/enc/enc_owner_only.pdf": {
+  "kind": "encrypted",
+  "source": "vec_5_a4.pdf",
+  "user_password": "",
+  "R": 6,
+  "aes": true,
+  "generator": "pikepdf 10.18.2 / libqpdf 12.4.2"
+ },
+ "photo_doc/docphoto_1.jpg": {
+  "kind": "doc_photo",
+  "size": [
+   4000,
+   3000
+  ],
+  "corners_tl_tr_br_bl": [
+   [
+    900,
+    520
+   ],
+   [
+    3050,
+    700
+   ],
+   [
+    3250,
+    2750
+   ],
+   [
+    700,
+    2600
+   ]
+  ],
+  "generator": "OpenCV warpPerspective",
+  "flat_page": "docphoto_1_flat.png",
+  "truth": "docphoto_1.truth.json"
+ },
+ "photo_doc/docphoto_2.jpg": {
+  "kind": "doc_photo",
+  "size": [
+   4000,
+   3000
+  ],
+  "corners_tl_tr_br_bl": [
+   [
+    1200,
+    300
+   ],
+   [
+    2900,
+    380
+   ],
+   [
+    2800,
+    2800
+   ],
+   [
+    1000,
+    2700
+   ]
+  ],
+  "generator": "OpenCV warpPerspective",
+  "flat_page": "docphoto_2_flat.png",
+  "truth": "docphoto_2.truth.json"
+ },
+ "photo_doc/docphoto_3.jpg": {
+  "kind": "doc_photo",
+  "size": [
+   4000,
+   3000
+  ],
+  "corners_tl_tr_br_bl": [
+   [
+    600,
+    700
+   ],
+   [
+    3300,
+    400
+   ],
+   [
+    3500,
+    2500
+   ],
+   [
+    500,
+    2850
+   ]
+  ],
+  "generator": "OpenCV warpPerspective",
+  "flat_page": "docphoto_3_flat.png",
+  "truth": "docphoto_3.truth.json"
+ },
+ "signature/signature_1.jpg": {
+  "kind": "signature",
+  "size": [
+   3000,
+   2000
+  ],
+  "ink_mask": "signature_1_mask.png",
+  "generator": "PIL strokes on shaded grey paper"
+ },
+ "signature/signature_2.jpg": {
+  "kind": "signature",
+  "size": [
+   3000,
+   2000
+  ],
+  "ink_mask": "signature_2_mask.png",
+  "generator": "PIL strokes on shaded grey paper"
+ },
+ "signature/signature_3.jpg": {
+  "kind": "signature",
+  "size": [
+   3000,
+   2000
+  ],
+  "ink_mask": "signature_3_mask.png",
+  "generator": "PIL strokes on shaded grey paper"
+ },
+ "image/photo_12mp_exif6_gps.jpg": {
+  "kind": "convert",
+  "size": [
+   4000,
+   3000
+  ],
+  "exif": {
+   "Orientation": 6,
+   "GPS": "51°30'12\"N 0°7'39\"W",
+   "Make": "BenchmarkCam"
+  },
+  "displayed_size": [
+   3000,
+   4000
+  ]
+ },
+ "image/photo_12mp_plain.jpg": {
+  "kind": "convert",
+  "size": [
+   4000,
+   3000
+  ],
+  "exif": null
+ },
+ "image/png16.png": {
+  "kind": "convert",
+  "size": [
+   1600,
+   1200
+  ],
+  "bit_depth": 16
+ },
+ "image/transparent.png": {
+  "kind": "convert",
+  "size": [
+   1200,
+   900
+  ],
+  "alpha": "opaque circle r=350 at centre, rest fully transparent"
+ },
+ "image/chart_srgb.png": {
+  "kind": "convert",
+  "chart_patches_srgb": [
+   [
+    150,
+    79,
+    79
+   ],
+   [
+    220,
+    105,
+    47
+   ],
+   [
+    220,
+    185,
+    116
+   ],
+   [
+    150,
+    150,
+    32
+   ],
+   [
+    185,
+    220,
+    116
+   ],
+   [
+    105,
+    220,
+    47
+   ],
+   [
+    79,
+    150,
+    79
+   ],
+   [
+    47,
+    220,
+    105
+   ],
+   [
+    116,
+    220,
+    185
+   ],
+   [
+    32,
+    150,
+    150
+   ],
+   [
+    116,
+    185,
+    220
+   ],
+   [
+    47,
+    105,
+    220
+   ],
+   [
+    79,
+    79,
+    150
+   ],
+   [
+    105,
+    47,
+    220
+   ],
+   [
+    185,
+    116,
+    220
+   ],
+   [
+    150,
+    32,
+    150
+   ],
+   [
+    220,
+    116,
+    185
+   ],
+   [
+    220,
+    47,
+    105
+   ],
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    51,
+    51,
+    51
+   ],
+   [
+    102,
+    102,
+    102
+   ],
+   [
+    153,
+    153,
+    153
+   ],
+   [
+    204,
+    204,
+    204
+   ],
+   [
+    255,
+    255,
+    255
+   ]
+  ],
+  "layout": "6x4 patches 200x200"
+ },
+ "image/chart_cmyk.jpg": {
+  "kind": "convert",
+  "colour": "CMYK JPEG from chart_srgb via PIL naive conversion (Adobe APP14)",
+  "chart_patches_srgb": [
+   [
+    150,
+    79,
+    79
+   ],
+   [
+    220,
+    105,
+    47
+   ],
+   [
+    220,
+    185,
+    116
+   ],
+   [
+    150,
+    150,
+    32
+   ],
+   [
+    185,
+    220,
+    116
+   ],
+   [
+    105,
+    220,
+    47
+   ],
+   [
+    79,
+    150,
+    79
+   ],
+   [
+    47,
+    220,
+    105
+   ],
+   [
+    116,
+    220,
+    185
+   ],
+   [
+    32,
+    150,
+    150
+   ],
+   [
+    116,
+    185,
+    220
+   ],
+   [
+    47,
+    105,
+    220
+   ],
+   [
+    79,
+    79,
+    150
+   ],
+   [
+    105,
+    47,
+    220
+   ],
+   [
+    185,
+    116,
+    220
+   ],
+   [
+    150,
+    32,
+    150
+   ],
+   [
+    220,
+    116,
+    185
+   ],
+   [
+    220,
+    47,
+    105
+   ],
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    51,
+    51,
+    51
+   ],
+   [
+    102,
+    102,
+    102
+   ],
+   [
+    153,
+    153,
+    153
+   ],
+   [
+    204,
+    204,
+    204
+   ],
+   [
+    255,
+    255,
+    255
+   ]
+  ]
+ },
+ "image/progressive.jpg": {
+  "kind": "convert",
+  "size": [
+   2000,
+   1500
+  ],
+  "progressive": true
+ },
+ "image/photo.webp": {
+  "kind": "convert",
+  "size": [
+   1600,
+   1200
+  ]
+ },
+ "image/photo.gif": {
+  "kind": "convert",
+  "size": [
+   800,
+   600
+  ]
+ },
+ "image/photo.heic": {
+  "kind": "convert",
+  "skipped": "ImageMagick build has no HEIC encoder",
+  "stderr": "magick.EXE: no encode delegate for this image format `HEIC' @ warning/constitute.c/WriteImage/1476.\n"
+ },
+ "image/display_p3": {
+  "kind": "convert",
+  "skipped": "no Display-P3 ICC profile generator available offline; P3 handling Not verified"
+ },
+ "pdf/damaged/truncated.pdf": {
+  "kind": "damaged",
+  "how": "first 55% of vec_5_a4.pdf"
+ },
+ "pdf/damaged/broken_xref.pdf": {
+  "kind": "damaged",
+  "how": "xref table digits overwritten with 9s"
+ },
+ "pdf/damaged/zero_pages.pdf": {
+  "kind": "damaged",
+  "how": "pikepdf.new() with no pages"
+ },
+ "pdf/damaged/jpeg_renamed.pdf": {
+  "kind": "damaged",
+  "how": "JPEG file renamed to .pdf"
+ },
+ "cutout/composite_00_bottle.jpg": {
+  "kind": "cutout",
+  "subject": "bottle",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_00_bottle_mask.png"
+ },
+ "cutout/composite_01_mug.jpg": {
+  "kind": "cutout",
+  "subject": "mug",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_01_mug_mask.png"
+ },
+ "cutout/composite_02_figure.jpg": {
+  "kind": "cutout",
+  "subject": "figure",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_02_figure_mask.png"
+ },
+ "cutout/composite_03_box.jpg": {
+  "kind": "cutout",
+  "subject": "box",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_03_box_mask.png"
+ },
+ "cutout/composite_04_lamp.jpg": {
+  "kind": "cutout",
+  "subject": "lamp",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_04_lamp_mask.png"
+ },
+ "cutout/composite_05_bottle.jpg": {
+  "kind": "cutout",
+  "subject": "bottle",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_05_bottle_mask.png"
+ },
+ "cutout/composite_06_mug.jpg": {
+  "kind": "cutout",
+  "subject": "mug",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_06_mug_mask.png"
+ },
+ "cutout/composite_07_figure.jpg": {
+  "kind": "cutout",
+  "subject": "figure",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_07_figure_mask.png"
+ },
+ "cutout/composite_08_box.jpg": {
+  "kind": "cutout",
+  "subject": "box",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_08_box_mask.png"
+ },
+ "cutout/composite_09_lamp.jpg": {
+  "kind": "cutout",
+  "subject": "lamp",
+  "size": [
+   1200,
+   1600
+  ],
+  "gt_mask": "composite_09_lamp_mask.png"
+ },
+ "portrait/p_small_light.jpg": {
+  "kind": "portrait",
+  "head_top": 470,
+  "chin": 890,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_medium_light.jpg": {
+  "kind": "portrait",
+  "head_top": 420,
+  "chin": 940,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_large_light.jpg": {
+  "kind": "portrait",
+  "head_top": 360,
+  "chin": 1000,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_offset_left.jpg": {
+  "kind": "portrait",
+  "head_top": 420,
+  "chin": 940,
+  "center_x": 480.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_offset_right.jpg": {
+  "kind": "portrait",
+  "head_top": 420,
+  "chin": 940,
+  "center_x": 720.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_high.jpg": {
+  "kind": "portrait",
+  "head_top": 250,
+  "chin": 770,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_dark_bg.jpg": {
+  "kind": "portrait",
+  "head_top": 420,
+  "chin": 940,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   70,
+   70,
+   80
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_busy_bg.jpg": {
+  "kind": "portrait",
+  "head_top": 420,
+  "chin": 940,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": true,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "portrait/p_toobig.jpg": {
+  "kind": "portrait",
+  "head_top": 150,
+  "chin": 1250,
+  "center_x": 600.0,
+  "size": [
+   1200,
+   1600
+  ],
+  "wall": [
+   235,
+   235,
+   235
+  ],
+  "busy": false,
+  "generator": "PIL synthetic ellipse head (not a real person)"
+ },
+ "ocr/phone_8pt.jpg": {
+  "kind": "ocr",
+  "font_pt": 8,
+  "effective_dpi": 180,
+  "truth": "phone_8pt.txt"
+ },
+ "ocr/phone_11pt.jpg": {
+  "kind": "ocr",
+  "font_pt": 11,
+  "effective_dpi": 180,
+  "truth": "phone_11pt.txt"
+ },
+ "ocr/phone_16pt.jpg": {
+  "kind": "ocr",
+  "font_pt": 16,
+  "effective_dpi": 180,
+  "truth": "phone_16pt.txt"
+ }
+}

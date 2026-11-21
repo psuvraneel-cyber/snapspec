@@ -1,0 +1,1 @@
+Run 1 stalled in test 01 at scan_20 rasterisation (0 CPU for >15 min; killed at 15:07). Standalone rerun (diag_scan20_test.dart) completed: raster 20 pages 26653 ms; shrink 1024KB->1029475 B q59 23320 ms; 300KB->209169 B q10 36842 ms; 100KB->80431 B q10 37902 ms.

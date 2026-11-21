@@ -1,0 +1,21 @@
+case,tool,valid_qpdf,pages_expected,pages_got,text_order_exact,pages_text_mismatch,words_per_page_exact,rotation_ok,bytes,median_ms,outline,link_annots,text_annots,acroform_fields,title,author,pdfa
+merge_2,snapspec,True,10,10,True,0,True,,12957,6,0,0,0,0,,,
+merge_2,qpdf,True,10,10,True,0,True,,9108,20,0,0,0,0,,,
+merge_10,snapspec,True,66,66,True,0,True,,5020606,63,0,6,3,0,,,
+merge_10,qpdf,True,66,66,True,0,True,,4973629,54,0,6,3,2,,,
+merge_20pages,snapspec,True,20,20,True,0,True,,25702,10,0,0,0,0,,,
+merge_20pages,qpdf,True,20,20,True,0,True,,8185,19,0,0,0,0,,,
+merge_rich,snapspec,True,4,4,True,0,True,,10240,5,0,6,3,0,,,
+merge_rich,qpdf,True,4,4,True,0,True,,10190,23,0,6,3,2,,,
+split_1-3_5_8-,snapspec,True,97,97,True,0,True,,124037,12,0,0,0,0,,,
+split_1-3_5_8-,qpdf,True,97,97,True,0,True,,81436,47,0,0,0,0,SnapSpec benchmark 100 pages,Benchmark Generator,
+organize_rich,snapspec,True,3,3,True,0,True,True,8972,3,0,6,3,0,,,
+organize_rich,qpdf,True,3,3,True,0,True,True,9794,31,3,6,3,2,Rich Features Title,Rich Features Author,
+organize_vec20,snapspec,True,15,15,False,5,True,True,19414,13,0,0,0,0,,,
+organize_vec20,qpdf,True,15,15,False,5,True,True,13363,24,0,0,0,0,SnapSpec benchmark 20 pages,Benchmark Generator,
+organize_pdfa,snapspec,True,2,2,True,0,True,,14405,3,0,0,0,0,,,
+organize_pdfa,qpdf,True,2,2,True,0,True,,10381,20,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,1B
+source:rich_features,input,,,,,,,,,,3,6,3,2,Rich Features Title,Rich Features Author,
+source:pdfa_1b,input,,,,,,,,,,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,1B
+split_every_page,qpdf,,,100,,,,,145737,135,,,,,,,
+split_every_page,snapspec,,,100,True,,,,169614,107,,,,,,,

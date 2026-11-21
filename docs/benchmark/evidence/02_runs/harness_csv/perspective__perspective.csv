@@ -1,0 +1,8 @@
+input,out_w,out_h,median_ms,result,file
+docphoto_1,2357,2076,1367,ok,docphoto_1.jpg
+docphoto_2,1753,2416,1286,ok,docphoto_2.jpg
+docphoto_3,2869,2132,1584,ok,docphoto_3.jpg
+invalid_crossed,,,572,error: The corners cross over. Drag each one to its own corner of the page.,
+invalid_tiny,,,570,error: The marked area is too small.,
+invalid_outside,,,573,error: Keep the corners inside the photo.,
+invalid_collinear,,,565,error: The corners cross over. Drag each one to its own corner of the page.,

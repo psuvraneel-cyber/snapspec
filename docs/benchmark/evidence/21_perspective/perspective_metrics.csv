@@ -1,0 +1,8 @@
+input,out_w,out_h,ssim_vs_opencv,ssim_snap_vs_flat_truth,ssim_opencv_vs_flat_truth,residual_corner_err_px,snap_ms,opencv_ms,result
+docphoto_1,2357,2076,0.9982,0.9882,0.9891,1.41,1367,8,
+docphoto_2,1753,2416,0.9983,0.9901,0.9911,1.44,1286,7,
+docphoto_3,2869,2132,0.9986,0.9877,0.9882,1.29,1584,6,
+invalid_crossed,,,,,,,,,error: The corners cross over. Drag each one to its own corner of the page.
+invalid_tiny,,,,,,,,,error: The marked area is too small.
+invalid_outside,,,,,,,,,error: Keep the corners inside the photo.
+invalid_collinear,,,,,,,,,error: The corners cross over. Drag each one to its own corner of the page.

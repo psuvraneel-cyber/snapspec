@@ -1,0 +1,25 @@
+tool,input,outcome,type,detail,ms
+ImageConverter.convert,truncated_jpeg,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",82
+ShrinkEngine(keepShape),truncated_jpeg,error,ShrinkException,Unable to decode image file. Please select a valid JPG or PNG.,37
+IdPhotoMaker.make,truncated_jpeg,error,FormatException,This photo could not be read.,19
+Perspective.warp,truncated_jpeg,error,PerspectiveException,This photo could not be read.,30
+Cutout.apply,truncated_jpeg,error,CutoutException,This photo could not be read.,20
+imagesToPdf,truncated_jpeg,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",39
+ImageConverter.convert,pdf_as_image,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",20
+ShrinkEngine(keepShape),pdf_as_image,error,ShrinkException,Unable to decode image file. Please select a valid JPG or PNG.,0
+IdPhotoMaker.make,pdf_as_image,error,FormatException,This photo could not be read.,0
+Perspective.warp,pdf_as_image,error,PerspectiveException,This photo could not be read.,0
+Cutout.apply,pdf_as_image,error,CutoutException,This photo could not be read.,0
+imagesToPdf,pdf_as_image,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0
+ImageConverter.convert,random_bytes,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",0
+ShrinkEngine(keepShape),random_bytes,error,FileValidationException,"Unsupported or corrupted file header. Only valid JPG, PNG, and PDF files are allowed.",0
+IdPhotoMaker.make,random_bytes,error,FormatException,This photo could not be read.,0
+Perspective.warp,random_bytes,error,PerspectiveException,This photo could not be read.,0
+Cutout.apply,random_bytes,error,CutoutException,This photo could not be read.,0
+imagesToPdf,random_bytes,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0
+ImageConverter.convert,empty,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",0
+ShrinkEngine(keepShape),empty,error,FileValidationException,The selected file is empty (0 bytes).,0
+IdPhotoMaker.make,empty,error,FormatException,This photo could not be read.,0
+Perspective.warp,empty,error,PerspectiveException,This photo could not be read.,0
+Cutout.apply,empty,error,CutoutException,This photo could not be read.,0
+imagesToPdf,empty,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0

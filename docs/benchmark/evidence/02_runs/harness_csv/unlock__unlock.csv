@@ -1,0 +1,16 @@
+input,password,needs_password,outcome,message,out_bytes,ms,file
+enc_rc4_40,user123,true,returned,5352 bytes,5352,30,enc_rc4_40_user123.pdf
+enc_rc4_40,wrong-pass,true,error,That password isn't right. Check it and try again.,,1,
+enc_rc4_40,,true,error,That password isn't right. Check it and try again.,,0,
+enc_rc4_128,user123,true,returned,5355 bytes,5355,3,enc_rc4_128_user123.pdf
+enc_rc4_128,wrong-pass,true,error,That password isn't right. Check it and try again.,,1,
+enc_rc4_128,,true,error,That password isn't right. Check it and try again.,,1,
+enc_aes_128,user123,true,returned,5442 bytes,5442,3,enc_aes_128_user123.pdf
+enc_aes_128,wrong-pass,true,error,That password isn't right. Check it and try again.,,1,
+enc_aes_128,,true,error,That password isn't right. Check it and try again.,,0,
+enc_aes_256,user123,true,returned,5731 bytes,5731,11,enc_aes_256_user123.pdf
+enc_aes_256,wrong-pass,true,error,That password isn't right. Check it and try again.,,7,
+enc_aes_256,,true,error,That password isn't right. Check it and try again.,,4,
+enc_owner_only,user123,false,returned,5731 bytes,5731,6,enc_owner_only_user123.pdf
+enc_owner_only,wrong-pass,false,returned,5731 bytes,5731,6,enc_owner_only_wrong-pass.pdf
+enc_owner_only,,false,returned,5731 bytes,5731,5,enc_owner_only_empty.pdf

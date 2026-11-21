@@ -1,0 +1,29 @@
+tool,input,target_kb,bytes,hit_target,valid_qpdf,pages,ssim150_mean_p1_3,selectable_chars,median_ms,tess_cer_p1,tess_cer_p1_original,jpeg_quality,warnings
+original,vec_5_a4,,5943,,True,5,1.0,3904,,,,,
+gs_ebook,vec_5_a4,,6145,,True,5,0.9988,3904,199,,,,
+gs_screen,vec_5_a4,,6182,,True,5,0.9988,3904,193,,,,
+qpdf_lossless,vec_5_a4,,3804,,True,5,1.0,3904,20,,,,
+original,vec_20_a4,,20594,,True,20,1.0,15457,,,,,
+gs_ebook,vec_20_a4,,16452,,True,20,0.9987,15457,227,,,,
+gs_screen,vec_20_a4,,16624,,True,20,0.9987,15457,226,,,,
+qpdf_lossless,vec_20_a4,,12668,,True,20,1.0,15457,27,,,,
+original,scan_5,,4849502,,True,5,1.0,0,,0.0,0.0,,
+gs_ebook,scan_5,,626981,,True,5,0.8752,0,915,0.0,0.0,,
+gs_screen,scan_5,,209049,,True,5,0.8444,0,908,0.0118,0.0,,
+qpdf_lossless,scan_5,,4848197,,True,5,1.0,0,27,0.0,0.0,,
+original,scan_20,,19422779,,True,20,1.0,0,,0.0,0.0,,
+gs_ebook,scan_20,,2512549,,True,20,0.8754,0,3068,0.0,0.0,,
+gs_screen,scan_20,,835514,,True,20,0.8443,0,3209,0.0161,0.0,,
+qpdf_lossless,scan_20,,19418536,,True,20,1.0,0,46,0.0,0.0,,
+snapspec,vec_5_a4,100,99089,True,True,5,0.9457,0,8048,,,10,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages."
+snapspec,vec_5_a4,300,299932,True,True,5,0.9751,0,5912,,,68,
+snapspec,vec_5_a4,1024,653636,True,True,5,0.9799,0,3588,,,85,
+snapspec,vec_20_a4,100,86574,True,True,20,0.9077,0,23018,,,10,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages."
+snapspec,vec_20_a4,300,219071,True,True,20,0.9337,0,21850,,,10,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages."
+snapspec,vec_20_a4,1024,1025769,True,True,20,0.9726,0,13920,,,50,
+snapspec,scan_5,100,86656,True,True,5,0.8332,0,12664,0.7984,0.0,10,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages."
+snapspec,scan_5,300,296726,True,True,5,0.8767,0,10258,0.0,0.0,67,
+snapspec,scan_5,1024,997793,True,True,5,0.9053,0,7666,0.0,0.0,82,
+snapspec,scan_20,100,80431,True,True,20,0.8005,0,45414,1.0,0.0,10,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages."
+snapspec,scan_20,300,209169,True,True,20,0.8129,0,48296,0.711,0.0,10,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages."
+snapspec,scan_20,1024,1029475,True,True,20,0.8746,0,37472,0.0,0.0,59,

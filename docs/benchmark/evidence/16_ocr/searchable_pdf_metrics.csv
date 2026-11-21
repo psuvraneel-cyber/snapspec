@@ -1,0 +1,7 @@
+page,cer_pdftext_vs_ocr_text,snap_cer_vs_truth,tess_pdf_cer_vs_truth,text_layer_invisible_ssim,line_box_iou_mean,lines,snap_bytes,tesseract_pdf_bytes,snap_valid_qpdf,ocrmypdf
+1,0.0,0.0,0.0,1.0,0.8,13,,,,
+2,0.0,0.0,0.0,1.0,0.8,13,,,,
+3,0.0,0.0,0.0,1.0,0.8,13,,,,
+4,0.0,0.0,0.0,1.0,0.8,13,,,,
+5,0.0,0.0013,0.0013,1.0,0.8,13,,,,
+file,,,,,,,5488139,4865121,True,Not verified - ocrmypdf not installed (tesseract pdf renderer used as reference)

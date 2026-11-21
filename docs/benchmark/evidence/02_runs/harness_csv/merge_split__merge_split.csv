@@ -1,0 +1,10 @@
+case,op,inputs,out_pages,out_bytes,median_ms,file
+merge_2,merge,vec_5_a4+vec_5_letter,10,12957,6,merge_2.pdf
+merge_10,merge,vec_1_a4+vec_5_letter+vec_20_a4+rich_features+fonts_embedded+pdfa_1b+scan_5+vec_1_letter+vec_5_a4+vec_20_letter,66,5020606,63,merge_10.pdf
+merge_20pages,merge,vec_5_a4+vec_5_a4+vec_5_a4+vec_5_a4,20,25702,10,merge_20pages.pdf
+merge_rich,merge,rich_features+vec_1_a4,4,10240,5,merge_rich.pdf
+split_1-3_5_8-,split,"vec_100_a4 ""1-3, 5, 8-""",97,124037,12,split_1-3_5_8-.pdf
+split_every_page,split,vec_100_a4 x100,100,169614,107,
+organize_rich,organize,"rich: order 3,1,2 rot 90,0,180",3,8972,3,organize_rich.pdf
+organize_vec20,organize,"vec_20: reverse, drop 1,5,9,13,17, rot i%4",15,19414,13,organize_vec20.pdf
+organize_pdfa,organize,"pdfa_1b swap 1,2",2,14405,3,organize_pdfa.pdf

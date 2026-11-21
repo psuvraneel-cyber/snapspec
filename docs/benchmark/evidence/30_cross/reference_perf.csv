@@ -1,0 +1,5 @@
+case,reference,median_ms
+merge_20pages,qpdf,16
+"split_100 (1-3,5,8-)",qpdf,36
+convert_12mp_jpg,magick,332
+ocr_10page,tesseract 5 (host),8691

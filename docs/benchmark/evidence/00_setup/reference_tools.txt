@@ -1,0 +1,70 @@
+# Reference tools (recorded 2026-11-21T09:06:14Z)
+## gswin64c --version
+10.08.0
+## qpdf --version
+qpdf version 12.4.2
+Run qpdf --copyright to see copyright and license information.
+## pdftoppm -v
+pdftoppm version 26.09.0
+Copyright 2005-2026 The Poppler Developers - http://poppler.freedesktop.org
+Copyright 1996-2011, 2022 Glyph & Cog, LLC
+## pdfinfo -v
+pdfinfo version 26.09.0
+Copyright 2005-2026 The Poppler Developers - http://poppler.freedesktop.org
+Copyright 1996-2011, 2022 Glyph & Cog, LLC
+## pdftotext -v
+pdftotext version 26.09.0
+Copyright 2005-2026 The Poppler Developers - http://poppler.freedesktop.org
+Copyright 1996-2011, 2022 Glyph & Cog, LLC
+## pdfimages -v
+pdfimages version 26.09.0
+Copyright 2005-2026 The Poppler Developers - http://poppler.freedesktop.org
+Copyright 1996-2011, 2022 Glyph & Cog, LLC
+## tesseract --version
+tesseract v5.4.0.20240606
+ leptonica-1.84.1
+  libgif 5.2.1 : libjpeg 8d (libjpeg-turbo 3.0.1) : libpng 1.6.43 : libtiff 4.6.0 : zlib 1.3 : libwebp 1.4.0 : libopenjp2 2.5.2
+ Found AVX2
+## magick -version
+Version: ImageMagick 7.1.2-36 Q16-HDRI x64 dcec873:20261116 https://imagemagick.org
+Copyright: (C) 1999 ImageMagick Studio LLC
+License: https://imagemagick.org/license/
+Features: Channel-masks(64-bit) Cipher DPC HDRI Modules OpenCL OpenMP(2.0) 
+## exiftool -ver
+13.64
+## cjpeg -version
+libjpeg-turbo version 3.2.1 (build 20261026)
+## tesseract langs
+List of available languages in "C:\Program Files\Tesseract-OCR/tessdata/" (2):
+eng
+osd
+## magick HEIC support
+     AVCI  HEIC      r--   AVC Image File Format (1.23.7)
+     AVIF  HEIC      rw+   AV1 Image File Format (1.23.7)
+     HEIC  HEIC      r--   High Efficiency Image Format (1.23.7)
+     HEIF  HEIC      r--   High Efficiency Image Format (1.23.7)
+## heif-enc
+heif-enc not installed (HEIC via ImageMagick delegate instead)
+## mozjpeg
+mozjpeg not packaged for winget; libjpeg-turbo cjpeg used as the JPEG reference encoder
+## python
+3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]
+numpy 2.4.1
+scikit-image 0.26.0
+opencv-python 5.1.0.95
+pikepdf 10.18.2
+jiwer 4.0.0
+img2pdf 0.6.3
+reportlab 5.1.0
+pillow 13.0.0
+rembg 2.0.87
+onnxruntime 1.32.0
+pypdf 6.8.0
+libqpdf 12.4.2
+## android
+Android Debug Bridge version 1.0.41
+Android emulator version 37.2.12.0 (build_id 16428233) (CL:N/A)
+## host
+13th Gen Intel(R) Core(TM) i5-13420H
+15.7 GB RAM
+Microsoft Windows 11 Home Single Language 10.0.26300

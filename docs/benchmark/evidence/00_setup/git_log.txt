@@ -1,0 +1,5 @@
+5ca8c7c Update HANDOFF for Tier 1/2 tools, rebrand, device check and open items
+c77eb85 Add tools benchmark prompt
+976169d Show tiny file sizes in bytes; record device check in HANDOFF
+1115c34 R8: specific dontwarn rules for ML Kit text recognition's optional script models
+b940098 Rebrand privacy-first for a wider audience
