@@ -1,0 +1,4 @@
+{"kind":"wm_text","in_bytes":2912,"out_bytes":5631,"ms":301,"pages_ok":[true,true,true],"page1_text":"Body text page 1\r\nCONFIDENTIAL\r\nPage 1 of 3"}
+{"kind":"wm_visible","grey_px":6829,"near_black_px":0}
+{"kind":"wm_rotation","rot0":{"centre_x":0.4989827509951349,"band_px":19,"elsewhere_px":0},"rot90":{"centre_x":0.4994061757719715,"band_px":42,"elsewhere_px":0},"rot180":{"centre_x":0.4989827509951349,"band_px":19,"elsewhere_px":0},"rot270":{"centre_x":0.4994061757719715,"band_px":42,"elsewhere_px":0}}
+{"kind":"wm_outline","outline_before":3,"outline_after":3,"render_after_ok":3}

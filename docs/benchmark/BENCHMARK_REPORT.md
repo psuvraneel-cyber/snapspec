@@ -520,3 +520,16 @@ Everything above is the baseline at `5ca8c7c` and stays unchanged. Two defects w
 - **Watermark & page numbers:** 61.3 → **85.0**, Below → **At standard** (quality 8.3 → 20, performance 0 → 10).
 - **Overall:** 74.2 → **75.2**.
 - **Still open for this tool:** image watermarks, position, rotation and page-range options (parity 3/9).
+
+### 12.1 On-device check (Android emulator)
+
+`tool/benchmark/run_device_watermark.sh` runs `test/benchmark/device/watermark_device.dart` against the app's real Android PDFium (`pdfrxFlutterInitialize`). The device was `sdk_gphone64_x86_64`, Android 14 [63_watermark_device/device_info.txt]. **[FACT]** 4/4 tests passed [63_watermark_device/device_run.log, device_results.jsonl]:
+
+| Check | Result |
+|---|---|
+| 3-page PDF: body text, watermark and "Page n of 3" all extractable on every page | ✓ 3/3; 2,912 → 5,631 B; 301 ms |
+| Watermark faint but visible | 6,829 grey pixels in the centre band, 0 near-black |
+| Page number bottom centre at 0°/90°/180°/270° | centre x 0.499 on all four, nothing stray elsewhere |
+| Bookmarks kept; 5 more jobs in a row; pdfrx still renders afterwards | outline 3 → 3; render OK |
+
+The emulator was started as a detached process. Launched from the shell job, it shut down during the first 136-second APK build.
