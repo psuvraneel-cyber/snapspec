@@ -533,3 +533,41 @@ Everything above is the baseline at `5ca8c7c` and stays unchanged. Two defects w
 | Bookmarks kept; 5 more jobs in a row; pdfrx still renders afterwards | outline 3 → 3; render OK |
 
 The emulator was started as a detached process. Launched from the shell job, it shut down during the first 136-second APK build.
+
+---
+
+## 13. Addendum – Merge, Split and Organise keep document features (gap #5)
+
+**Cause:** pages were copied into a brand-new empty document, so the source's catalog was lost: bookmarks, AcroForm, Info title/author and XMP (PDF/A id). pdfrx's own in-place page shuffle (`doc.pages = …`) isn't usable for this: its setter renumbers pages before the arranger reads their source position, so reordering within one document has no effect (the existing `pdf_tools_test.dart` caught this).
+
+**Fix:** a new `PdfTools._rearrange()` arranges pages *inside* the source document with PDFium on pdfrx's worker isolate, then saves it with `encodePdf`:
+1. Delete the unused pages.
+2. Move the kept original page objects into order, so bookmarks and links still point at them.
+3. Import only repeated pages and pages from other files.
+4. Set rotation.
+
+- **Organise and Split** work on (a fresh copy of) the source.
+- **Merge** imports the other files into the first one.
+- **Fill & sign and Redact** deliberately keep building a new empty document, so redaction still doesn't carry title/subject metadata over.
+
+**Tests:** `test/tools/pdf_features_test.dart` adds 10 tests. 5 of them failed on the old code and all pass now. **[FACT]** The full suite passes (261 tests) and `flutter analyze --fatal-infos` is clean.
+
+**Re-measurement** (benchmark test 02, `run_post.py merge`, `score.py`, cumulative with §10–12) [64_fix_page_features/]:
+
+| Case | Before (SnapSpec) | After (SnapSpec) | qpdf |
+|---|---|---|---|
+| organize_rich: outline / links / annots / fields / title | 0 / 6 / 3 / 0 / – | 3 / 6 / 3 / 2 / ✓ | 3 / 6 / 3 / 2 / ✓ |
+| organize_pdfa: PDF/A id | – | 1B | 1B |
+| split 1-3,5,8-: title; bytes | –; 124,037 | ✓; 93,935 | ✓; 81,436 |
+| merge_rich (rich file first): outline / fields / title | 0 / 0 / – | 3 / 2 / ✓ | 0 / 2 / – |
+| merge_10 (rich file 4th): AcroForm fields | 0 | 0 | 2 |
+
+**Score changes:**
+- **Organise:** 83.3 → **100**.
+- **Split:** 83.3 → **91.7**, Below → At standard.
+- **Merge** stays **78.3, Below standard** (quality 8.3). AcroForm fields from the 2nd and later files are not merged into the form, because PDFium has no public API for that. Repeated resources are also not shared (merging one file 4 times: 24,628 vs qpdf 8,185 B; median overhead +18 %).
+- **Overall:** 75.2 → **76.5**.
+
+**Known limitation:** in a split part, bookmarks for pages that went to the other part are kept but point at no page. PDFium has no public API to delete bookmarks.
+
+**On-device check** (`tool/benchmark/run_device_pages.sh`, Android 14 emulator) [65_pages_device/]: 1/1 passed. Organise order and bookmarks were correct (Chapter 1 → p2, Chapter 2 → p3, Chapter 3 → p1), the form was kept through organise, split and merge, and split and merge bookmarks were correct.

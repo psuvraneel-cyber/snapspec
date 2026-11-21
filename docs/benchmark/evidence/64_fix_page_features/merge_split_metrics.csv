@@ -1,0 +1,21 @@
+case,tool,valid_qpdf,pages_expected,pages_got,text_order_exact,pages_text_mismatch,words_per_page_exact,rotation_ok,bytes,median_ms,outline,link_annots,text_annots,acroform_fields,title,author,pdfa
+merge_2,snapspec,True,10,10,True,0,True,,11883,9,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,
+merge_2,qpdf,True,10,10,True,0,True,,9108,25,0,0,0,0,,,
+merge_10,snapspec,True,66,66,True,0,True,,5020770,90,0,6,3,0,SnapSpec benchmark 1 pages,Benchmark Generator,
+merge_10,qpdf,True,66,66,True,0,True,,4973629,53,0,6,3,2,,,
+merge_20pages,snapspec,True,20,20,True,0,True,,24628,15,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,
+merge_20pages,qpdf,True,20,20,True,0,True,,8185,25,0,0,0,0,,,
+merge_rich,snapspec,True,4,4,True,0,True,,10715,6,3,6,3,2,Rich Features Title,Rich Features Author,
+merge_rich,qpdf,True,4,4,True,0,True,,10190,25,0,6,3,2,,,
+split_1-3_5_8-,snapspec,True,97,97,True,0,True,,93935,20,0,0,0,0,SnapSpec benchmark 100 pages,Benchmark Generator,
+split_1-3_5_8-,qpdf,True,97,97,True,0,True,,81436,42,0,0,0,0,SnapSpec benchmark 100 pages,Benchmark Generator,
+organize_rich,snapspec,True,3,3,True,0,True,True,9475,3,3,6,3,2,Rich Features Title,Rich Features Author,
+organize_rich,qpdf,True,3,3,True,0,True,True,9794,26,3,6,3,2,Rich Features Title,Rich Features Author,
+organize_vec20,snapspec,True,15,15,False,5,True,True,15319,5,0,0,0,0,SnapSpec benchmark 20 pages,Benchmark Generator,
+organize_vec20,qpdf,True,15,15,False,5,True,True,13363,27,0,0,0,0,SnapSpec benchmark 20 pages,Benchmark Generator,
+organize_pdfa,snapspec,True,2,2,True,0,True,,10323,2,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,1B
+organize_pdfa,qpdf,True,2,2,True,0,True,,10381,23,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,1B
+source:rich_features,input,,,,,,,,,,3,6,3,2,Rich Features Title,Rich Features Author,
+source:pdfa_1b,input,,,,,,,,,,0,0,0,0,SnapSpec benchmark 5 pages,Benchmark Generator,1B
+split_every_page,qpdf,,,100,,,,,145737,107,,,,,,,
+split_every_page,snapspec,,,100,True,,,,193589,846,,,,,,,

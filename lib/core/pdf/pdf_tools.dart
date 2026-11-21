@@ -202,6 +202,42 @@ class PdfTools {
         _ => p,
       };
 
+  /// Rearranges [doc] in place to hold exactly [pages] (from [doc] or other
+  /// open documents) and saves it. Unlike [_assemble], the document's own
+  /// catalog survives: bookmarks, form fields, title/author and XMP metadata
+  /// (PDF/A identification). Pages imported from other documents keep their
+  /// links and annotations.
+  static Future<Uint8List> _rearrange(
+      PdfDocument doc, List<PdfPage> pages) async {
+    if (pages.isEmpty) {
+      throw const PdfToolException('Choose at least one page.');
+    }
+    // pdfrx's own in-place shuffle (doc.pages = …) renumbers pages before it
+    // reads their source position, so reordering within one document is
+    // lost. Arrange the pages with PDFium directly instead, on pdfrx's
+    // worker isolate.
+    final handles = <PdfDocument, int>{};
+    for (final p in pages) {
+      if (!handles.containsKey(p.document)) {
+        handles[p.document] =
+            await p.document.useNativeDocumentHandle((h) => h);
+      }
+    }
+    final int dest =
+        handles[doc] ?? await doc.useNativeDocumentHandle<int>((h) => h);
+    final ok = await PdfrxEntryFunctions.instance.compute(_arrangePages, (
+      dest: dest,
+      module: Pdfrx.pdfiumModulePath,
+      srcDocs: [for (final p in pages) handles[p.document]!],
+      srcIndex: [for (final p in pages) p.pageNumber - 1],
+      rotation: [for (final p in pages) p.rotation.index],
+    ));
+    if (!ok) throw const PdfToolException('The pages could not be arranged.');
+    return doc.encodePdf();
+  }
+
+  /// Builds a new document from [pages] with nothing of any source's
+  /// catalog. Used where nothing should carry over, e.g. redaction.
   static Future<Uint8List> _assemble(List<PdfPage> pages) async {
     if (pages.isEmpty) {
       throw const PdfToolException('Choose at least one page.');
@@ -226,7 +262,9 @@ class PdfTools {
       for (var i = 0; i < pdfs.length; i++) {
         docs.add(await _open(pdfs[i], name: names?[i]));
       }
-      return await _assemble([for (final d in docs) ...d.pages]);
+      // Import the other files' pages into the first one, so its bookmarks,
+      // form, title/author and PDF/A metadata are kept.
+      return await _rearrange(docs.first, [for (final d in docs) ...d.pages]);
     } finally {
       for (final d in docs) {
         await d.dispose();
@@ -244,7 +282,7 @@ class PdfTools {
                 'Page ${e.sourceIndex + 1} doesn\'t exist in this PDF.');
           }
         }
-        return _assemble([
+        return _rearrange(d, [
           for (final e in edits) _turn(d.pages[e.sourceIndex], e.quarterTurns)
         ]);
       });
@@ -255,18 +293,22 @@ class PdfTools {
     if (groups.isEmpty) {
       throw const PdfToolException('Nothing to split.');
     }
-    return _with(pdf, (d) async {
-      final out = <Uint8List>[];
-      for (final g in groups) {
-        for (final i in g) {
-          if (i < 0 || i >= d.pages.length) {
-            throw PdfToolException('Page ${i + 1} doesn\'t exist in this PDF.');
-          }
+    final count = await pageCount(pdf);
+    for (final g in groups) {
+      for (final i in g) {
+        if (i < 0 || i >= count) {
+          throw PdfToolException('Page ${i + 1} doesn\'t exist in this PDF.');
         }
-        out.add(await _assemble([for (final i in g) d.pages[i]]));
       }
-      return out;
-    });
+    }
+    // Each part is cut from its own copy of the document, so every part
+    // keeps the bookmarks, form and document details.
+    final out = <Uint8List>[];
+    for (final g in groups) {
+      out.add(await _with(
+          pdf, (d) => _rearrange(d, [for (final i in g) d.pages[i]])));
+    }
+    return out;
   }
 
   static int _pixels(double points, int dpi) =>
@@ -614,5 +656,72 @@ bool _drawWatermark(_WatermarkJob job) {
       }
     }
     return true;
+  });
+}
+
+typedef _ArrangeJob = ({
+  int dest,
+  String? module,
+  List<int> srcDocs,
+  List<int> srcIndex,
+  List<int> rotation,
+});
+
+/// Runs in pdfrx's PDFium worker isolate (see [PdfTools._rearrange]).
+/// Makes document [_ArrangeJob.dest] hold exactly the requested pages, in
+/// order. Pages of `dest` used once keep their original page objects (so
+/// bookmarks and links that point at them still work); unused ones are
+/// deleted; repeats and pages from other documents are imported.
+bool _arrangePages(_ArrangeJob job) {
+  final p = pdfium.getPdfium(modulePath: job.module);
+  final d = pdfium.FPDF_DOCUMENT.fromAddress(job.dest);
+  final n = p.FPDF_GetPageCount(d);
+  final m = job.srcIndex.length;
+  final keep = <int>{};
+  final isOriginal = [
+    for (var k = 0; k < m; k++)
+      job.srcDocs[k] == job.dest && keep.add(job.srcIndex[k])
+  ];
+  return using((Arena arena) {
+    // 1. Delete pages of dest that aren't used (from the end).
+    for (var i = n - 1; i >= 0; i--) {
+      if (!keep.contains(i)) p.FPDFPage_Delete(d, i);
+    }
+    // cur[i] = original index of the page now at position i (-1: imported).
+    final cur = [for (var i = 0; i < n; i++) if (keep.contains(i)) i];
+    // 2. Kept originals into the order they're asked for.
+    final order = [
+      for (var k = 0; k < m; k++) if (isOriginal[k]) job.srcIndex[k]
+    ];
+    if (order.isNotEmpty) {
+      final idx = arena<ffi.Int>(order.length);
+      for (var j = 0; j < order.length; j++) {
+        idx[j] = cur.indexOf(order[j]);
+      }
+      if (p.FPDF_MovePages(d, idx, order.length, 0) == 0) return false;
+      cur
+        ..clear()
+        ..addAll(order);
+    }
+    // 3. Imports at their final positions, front to back.
+    final one = arena<ffi.Int>();
+    for (var k = 0; k < m; k++) {
+      if (isOriginal[k]) continue;
+      final self = job.srcDocs[k] == job.dest;
+      one.value = self ? cur.indexOf(job.srcIndex[k]) : job.srcIndex[k];
+      final src = self ? d : pdfium.FPDF_DOCUMENT.fromAddress(job.srcDocs[k]);
+      if (p.FPDF_ImportPagesByIndex(d, src, one, 1, k) == 0) return false;
+      cur.insert(k, -1);
+    }
+    // 4. Rotation.
+    for (var k = 0; k < m; k++) {
+      final page = p.FPDF_LoadPage(d, k);
+      if (page == ffi.nullptr) return false;
+      if (p.FPDFPage_GetRotation(page) != job.rotation[k]) {
+        p.FPDFPage_SetRotation(page, job.rotation[k]);
+      }
+      p.FPDF_ClosePage(page);
+    }
+    return p.FPDF_GetPageCount(d) == m;
   });
 }
