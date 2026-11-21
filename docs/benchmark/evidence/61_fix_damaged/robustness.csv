@@ -1,0 +1,83 @@
+tool,input,outcome,type,detail,ms,clear_message,hang
+pageCount,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,7,True,False
+merge,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,1,True,False
+split,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,0,True,False
+organize,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,0,True,False
+renderPages,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,0,True,False
+stampPages,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,20,True,False
+needsPassword,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,8,True,False
+unlock,truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,3,True,False
+compress(raster+shrink),truncated,error,PdfToolException,This PDF could not be read. It may be damaged or incomplete.,0,True,False
+compress(shrink raw bytes),truncated,error,ShrinkException,No valid document pages could be decoded. Please select valid JPG or PNG images.,20,True,False
+imagesToPdf,truncated,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",4,True,False
+pageCount,broken_xref,returned,,5,14,,False
+merge,broken_xref,returned,,8019 bytes,10,,False
+split,broken_xref,returned,,"[[37, 80, 68, 70, 45, 49, 46, 55, 13, 10, 37, 161, 179, 197, 215, 13, 10, 49, 32, 48, 32, 111, 98, 106, 13, 10, 60, 60, 47, 80, 97, 103, 101, 115, 32, 50, 32, 4...(truncated)",5,,False
+organize,broken_xref,returned,,1695 bytes,3,,False
+renderPages,broken_xref,returned,,"[[255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 219, 0, 132, 0, 3, 2, 2, 3, 2, 2, 3, 3, 3, 3, 4, 3, 3, 4, 5, 8, 5, 5, 4, 4, 5, 1...(truncated)",930,,False
+stampPages,broken_xref,returned,,286228 bytes,331,,False
+needsPassword,broken_xref,returned,,false,2,,False
+unlock,broken_xref,returned,,5413 bytes,2,,False
+compress(raster+shrink),broken_xref,returned,,Instance of 'PdfShrinkResult',5154,,False
+compress(shrink raw bytes),broken_xref,error,ShrinkException,No valid document pages could be decoded. Please select valid JPG or PNG images.,0,True,False
+imagesToPdf,broken_xref,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0,True,False
+pageCount,zero_pages,returned,,0,1,,False
+merge,zero_pages,returned,,1704 bytes,4,,False
+split,zero_pages,error,PdfToolException,Page 1 doesn't exist in this PDF.,1,True,False
+organize,zero_pages,error,PdfToolException,Page 1 doesn't exist in this PDF.,0,True,False
+renderPages,zero_pages,returned,,[],0,,False
+stampPages,zero_pages,error,PdfToolException,Page 1 doesn't exist.,1,True,False
+needsPassword,zero_pages,returned,,false,0,,False
+unlock,zero_pages,returned,,316 bytes,0,,False
+compress(raster+shrink),zero_pages,error,ShrinkException,No document pages provided. Please select valid document images.,0,True,False
+compress(shrink raw bytes),zero_pages,error,ShrinkException,No valid document pages could be decoded. Please select valid JPG or PNG images.,1,True,False
+imagesToPdf,zero_pages,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0,True,False
+pageCount,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+merge,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+split,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+organize,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+renderPages,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+stampPages,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+needsPassword,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+unlock,jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+compress(raster+shrink),jpeg_renamed,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+compress(shrink raw bytes),jpeg_renamed,returned,,Instance of 'PdfShrinkResult',973,,False
+imagesToPdf,jpeg_renamed,returned,,460026 bytes,260,,False
+pageCount,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+merge,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+split,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+organize,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+renderPages,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+stampPages,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+needsPassword,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+unlock,empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+compress(raster+shrink),empty_file,error,PdfToolException,This file is not a PDF. Pick a .pdf file.,0,True,False
+compress(shrink raw bytes),empty_file,error,ShrinkException,No valid document pages could be decoded. Please select valid JPG or PNG images.,0,True,False
+imagesToPdf,empty_file,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0,True,False
+compress(shrink raw bytes),enc_aes_256,error,ShrinkException,PDF is password-protected or encrypted. Please remove password encryption before shrinking.,0,True,False
+merge,enc_aes_256,error,PdfToolException,This PDF is password-protected. Remove the password first.,2,True,False
+split,vec_5_a4 page 9,error,PdfToolException,Page 9 doesn't exist in this PDF.,2,True,False
+ImageConverter.convert,truncated_jpeg,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",82,True,False
+ShrinkEngine(keepShape),truncated_jpeg,error,ShrinkException,Unable to decode image file. Please select a valid JPG or PNG.,37,True,False
+IdPhotoMaker.make,truncated_jpeg,error,FormatException,This photo could not be read.,19,True,False
+Perspective.warp,truncated_jpeg,error,PerspectiveException,This photo could not be read.,30,True,False
+Cutout.apply,truncated_jpeg,error,CutoutException,This photo could not be read.,20,True,False
+imagesToPdf,truncated_jpeg,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",39,True,False
+ImageConverter.convert,pdf_as_image,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",20,True,False
+ShrinkEngine(keepShape),pdf_as_image,error,ShrinkException,Unable to decode image file. Please select a valid JPG or PNG.,0,True,False
+IdPhotoMaker.make,pdf_as_image,error,FormatException,This photo could not be read.,0,True,False
+Perspective.warp,pdf_as_image,error,PerspectiveException,This photo could not be read.,0,True,False
+Cutout.apply,pdf_as_image,error,CutoutException,This photo could not be read.,0,True,False
+imagesToPdf,pdf_as_image,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0,True,False
+ImageConverter.convert,random_bytes,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",0,True,False
+ShrinkEngine(keepShape),random_bytes,error,FileValidationException,"Unsupported or corrupted file header. Only valid JPG, PNG, and PDF files are allowed.",0,True,False
+IdPhotoMaker.make,random_bytes,error,FormatException,This photo could not be read.,0,True,False
+Perspective.warp,random_bytes,error,PerspectiveException,This photo could not be read.,0,True,False
+Cutout.apply,random_bytes,error,CutoutException,This photo could not be read.,0,True,False
+imagesToPdf,random_bytes,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0,True,False
+ImageConverter.convert,empty,error,ConvertException,"""x.jpg"" isn't an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.",0,True,False
+ShrinkEngine(keepShape),empty,error,FileValidationException,The selected file is empty (0 bytes).,0,True,False
+IdPhotoMaker.make,empty,error,FormatException,This photo could not be read.,0,True,False
+Perspective.warp,empty,error,PerspectiveException,This photo could not be read.,0,True,False
+Cutout.apply,empty,error,CutoutException,This photo could not be read.,0,True,False
+imagesToPdf,empty,error,PdfToolException,"Image 1 could not be read. Use JPG, PNG or WebP.",0,True,False

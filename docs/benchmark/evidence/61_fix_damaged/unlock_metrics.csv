@@ -1,0 +1,17 @@
+input,password,needs_password,outcome,message,out_bytes,ms,file,qpdf_decrypt_exit,qpdf_msg,output_encrypted,valid_qpdf,text_equals_qpdf_decrypt
+enc_rc4_40,user123,true,returned,5352 bytes,5352,23,enc_rc4_40_user123.pdf,0,,False,True,True
+enc_rc4_40,wrong-pass,true,error,That password isn't right. Check it and try again.,,1,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_rc4_40.pdf: invalid password,,,
+enc_rc4_40,,true,error,That password isn't right. Check it and try again.,,0,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_rc4_40.pdf: invalid password,,,
+enc_rc4_128,user123,true,returned,5355 bytes,5355,3,enc_rc4_128_user123.pdf,0,,False,True,True
+enc_rc4_128,wrong-pass,true,error,That password isn't right. Check it and try again.,,1,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_rc4_128.pdf: invalid password,,,
+enc_rc4_128,,true,error,That password isn't right. Check it and try again.,,0,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_rc4_128.pdf: invalid password,,,
+enc_aes_128,user123,true,returned,5442 bytes,5442,3,enc_aes_128_user123.pdf,0,,False,True,True
+enc_aes_128,wrong-pass,true,error,That password isn't right. Check it and try again.,,0,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_aes_128.pdf: invalid password,,,
+enc_aes_128,,true,error,That password isn't right. Check it and try again.,,0,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_aes_128.pdf: invalid password,,,
+enc_aes_256,user123,true,returned,5731 bytes,5731,8,enc_aes_256_user123.pdf,0,,False,True,True
+enc_aes_256,wrong-pass,true,error,That password isn't right. Check it and try again.,,5,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_aes_256.pdf: invalid password,,,
+enc_aes_256,,true,error,That password isn't right. Check it and try again.,,3,,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_aes_256.pdf: invalid password,,,
+enc_owner_only,user123,false,returned,5731 bytes,5731,4,enc_owner_only_user123.pdf,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_owner_only.pdf: invalid password,False,True,
+enc_owner_only,wrong-pass,false,returned,5731 bytes,5731,4,enc_owner_only_wrong-pass.pdf,2,qpdf: C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\enc\enc_owner_only.pdf: invalid password,False,True,
+enc_owner_only,,false,returned,5731 bytes,5731,4,enc_owner_only_empty.pdf,0,,False,True,True
+enc_aes_256,user123,,qpdf_reference,,,52,,,,,,

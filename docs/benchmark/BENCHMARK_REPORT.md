@@ -463,3 +463,26 @@ Everything above is the baseline at `5ca8c7c` and stays unchanged. Two defects w
 - **Images to PDF:** 58.0 → **83.0**, Below → **At standard**. The gate now passes. Its performance sub-score fell from 5 to 0 because of reference-timing noise: SnapSpec went from 1,946 to 1,663 ms, but the single img2pdf reference run measured 350 ms instead of 487 ms.
 - **Convert & resize:** 87.0 → **90.0** (privacy 7 → 10).
 - Coverage is unchanged at 90.3 %.
+
+---
+
+## 11. Addendum – damaged-file messages fixed (gap #7)
+
+**Fix:** `PdfTools` now treats a PDFium "password" error as a real password problem only when the file genuinely declares `/Encrypt` and still ends with `%%EOF`. Everything else gets *"This PDF could not be read. It may be damaged or incomplete."* `needsPassword()` now checks the `%PDF-` header first, so a JPEG or an empty file gets *"This file is not a PDF."* `test/tools/damaged_pdf_test.dart` adds 15 tests: 11 failed on the old code and all pass now. The 4 guard tests confirm real password protection is still recognised.
+
+**[FACT]** The full suite passes (241 tests) and `flutter analyze --fatal-infos` is clean.
+
+**Re-measurement** (benchmark tests 09 and 15, then `run_post.py unlock cross` and `score.py`, cumulative with §10) [61_fix_damaged/]:
+
+| Check | Before | After |
+|---|---|---|
+| Truncated PDF message (all 10 PDF operations) | "…is password-protected…" | "…could not be read. It may be damaged or incomplete." |
+| `needsPassword()` on JPEG / empty file | `true` | "This file is not a PDF." |
+| Damaged or non-PDF inputs mentioning a password | 10+ | 0 of 82 runs; 0 hangs |
+| RC4-40/RC4-128/AES-128/AES-256 unlock, text = qpdf | ✓ | ✓ (unchanged) |
+
+**Score changes:**
+- **Overall:** 73.1 → **74.2**.
+- **Robustness:** 8 → 10 for Compress, Merge, Split, Organise, Fill & sign, Redact and Watermark; 6 → 8 for PDF to images and OCR.
+- **Unlock PDF:** 96 → **100**.
+- **Still open in robustness:** `renderPages` on a zero-page PDF returns an empty list without a message, which is why PDF to images and OCR are at 8, not 10.

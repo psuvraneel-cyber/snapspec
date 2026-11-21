@@ -71,40 +71,69 @@ class PdfTools {
   /// Largest rendered side, so a poster-sized page can't exhaust memory.
   static const int maxRenderSide = 4000;
 
+  static bool _isPdf(Uint8List b) =>
+      b.length >= 5 && String.fromCharCodes(b.sublist(0, 5)) == '%PDF-';
+
+  static PdfToolException _notPdf(String? name) => PdfToolException(
+      '${name ?? 'This file'} is not a PDF. Pick a .pdf file.');
+
+  static PdfToolException _damaged(String? name) => PdfToolException(
+      '${name ?? 'This PDF'} could not be read. It may be damaged or incomplete.');
+
+  /// True when [needle] occurs in [b] at or after [from].
+  static bool _hasBytes(Uint8List b, String needle, [int from = 0]) {
+    final n = needle.codeUnits;
+    final first = n.first;
+    for (var i = math.max(0, from); i + n.length <= b.length; i++) {
+      if (b[i] != first) continue;
+      var j = 1;
+      while (j < n.length && b[i + j] == n[j]) {
+        j++;
+      }
+      if (j == n.length) return true;
+    }
+    return false;
+  }
+
+  /// PDFium reports some damaged files (e.g. cut off mid-download) as
+  /// password-protected. A file is only treated as encrypted when it really
+  /// declares /Encrypt (always plain text: trailer or xref-stream dictionary)
+  /// and still ends with %%EOF.
+  static bool _reallyEncrypted(Uint8List b) =>
+      _hasBytes(b, '/Encrypt') && _hasBytes(b, '%%EOF', b.length - 2048);
+
   static Future<PdfDocument> _open(Uint8List bytes, {String? name}) async {
     await ensureInitialized();
-    if (bytes.length < 5 ||
-        String.fromCharCodes(bytes.sublist(0, 5)) != '%PDF-') {
-      throw PdfToolException(
-          '${name ?? 'This file'} is not a PDF. Pick a .pdf file.');
-    }
+    if (!_isPdf(bytes)) throw _notPdf(name);
     try {
       return await PdfDocument.openData(
         Uint8List.fromList(bytes),
         sourceName: name ?? 'input.pdf',
       );
     } on PdfPasswordException {
+      if (!_reallyEncrypted(bytes)) throw _damaged(name);
       throw PdfToolException(
           '${name ?? 'This PDF'} is password-protected. Remove the password first.');
     } on PdfException {
-      throw PdfToolException(
-          '${name ?? 'This PDF'} could not be read. It may be damaged.');
+      throw _damaged(name);
     }
   }
 
-  /// True when the PDF can't be opened without a password.
+  /// True when the PDF can't be opened without a password. Throws
+  /// [PdfToolException] for files that aren't PDFs or are damaged.
   static Future<bool> needsPassword(Uint8List pdf) async {
     await ensureInitialized();
+    if (!_isPdf(pdf)) throw _notPdf(null);
     try {
       final d = await PdfDocument.openData(Uint8List.fromList(pdf),
           passwordProvider: () => null);
       await d.dispose();
       return false;
     } on PdfPasswordException {
+      if (!_reallyEncrypted(pdf)) throw _damaged(null);
       return true;
     } on PdfException {
-      throw const PdfToolException(
-          'This PDF could not be read. It may be damaged.');
+      throw _damaged(null);
     }
   }
 
@@ -112,9 +141,7 @@ class PdfTools {
   /// password. Throws [PdfToolException] for a wrong password.
   static Future<Uint8List> unlock(Uint8List pdf, String password) async {
     await ensureInitialized();
-    if (pdf.length < 5 || String.fromCharCodes(pdf.sublist(0, 5)) != '%PDF-') {
-      throw const PdfToolException('This file is not a PDF. Pick a .pdf file.');
-    }
+    if (!_isPdf(pdf)) throw _notPdf(null);
     var asked = false;
     PdfDocument doc;
     try {
@@ -128,11 +155,11 @@ class PdfTools {
         },
       );
     } on PdfPasswordException {
+      if (!_reallyEncrypted(pdf)) throw _damaged(null);
       throw const PdfToolException(
           "That password isn't right. Check it and try again.");
     } on PdfException {
-      throw const PdfToolException(
-          'This PDF could not be read. It may be damaged.');
+      throw _damaged(null);
     }
     try {
       return await doc.encodePdf(removeSecurity: true);
