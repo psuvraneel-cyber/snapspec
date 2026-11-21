@@ -1,0 +1,6 @@
+source    {'outline': 3, 'link_annots': 6, 'text_annots': 3, 'acroform_fields': 2, 'title': 'Rich Features Title', 'author': 'Rich Features Author', 'pdfa': '', 'rotations': [0, 0, 0]}
+watermark {'outline': 3, 'link_annots': 6, 'text_annots': 3, 'acroform_fields': 2, 'title': 'Rich Features Title', 'author': 'Rich Features Author', 'pdfa': '', 'rotations': [0, 0, 0]}
+page 1 text: Rich page 1 CONFIDENTIAL-1000 PY Visit example.org CO Go to chapter 1 BE N CH MA RK Jane Sample Page 1 of 3
+page 2 text: Rich page 2 CONFIDENTIAL-1001 PY Visit example.org BE N CH MA RK CO Go to chapter 1 Page 2 of 3
+page 3 text: Rich page 3 CONFIDENTIAL-1002 PY Visit example.org BE N CH MA RK CO Go to chapter 1 Page 3 of 3
+qpdf --check exit 0

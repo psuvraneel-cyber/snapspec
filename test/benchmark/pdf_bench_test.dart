@@ -287,10 +287,22 @@ void main() {
       stamps.add(PageStamp(pageIndex: i, png: pageNumberPng(i + 1, sizes.length),
           left: (1 - width) / 2, top: 1 - height - 0.025, width: width, height: height));
     }
+    // Image fallback (non-Latin watermark text): pages redrawn as images.
     (out, ms) = await timed(() => PdfTools.stampPages(vec5, stamps));
+    writeOut('stamp', 'watermark_image_vec5.pdf', out);
+    csv.add({'case': 'watermark_image_fallback', 'input': 'vec_5_a4', 'stamped_pages': 'all', 'in_bytes': vec5.length,
+      'out_bytes': out.length, 'median_ms': ms, 'file': 'watermark_image_vec5.pdf'});
+    // Default path for Latin text (what WatermarkPdfScreen uses): vector text.
+    (out, ms) = await timed(() => PdfTools.watermarkPages(vec5,
+        watermark: 'BENCHMARK COPY', pageNumbers: true));
     writeOut('stamp', 'watermark_vec5.pdf', out);
     csv.add({'case': 'watermark', 'input': 'vec_5_a4', 'stamped_pages': 'all', 'in_bytes': vec5.length,
       'out_bytes': out.length, 'median_ms': ms, 'file': 'watermark_vec5.pdf'});
+    // rich_features.pdf: bookmarks, links, forms and metadata must survive.
+    out = await PdfTools.watermarkPages(rich, watermark: 'BENCHMARK COPY', pageNumbers: true);
+    writeOut('stamp', 'watermark_rich.pdf', out);
+    csv.add({'case': 'watermark_rich', 'input': 'rich_features', 'stamped_pages': 'all', 'in_bytes': rich.length,
+      'out_bytes': out.length, 'file': 'watermark_rich.pdf'});
     writeOut('stamp', 'watermark_stamp.png', watermarkPng(sizes.first.width / sizes.first.height));
     csv.save();
   });

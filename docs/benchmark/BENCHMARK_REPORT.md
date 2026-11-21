@@ -486,3 +486,37 @@ Everything above is the baseline at `5ca8c7c` and stays unchanged. Two defects w
 - **Robustness:** 8 → 10 for Compress, Merge, Split, Organise, Fill & sign, Redact and Watermark; 6 → 8 for PDF to images and OCR.
 - **Unlock PDF:** 96 → **100**.
 - **Still open in robustness:** `renderPages` on a zero-page PDF returns an empty list without a message, which is why PDF to images and OCR are at 8, not 10.
+
+---
+
+## 12. Addendum – Watermark & page numbers drawn as vector text (gap #4)
+
+**Fix:** a new `PdfTools.watermarkPages()` adds the watermark and page numbers as real text objects on top of each existing page, through PDFium's page-editing API.
+- It reaches PDFium via pdfrx's native document handle and runs on pdfrx's PDFium worker isolate.
+- The look matches before: a diagonal bold watermark, 5–60 % opacity, "Page n of N" or "n" at the bottom centre.
+- It handles page rotation (0/90/180/270°), and the result is saved with pdfrx's `encodePdf`.
+- Pages are no longer redrawn as images. `WatermarkPdfScreen` uses this path for Latin (WinAnsi) watermark text.
+- Text in other scripts (e.g. Hindi) still needs the phone's fonts, so it keeps the old image path, and the screen says so.
+- `pdfium_dart` and `ffi`, already transitive dependencies of pdfrx at the same versions, are now declared in `pubspec.yaml`; `pubspec.lock` versions are unchanged.
+
+**Tests:** `test/tools/vector_watermark_test.dart` adds 9 tests: text kept, watermark faint but visible, numbers bottom-centre on portrait, landscape and 90/180/270°-rotated pages, and Latin-only input. `tier2_screens_test.dart` adds 2 assertions to an existing test plus 1 new test: page text is kept with no image warning, and the Hindi fallback works and warns.
+
+**[FACT]** The full suite passes (251 tests) and `flutter analyze --fatal-infos` is clean.
+
+**Re-measurement** (benchmark test 05, then `run_post.py stamp` and `score.py`, cumulative with §10–11) [62_fix_watermark/]:
+
+| 5-page vector PDF | Before | After | qpdf `--overlay` (reference) |
+|---|---|---|---|
+| Output bytes (×input) | 1,594,824 (268×) | 9,762 (1.64×) | 9,053 (1.52×) |
+| Pages with original text kept | 0/5 | 5/5 | 5/5 |
+| Time | 4,609 ms | 4 ms | 27 ms |
+| Page number centre (x / width) | – | 0.497 | 0.501 |
+
+**[FACT]** rich_features.pdf, watermarked: outline 3/3, links 6/6, text annotations 3/3, AcroForm fields 2/2, Title/Author kept; `qpdf --check` passes. The page numbers are selectable text ("Page 1 of 3") [62_fix_watermark/watermark_rich_features.txt].
+
+**Scoring correction:** `score.py` had hard-coded 0 for the watermark's text-kept and size sub-scores. They are now computed from the metrics. The baseline is unchanged: 0/5 pages and 268× still score 0, and the overall is still 71.6.
+
+**Score changes:**
+- **Watermark & page numbers:** 61.3 → **85.0**, Below → **At standard** (quality 8.3 → 20, performance 0 → 10).
+- **Overall:** 74.2 → **75.2**.
+- **Still open for this tool:** image watermarks, position, rotation and page-range options (parity 3/9).

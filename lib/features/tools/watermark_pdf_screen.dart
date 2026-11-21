@@ -27,7 +27,7 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
   bool _busy = false;
   String _stage = '';
 
-  /// Every page is redrawn, so keep jobs a sensible size.
+  /// Non-Latin watermarks redraw every page, so keep jobs a sensible size.
   static const maxPages = 60;
 
   @override
@@ -72,6 +72,35 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
       _file != null &&
       (_numbers || (_watermark && _text.text.trim().isNotEmpty));
 
+  /// Watermark and numbers as page images (for scripts other than Latin).
+  Future<List<PageStamp>> _imageStamps(String text) async {
+    final stamps = <PageStamp>[];
+    final total = _sizes.length;
+    for (var i = 0; i < total; i++) {
+      final aspect = _sizes[i].width / _sizes[i].height;
+      if (text.isNotEmpty) {
+        final wm = await StampRenderer.watermark(text,
+            pageAspect: aspect, opacity: _opacity);
+        stamps.add(PageStamp(
+            pageIndex: i, png: wm.png, left: 0, top: 0, width: 1, height: 1));
+      }
+      if (_numbers) {
+        final n =
+            await StampRenderer.pageNumber(i + 1, total, ofTotal: _ofTotal);
+        final width = _ofTotal ? 0.16 : 0.04;
+        final height = width * aspect / n.aspect;
+        stamps.add(PageStamp(
+            pageIndex: i,
+            png: n.png,
+            left: (1 - width) / 2,
+            top: 1 - height - 0.025,
+            width: width,
+            height: height));
+      }
+    }
+    return stamps;
+  }
+
   Future<void> _run() async {
     final f = _file;
     if (f == null || !_ready || _busy) return;
@@ -81,31 +110,18 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
           'Adding to ${_sizes.length} page${_sizes.length == 1 ? '' : 's'}…';
     });
     try {
-      final stamps = <PageStamp>[];
-      final total = _sizes.length;
-      for (var i = 0; i < total; i++) {
-        final aspect = _sizes[i].width / _sizes[i].height;
-        if (_watermark && _text.text.trim().isNotEmpty) {
-          final wm = await StampRenderer.watermark(_text.text.trim(),
-              pageAspect: aspect, opacity: _opacity);
-          stamps.add(PageStamp(
-              pageIndex: i, png: wm.png, left: 0, top: 0, width: 1, height: 1));
-        }
-        if (_numbers) {
-          final n =
-              await StampRenderer.pageNumber(i + 1, total, ofTotal: _ofTotal);
-          final width = _ofTotal ? 0.16 : 0.04;
-          final height = width * aspect / n.aspect;
-          stamps.add(PageStamp(
-              pageIndex: i,
-              png: n.png,
-              left: (1 - width) / 2,
-              top: 1 - height - 0.025,
-              width: width,
-              height: height));
-        }
-      }
-      final out = await PdfTools.stampPages(f.bytes, stamps);
+      final text = _watermark ? _text.text.trim() : '';
+      // Latin text is added as real text on top of each page (text stays
+      // selectable, file stays small). Other scripts need the phone's fonts,
+      // so those pages are redrawn as images instead.
+      final vector = PdfTools.vectorTextSupported(text);
+      final out = vector
+          ? await PdfTools.watermarkPages(f.bytes,
+              watermark: text,
+              opacity: _opacity,
+              pageNumbers: _numbers,
+              ofTotal: _ofTotal)
+          : await PdfTools.stampPages(f.bytes, await _imageStamps(text));
       final base = f.name.toLowerCase().endsWith('.pdf')
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
@@ -122,8 +138,9 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
                 out,
                 'application/pdf'),
           ],
-          warnings: const [
-            'Every page is saved as an image, so text in this copy can\'t be selected. Keep your original.',
+          warnings: [
+            if (!vector)
+              'This watermark uses letters the PDF\'s built-in fonts can\'t show, so every page is saved as an image and its text can\'t be selected. Keep your original.',
           ],
         ),
       ));

@@ -1,10 +1,13 @@
+import 'dart:ffi' as ffi;
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:ffi/ffi.dart' show Arena, StringUtf8Pointer, using;
 import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart' as pdfw;
 import 'package:pdf/widgets.dart' as pw;
+import 'package:pdfium_dart/pdfium_dart.dart' as pdfium;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../utils/image_quality.dart';
@@ -397,6 +400,54 @@ class PdfTools {
     });
   }
 
+  /// True when [text] can be drawn with the PDF standard fonts (WinAnsi:
+  /// printable ASCII and Latin-1). Other scripts need [stampPages].
+  static bool vectorTextSupported(String text) => text.runes
+      .every((r) => (r >= 32 && r <= 126) || (r >= 160 && r <= 255));
+
+  /// Adds a diagonal [watermark] and/or page numbers to every page as real
+  /// (vector) text on top of the existing content. Unlike [stampPages],
+  /// pages are not redrawn as images: text stays selectable, the file stays
+  /// small, and bookmarks, links and forms are kept.
+  ///
+  /// [watermark] must pass [vectorTextSupported]. [opacity] is clamped to
+  /// 0.05–0.6. Page numbers read "Page 3 of 10" ([ofTotal]) or "3", bottom
+  /// centre.
+  static Future<Uint8List> watermarkPages(
+    Uint8List pdf, {
+    String? watermark,
+    double opacity = 0.18,
+    bool pageNumbers = false,
+    bool ofTotal = true,
+  }) async {
+    final text = watermark?.trim() ?? '';
+    if (text.isEmpty && !pageNumbers) {
+      throw const PdfToolException('Add a watermark or page numbers first.');
+    }
+    if (!vectorTextSupported(text)) {
+      throw ArgumentError.value(watermark, 'watermark',
+          'contains characters the standard PDF fonts cannot draw');
+    }
+    final doc = await _open(pdf);
+    try {
+      final handle = await doc.useNativeDocumentHandle((h) => h);
+      // PDFium calls back into font callbacks that pdfrx registered in its
+      // worker isolate, so the editing must run there.
+      final ok = await PdfrxEntryFunctions.instance.compute(_drawWatermark, (
+        doc: handle,
+        module: Pdfrx.pdfiumModulePath,
+        text: text,
+        alpha: (opacity.clamp(0.05, 0.6) * 255).round(),
+        numbers: pageNumbers,
+        ofTotal: ofTotal,
+      ));
+      if (!ok) throw const PdfToolException('A page could not be changed.');
+      return await doc.encodePdf();
+    } finally {
+      await doc.dispose();
+    }
+  }
+
   /// Fill & sign: draws [stamps] onto their pages. Pages with stamps are
   /// redrawn as images at [dpi] (so the signature can't be lifted off);
   /// all other pages are kept exactly as they were.
@@ -460,4 +511,108 @@ class PdfTools {
     }
     return Uint8List.fromList(img.encodeJpg(canvas, quality: 92));
   }
+}
+
+typedef _WatermarkJob = ({
+  int doc,
+  String? module,
+  String text,
+  int alpha,
+  bool numbers,
+  bool ofTotal,
+});
+
+/// Runs in pdfrx's PDFium worker isolate (see [PdfTools.watermarkPages]).
+/// Returns false when a page could not be changed.
+bool _drawWatermark(_WatermarkJob job) {
+  final p = pdfium.getPdfium(modulePath: job.module);
+  final d = pdfium.FPDF_DOCUMENT.fromAddress(job.doc);
+  final total = p.FPDF_GetPageCount(d);
+  return using((Arena arena) {
+    final bold =
+        'Helvetica-Bold'.toNativeUtf8(allocator: arena).cast<ffi.Char>();
+    final regular = 'Helvetica'.toNativeUtf8(allocator: arena).cast<ffi.Char>();
+    final rect = arena<pdfium.FS_RECTF>();
+    final bl = arena<ffi.Float>(), bb = arena<ffi.Float>();
+    final br = arena<ffi.Float>(), bt = arena<ffi.Float>();
+
+    // New text object and its bounds at the identity matrix.
+    ({pdfium.FPDF_PAGEOBJECT obj, double cx, double cy, double w, double h})?
+        newText(ffi.Pointer<ffi.Char> font, double size, String s) {
+      final obj = p.FPDFPageObj_NewTextObj(d, font, size);
+      if (obj == ffi.nullptr) return null;
+      final units = s.codeUnits;
+      final w = arena<ffi.UnsignedShort>(units.length + 1);
+      for (var i = 0; i < units.length; i++) {
+        w[i] = units[i];
+      }
+      w[units.length] = 0;
+      if (p.FPDFText_SetText(obj, w) == 0 ||
+          p.FPDFPageObj_GetBounds(obj, bl, bb, br, bt) == 0) {
+        p.FPDFPageObj_Destroy(obj);
+        return null;
+      }
+      return (
+        obj: obj,
+        cx: (bl.value + br.value) / 2,
+        cy: (bb.value + bt.value) / 2,
+        w: br.value - bl.value,
+        h: bt.value - bb.value,
+      );
+    }
+
+    for (var i = 0; i < total; i++) {
+      final page = p.FPDF_LoadPage(d, i);
+      if (page == ffi.nullptr) return false;
+      try {
+        if (p.FPDF_GetPageBoundingBox(page, rect) == 0) return false;
+        final left = rect.ref.left, bottom = rect.ref.bottom;
+        final w = rect.ref.right - left, h = rect.ref.top - bottom;
+        final rot = math.max(0, p.FPDFPage_GetRotation(page)) % 4;
+        // Page size as shown (after /Rotate).
+        final dw = rot.isOdd ? h : w, dh = rot.isOdd ? w : h;
+        // Maps "as shown" coordinates back to page space.
+        final m = switch (rot) {
+          1 => (0.0, 1.0, -1.0, 0.0, left + w, bottom),
+          2 => (-1.0, 0.0, 0.0, -1.0, left + w, bottom + h),
+          3 => (0.0, -1.0, 1.0, 0.0, left, bottom + h),
+          _ => (1.0, 0.0, 0.0, 1.0, left, bottom),
+        };
+        void insert(pdfium.FPDF_PAGEOBJECT o) {
+          p.FPDFPageObj_Transform(o, m.$1, m.$2, m.$3, m.$4, m.$5, m.$6);
+          p.FPDFPage_InsertObject(page, o); // the page owns it now
+        }
+
+        if (job.text.isNotEmpty) {
+          // Same look as before: bold, about 11.7 % of the page width,
+          // shrunk to fit 80 % of the diagonal, rising left to right
+          // through the centre.
+          final t = newText(bold, dw * 140 / 1200, job.text);
+          if (t == null) return false;
+          p.FPDFPageObj_SetFillColor(t.obj, 0, 0, 0, job.alpha);
+          final diag = math.sqrt(dw * dw + dh * dh) * 0.8;
+          final k = math.min(1.0, diag / t.w);
+          final ang = math.atan2(dh, dw);
+          final cs = math.cos(ang) * k, sn = math.sin(ang) * k;
+          p.FPDFPageObj_Transform(t.obj, 1, 0, 0, 1, -t.cx, -t.cy);
+          p.FPDFPageObj_Transform(t.obj, cs, sn, -sn, cs, dw / 2, dh / 2);
+          insert(t.obj);
+        }
+        if (job.numbers) {
+          final label = job.ofTotal ? 'Page ${i + 1} of $total' : '${i + 1}';
+          final n = newText(regular, math.max(7.0, dw * 0.02), label);
+          if (n == null) return false;
+          p.FPDFPageObj_SetFillColor(n.obj, 0x33, 0x33, 0x33, 255);
+          // Bottom centre, 2.5 % of the height above the bottom edge.
+          p.FPDFPageObj_Transform(
+              n.obj, 1, 0, 0, 1, dw / 2 - n.cx, dh * 0.025 + n.h / 2 - n.cy);
+          insert(n.obj);
+        }
+        if (p.FPDFPage_GenerateContent(page) == 0) return false;
+      } finally {
+        p.FPDF_ClosePage(page);
+      }
+    }
+    return true;
+  });
 }

@@ -244,6 +244,31 @@ void main() {
       if (p.r < 230 && p.r > 120) grey++;
     }
     expect(grey, greaterThan(50));
+    // Latin watermark is real text: the page text stays selectable and no
+    // "saved as an image" warning is shown.
+    expect(t.widget<ToolOutputScreen>(find.byType(ToolOutputScreen)).warnings,
+        isEmpty);
+    final pageTexts = await texts(t, out);
+    for (final (i, s) in ['a', 'b', 'c'].indexed) {
+      expect(pageTexts[i], contains(s));
+      expect(pageTexts[i], contains('COPY'));
+    }
+  });
+
+  testWidgets('Watermark: non-Latin text falls back to page images',
+      (t) async {
+    phone(t);
+    final src = await textPdf(['a']);
+    await t.pumpWidget(
+        app(WatermarkPdfScreen(initialFile: PickedFile(src, 'doc.pdf'))));
+    await pumpUntilFound(t, find.text('Apply to 1 pages'));
+    await t.enterText(find.byType(TextField).first, 'गोपनीय');
+    await t.pump();
+    await tapAndWait(
+        t, find.text('Apply to 1 pages'), find.byType(ToolOutputScreen));
+    final screen = t.widget<ToolOutputScreen>(find.byType(ToolOutputScreen));
+    expect(screen.warnings.single, contains('saved as an image'));
+    expect((await t.runAsync(() => PdfTools.pageCount(screen.outputs.single.bytes)))!, 1);
   });
 
   testWidgets('Watermark: nothing chosen keeps the button off', (t) async {

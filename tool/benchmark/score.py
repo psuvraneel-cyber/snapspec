@@ -279,8 +279,10 @@ put_priv("Redact PDF", metadata_ok=rv["metadata_subject_leak"] == "False", note=
 # ======================================================== 11 Watermark
 ws = st[("watermark", "snapspec")]
 put("Watermark & page numbers", "gates", 30 if ws["valid_qpdf"] == "True" else 0, "output valid, watermark and number drawn on every page [14_stamp]")
-put("Watermark & page numbers", "quality", (0 + 0 + 25) / 3,
-    f"text kept {ws['original_text_kept_pages']}/5 pages vs vector overlay {wq['original_text_kept_pages']}/5 (0); size {ws['size_ratio']}x vs {wq['size_ratio']}x (0); watermark visible on both (25) [14_stamp]")
+w_text = ladder(1 - int(ws["original_text_kept_pages"]) / int(wq["original_text_kept_pages"]))
+w_size = ladder(float(ws["size_ratio"]) / float(wq["size_ratio"]) - 1)
+put("Watermark & page numbers", "quality", (w_text + w_size + 25) / 3,
+    f"text kept {ws['original_text_kept_pages']}/5 pages vs vector overlay {wq['original_text_kept_pages']}/5 ({w_text}); size {ws['size_ratio']}x vs {wq['size_ratio']}x ({w_size}); watermark visible on both (25) [14_stamp]")
 put("Watermark & page numbers", "parity", 15 * 3 / 9, "text ✓, transparency ✓, number format ✓; image watermark, position, rotation, page range, number position, number range ✗ → 3/9 [03_docs #21,#22]")
 put_rob("Watermark & page numbers", ["stampPages"])
 put("Watermark & page numbers", "performance", perf(int(ws["median_ms"]) / int(wq["median_ms"])), f"{ws['median_ms']} ms vs qpdf --overlay {wq['median_ms']} ms [14_stamp]")

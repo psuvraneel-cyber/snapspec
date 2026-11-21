@@ -1,0 +1,7 @@
+case,input,stamped_pages,in_bytes,out_bytes,median_ms,left,top,width,height,file
+fill_sign,vec_5_a4,2,5943,292162,364,0.55,0.8,0.3,0.08,sign_vec5_p2.pdf
+redact,rich_features,1,10113,139646,311,0.1,0.07,0.6,0.035,redact_rich_p1.pdf
+redact_scan,scan_5,1,4849502,4682520,479,0.1,0.07,0.8,0.05,redact_scan5_p1.pdf
+watermark_image_fallback,vec_5_a4,all,5943,1594824,3638,,,,,watermark_image_vec5.pdf
+watermark,vec_5_a4,all,5943,9762,4,,,,,watermark_vec5.pdf
+watermark_rich,rich_features,all,10113,11866,,,,,,watermark_rich.pdf

@@ -3992,3 +3992,56 @@ exiftool -j -GPS* -Orientation -Make -Model C:\Document Shrink\document_shrinkin
 exiftool -j -GPS* -Orientation -Make -Model C:\Document Shrink\document_shrinking_starter\build\benchmark\signature\signature_1_out.jpg
 exiftool -j -GPS* -Orientation -Make -Model C:\Document Shrink\document_shrinking_starter\build\benchmark\signature\signature_2_out.jpg
 exiftool -j -GPS* -Orientation -Make -Model C:\Document Shrink\document_shrinking_starter\build\benchmark\signature\signature_3_out.jpg
+# run_post.py stamp @ 2026-11-21T18:18:09
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_oiwlcdd3\r_5641146359218306292
+pdfinfo -f 1 -l 5 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdfinfo -f 1 -l 5 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf -
+pdftotext -enc UTF-8 -f 3 -l 3 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 3 -l 3 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf -
+pdftotext -enc UTF-8 -f 4 -l 4 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 4 -l 4 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf -
+pdftotext -enc UTF-8 -f 5 -l 5 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 5 -l 5 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf -
+pdfimages -list C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf
+pdftotext -enc UTF-8 -f 2 -l 2 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\sign_vec5_p2.pdf -
+qpdf --qdf --object-streams=disable C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_rich_p1.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_oiwlcdd3\redact_qdf.pdf
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_rich_p1.pdf -
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_rich_p1.pdf
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_rich_p1.pdf
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_rich_p1.pdf -
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\rich_features.pdf -
+pdftoppm -r 100 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_scan5_p1.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_oiwlcdd3\r_9018247088728739468
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_scan5_p1.pdf
+pdfimages -list C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_scan5_p1.pdf
+pdfimages -list C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdfimages -list C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\redact_scan5_p1.pdf
+qpdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf --overlay C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\wm_overlay.pdf -- C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf
+qpdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf --overlay C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\wm_overlay.pdf -- C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf
+qpdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf --overlay C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\wm_overlay.pdf -- C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf -
+pdftotext -enc UTF-8 -f 2 -l 2 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf -
+pdftotext -enc UTF-8 -f 3 -l 3 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf -
+pdftotext -enc UTF-8 -f 4 -l 4 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf -
+pdftotext -enc UTF-8 -f 5 -l 5 C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf -
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 2 -l 2 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 3 -l 3 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 4 -l 4 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 5 -l 5 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftoppm -r 100 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_oiwlcdd3\r_8437562891455331499
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\stamp\watermark_vec5.pdf
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf -
+pdftotext -enc UTF-8 -f 2 -l 2 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf -
+pdftotext -enc UTF-8 -f 3 -l 3 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf -
+pdftotext -enc UTF-8 -f 4 -l 4 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf -
+pdftotext -enc UTF-8 -f 5 -l 5 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf -
+pdftotext -enc UTF-8 -f 1 -l 1 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 2 -l 2 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 3 -l 3 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 4 -l 4 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftotext -enc UTF-8 -f 5 -l 5 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+pdftoppm -r 100 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_oiwlcdd3\r_29156858995072222
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\qpdf_overlay_vec5.pdf
