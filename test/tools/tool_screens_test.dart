@@ -417,6 +417,12 @@ void main() {
     expect(r.$4, isNull); // a single dot is not a signature
   });
 
+  test('file sizes read naturally, including tiny files', () {
+    expect(formatBytes(41), '41 bytes');
+    expect(formatBytes(2048), '2.0 KB');
+    expect(formatBytes(3 * 1024 * 1024), '3.0 MB');
+  });
+
   test('dates follow the locale', () {
     final d = DateTime(2026, 3, 7);
     expect(StampRenderer.today(const Locale('en', 'US'), d), '03/07/2026');

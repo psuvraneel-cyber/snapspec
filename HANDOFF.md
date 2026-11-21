@@ -5,7 +5,7 @@ Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-
 - **App name:** SnapSpec: Photo & PDF Tools
 - **Package / applicationId:** `com.suvraneel.snapspec` (Dart package name in pubspec is still `document_shrinking` – imports use `package:document_shrinking/...`; that is fine, do not rename)
 - **Flutter:** 3.41.x stable, Dart 3.x, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's bundled JBR is Java 25 and breaks Gradle CLI)
-- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **214 passing** · debug APK builds (`android-x64`).
+- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **215 passing** · debug APK builds (`android-x64`).
 - **Version control:** initialized on `main` and published to private GitHub repo `psuvraneel-cyber/snapspec`. `website/` is ignored (`/website/`) because it is its own separate GitHub Pages repo; `android/key.properties` and `*.jks` are ignored by `android/.gitignore`.
 
 ---
@@ -106,4 +106,6 @@ Evidence: `docs/audit/fix_evidence/final_debug_permissions.txt`. The release man
 - **Website:** `website/snapspec/index.html` and `privacy.html` updated for the new features **locally – not pushed yet** (needs the owner's OK).
 - **Size:** release APK ~54 MB with all ABIs (ML Kit face + text models, PDFium); Play bundles deliver one ABI.
 - **Tests:** `test/tools/` (engines on real PDFium, encrypted fixture `test/fixtures/locked_secret.pdf`, every screen end to end, accessibility), `test/ui/rebrand_test.dart`. `.gitattributes` marks binaries so fixtures stay byte-exact.
-- **Device check:** see the latest session notes; run the scanner, OCR, face detection and background removal on a real phone before release.
+- **Device check (emulator, release APK with R8):** verified Home rebrand, Tools tab, Merge (PDFium), OCR on PDF pages (ML Kit read 'Beta page 1-3' exactly), searchable PDF + txt, Unlock. Not verified on a device: document scanner and background removal (need current Google Play services; the emulator's is out of date) and passport face detection. Test these on a real phone before release.
+- **R8:** `proguard-rules.pro` has specific `-dontwarn` lines for ML Kit's optional script models. Release manifest has no CAMERA permission (`docs/audit/fix_evidence/final_release_permissions.txt`).
+- **Size option (owner decision):** switching ML Kit text recognition and face detection to the Play-services (unbundled) variants would save ~19 MB per ABI; models then download on first use.

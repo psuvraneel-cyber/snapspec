@@ -32,7 +32,9 @@ class ToolOutput {
 
 String formatBytes(int bytes) => bytes >= 1024 * 1024
     ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
-    : '${(bytes / 1024).toStringAsFixed(1)} KB';
+    : bytes >= 1024
+        ? '${(bytes / 1024).toStringAsFixed(1)} KB'
+        : '$bytes bytes';
 
 /// Limits that keep big jobs from exhausting phone memory.
 class ToolLimits {
