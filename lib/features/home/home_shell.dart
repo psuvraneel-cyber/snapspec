@@ -60,7 +60,10 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(onOpenVault: () => setState(() => _index = 2)),
+          HomeScreen(
+            onOpenVault: () => setState(() => _index = 2),
+            onOpenTools: () => setState(() => _index = 1),
+          ),
           const ToolsScreen(),
           VaultHistoryScreen(onGoHome: () => setState(() => _index = 0)),
           const SettingsScreen(),

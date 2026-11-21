@@ -1,31 +1,31 @@
 # SnapSpec: Photo & PDF Tools
 
-Android app (Flutter) that fits photos, signatures and PDFs to the exact rules of
-online application portals: pixel size, KB window, DPI and format. All processing
-happens on the phone; files are never uploaded. The app is free and shows Google
-AdMob ads, so it needs an internet connection.
+Private PDF and photo tools for Android (Flutter). Every tool works on the phone;
+nothing the user opens is uploaded. The app is free and shows Google AdMob ads, so
+it needs an internet connection.
 
 Package: `com.suvraneel.snapspec` · Version 1.0.0 · English only.
 
 ## Features
 
-- **Portal-first flow:** pick a portal (156 catalogue presets), see its document
-  checklist, fit each slot, keep results in the on-device Vault.
-- **Image engine:** aspect-safe crop (photos) or fit (signatures), area-average
-  downscaling, paper clean-up that flattens shadows and crops to the ink,
-  binary search for the KB window, JFIF DPI patching, lossless padding up to the
-  minimum size, optional name/date strip.
-- **PDF engine:** combine photos, scans and PDFs (up to 20 pages, 60 MB), keep an
-  already-fitting PDF untouched, otherwise rebuild pages, preferring lower
-  resolution over heavy JPEG compression, with a scanner look for photographed
-  pages.
-- **Honest results:** the Result screen re-reads the output file itself (format,
-  pixels, KB, DPI, PDF structure) and lists quality warnings (heavy compression,
-  image filling only part of the box, unreadable pages).
-- Share files into the app from other apps; Save to Gallery / Files; Share.
-- Light, dark and high-contrast themes; WCAG AA contrast; 48 dp touch targets.
-- Ads: banners away from Studio and Save/Share, an opt-in rewarded ad per saved
-  file, a capped interstitial; Google UMP consent.
+- **Tools tab (on-device):**
+  - PDF: scan document (ML Kit document scanner), images to PDF, merge, split &
+    extract, organise pages, PDF to images, fill & sign, extract text (OCR) and
+    searchable PDF, redact, watermark & page numbers, unlock PDF, compress PDF.
+    Merge/split/organise use PDFium (pdfrx) and keep text selectable.
+  - Photos: passport & visa photos (US, UK, Canada, Australia, India e-Visa; rules
+    from official pages, see `docs/id_photo_sources.md`), convert & resize images
+    (HEIC to JPG, KB/MB limits), remove background (ML Kit subject segmentation),
+    straighten a photo, resize photo to KB, signature cleaner.
+- **Forms with exact size rules:** 156 exam/ID portal presets (14 verified against
+  official notices, `docs/presets_verification.md`), image and PDF engines that hit
+  pixel/KB/DPI windows and re-check the output.
+- **Privacy-first:** Home leads with a privacy card and a plain-English Privacy
+  promise screen; ads and ML Kit statistics are disclosed honestly.
+- Vault on the device, share-in from other apps, light/dark/high-contrast themes,
+  WCAG AA contrast, 48 dp targets, 200% text tested.
+- Ads: banners away from editors and Save/Share, one opt-in rewarded ad per saved
+  result, capped interstitial, Google UMP consent.
 
 ## Architecture
 

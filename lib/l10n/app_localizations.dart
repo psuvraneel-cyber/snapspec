@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search exam or ID'**
+  /// **'Search tools, forms or exams'**
   String get searchHint;
 
   /// No description provided for @addNameDopSlate.
@@ -151,19 +151,19 @@ abstract class AppLocalizations {
   /// No description provided for @homeHeadline.
   ///
   /// In en, this message translates to:
-  /// **'What are you applying for?'**
+  /// **'Private PDF & photo tools'**
   String get homeHeadline;
 
   /// No description provided for @searchExamOrId.
   ///
   /// In en, this message translates to:
-  /// **'Search exam or ID'**
+  /// **'Search tools, forms or exams'**
   String get searchExamOrId;
 
   /// No description provided for @privacyLine.
   ///
   /// In en, this message translates to:
-  /// **'Your documents are processed on your phone, never uploaded.'**
+  /// **'Your files are processed on your phone, never uploaded.'**
   String get privacyLine;
 
   /// No description provided for @continueWhereLeft.
@@ -187,7 +187,7 @@ abstract class AppLocalizations {
   /// No description provided for @popularThisSeason.
   ///
   /// In en, this message translates to:
-  /// **'Popular portals'**
+  /// **'Forms with exact size rules'**
   String get popularThisSeason;
 
   /// No description provided for @viewAll.
@@ -199,13 +199,13 @@ abstract class AppLocalizations {
   /// No description provided for @quickTools.
   ///
   /// In en, this message translates to:
-  /// **'Quick tools'**
+  /// **'Popular tools'**
   String get quickTools;
 
   /// No description provided for @browseByCategory.
   ///
   /// In en, this message translates to:
-  /// **'Browse by category'**
+  /// **'Browse forms by category'**
   String get browseByCategory;
 
   /// No description provided for @navHome.
@@ -235,7 +235,7 @@ abstract class AppLocalizations {
   /// No description provided for @findYourPortal.
   ///
   /// In en, this message translates to:
-  /// **'Find your portal'**
+  /// **'Search'**
   String get findYourPortal;
 }
 

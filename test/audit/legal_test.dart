@@ -46,6 +46,8 @@ void main() {
     expect(find.text('Privacy policy'), findsOneWidget);
     expect(find.text('Terms and conditions'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Not affiliated with any government'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Not affiliated with any government'));
     await tester.pumpAndSettle();
     expect(find.textContaining('acting on behalf of'), findsOneWidget);

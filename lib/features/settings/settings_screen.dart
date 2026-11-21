@@ -8,6 +8,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
+import '../privacy/privacy_promise_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -48,6 +49,52 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(Space.lg),
         children: [
+          label('Privacy'),
+          card([
+            ListTile(
+              leading: Icon(Icons.verified_user_outlined, color: c.verified),
+              title: const Text('Privacy promise'),
+              subtitle: const Text(
+                  'How SnapSpec handles your files, in plain English'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const PrivacyPromiseScreen())),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.lock_outline, color: c.verified),
+              title: Text(l10n?.privacyLine ??
+                  'Your files are processed on your phone, never uploaded.'),
+              subtitle: const Text(
+                  'Photos, signatures and PDFs stay on this device.'),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.campaign_outlined, color: c.primary),
+              title: const Text('Ads keep SnapSpec free'),
+              subtitle: const Text(
+                  'SnapSpec needs the internet to show ads from Google AdMob. '
+                  'Google may use your device\'s advertising ID to show and measure ads.'),
+            ),
+            FutureBuilder<bool>(
+              future: ads.privacyOptionsRequired(),
+              builder: (context, snap) {
+                if (snap.data != true) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    Divider(height: 1, color: c.border),
+                    ListTile(
+                      leading: Icon(Icons.tune, color: c.primary),
+                      title: const Text('Privacy choices'),
+                      subtitle: const Text('Change your ad consent'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => ads.showPrivacyOptions(),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ]),
           label('Display'),
           card([
             Padding(
@@ -96,42 +143,6 @@ class SettingsScreen extends ConsumerWidget {
               value: highContrast,
               onChanged: (v) =>
                   ref.read(highContrastProvider.notifier).state = v,
-            ),
-          ]),
-          label('Privacy'),
-          card([
-            ListTile(
-              leading: Icon(Icons.lock_outline, color: c.verified),
-              title: Text(l10n?.privacyLine ??
-                  'Your documents are processed on your phone, never uploaded.'),
-              subtitle: const Text(
-                  'Photos, signatures and PDFs stay on this device.'),
-            ),
-            Divider(height: 1, color: c.border),
-            ListTile(
-              leading: Icon(Icons.campaign_outlined, color: c.primary),
-              title: const Text('Ads keep SnapSpec free'),
-              subtitle: const Text(
-                  'SnapSpec needs the internet to show ads from Google AdMob. '
-                  'Google may use your device\'s advertising ID to show and measure ads.'),
-            ),
-            FutureBuilder<bool>(
-              future: ads.privacyOptionsRequired(),
-              builder: (context, snap) {
-                if (snap.data != true) return const SizedBox.shrink();
-                return Column(
-                  children: [
-                    Divider(height: 1, color: c.border),
-                    ListTile(
-                      leading: Icon(Icons.tune, color: c.primary),
-                      title: const Text('Privacy choices'),
-                      subtitle: const Text('Change your ad consent'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => ads.showPrivacyOptions(),
-                    ),
-                  ],
-                );
-              },
             ),
           ]),
           label('About & legal'),

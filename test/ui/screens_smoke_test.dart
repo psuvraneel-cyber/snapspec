@@ -72,7 +72,7 @@ void main() {
       await tester.pumpWidget(createTestApp(home: const HomeSearchScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Find your portal'), findsOneWidget);
+      expect(find.text('Search'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
 
       // Search for SSC
@@ -105,7 +105,7 @@ void main() {
         child: DocumentShrinkingApp(settingsStore: store),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('What are you applying for?'), findsOneWidget);
+      expect(find.text('Private PDF & photo tools'), findsOneWidget);
       AppColors colors() =>
           AppColors.of(tester.element(find.byType(HomeShell)));
       expect(colors().highContrast, isFalse);
@@ -303,7 +303,12 @@ void main() {
       await tester.pumpWidget(createTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Popular portals'), findsOneWidget);
+      // Privacy-first Home: tools lead, form presets follow.
+      expect(find.text('Your files never leave your phone'), findsOneWidget);
+      expect(find.text('Popular tools'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('SSC CGL'), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Forms with exact size rules'), findsOneWidget);
       expect(find.text('SSC CGL'), findsOneWidget);
       expect(find.text('Passport'), findsOneWidget);
       // No continue card without vault history
@@ -317,7 +322,10 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Search exam or ID'));
+      await tester.scrollUntilVisible(
+          find.text('Search tools, forms or exams'), -200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Search tools, forms or exams'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeSearchScreen), findsOneWidget);
     });

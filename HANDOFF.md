@@ -1,11 +1,11 @@
-# SnapSpec – Handoff (20 Nov 2026)
+# SnapSpec – Handoff (21 Nov 2026)
 
 Flutter Android app that fits photos, signatures and PDFs to Indian exam / govt-ID portal rules (px, KB window, DPI), processed on-device, monetised with Google AdMob.
 
 - **App name:** SnapSpec: Photo & PDF Tools
 - **Package / applicationId:** `com.suvraneel.snapspec` (Dart package name in pubspec is still `document_shrinking` – imports use `package:document_shrinking/...`; that is fine, do not rename)
 - **Flutter:** 3.41.x stable, Dart 3.x, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's bundled JBR is Java 25 and breaks Gradle CLI)
-- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **100 passing** (84.03 % line coverage) · debug APK builds (`android-x64`).
+- **State of quality gates:** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **214 passing** · debug APK builds (`android-x64`).
 - **Version control:** initialized on `main` and published to private GitHub repo `psuvraneel-cyber/snapspec`. `website/` is ignored (`/website/`) because it is its own separate GitHub Pages repo; `android/key.properties` and `*.jks` are ignored by `android/.gitignore`.
 
 ---
@@ -96,3 +96,14 @@ Evidence: `docs/audit/fix_evidence/final_debug_permissions.txt`. The release man
 - Correction: AUD-J1 (`FOREGROUND_SERVICE` from WorkManager via Google Mobile Ads) is Low/Medium, not High — `SystemForegroundService` declares no `foregroundServiceType`.
 - Next step: run `FIX_AUDIT_ANTIGRAVITY_PROMPT.md` (18 tasks, re-score at the end → `docs/audit/FIX_REPORT.md`).
 - Antigravity stopped after Task 2 (per user). Claude finished Tasks 2–12 and 17 plus a compression rewrite (commits `97f453d`..HEAD). Compression: area-average resize, real paper clean-up with ink crop, PDF resolution-before-quality, quality warnings on the Result screen; regression tests `test/engine/image_quality_test.dart`.
+
+## Tools and rebrand (21 Nov 2026)
+
+- **Tier 1:** Tools tab (`lib/features/tools/`), PDF engine on PDFium (`lib/core/pdf/pdf_tools.dart`, pdfrx 2.4.5; app sets `PdfTools.initializer = pdfrxFlutterInitialize`, tests use `pdfrxInitialize`), page ranges, ID photos (`lib/core/photo/id_photo.dart`), converter, shared `ToolOutputScreen` (one rewarded ad per result).
+- **Tier 2:** OCR + searchable PDF (`searchable_pdf.dart`, ML Kit text recognition), redact / watermark / page numbers (flatten via `PdfTools.stampPages`), unlock (`PdfTools.unlock`), background removal (`cutout.dart`, ML Kit subject segmentation from Play services), straighten (`perspective.dart`). ML calls are injected (`ml_services.dart`) so screens are tested with fake results.
+- **Not buildable yet:** adding a password to a PDF (no open-source encryption writer).
+- **Rebrand:** privacy-first Home (header, `PrivacyCard`, `PopularToolsGrid`, forms moved below), `PrivacyPromiseScreen`, Settings lists Privacy first, search finds tools, boot tagline "Private PDF & photo tools", Play listing rewritten.
+- **Website:** `website/snapspec/index.html` and `privacy.html` updated for the new features **locally – not pushed yet** (needs the owner's OK).
+- **Size:** release APK ~54 MB with all ABIs (ML Kit face + text models, PDFium); Play bundles deliver one ABI.
+- **Tests:** `test/tools/` (engines on real PDFium, encrypted fixture `test/fixtures/locked_secret.pdf`, every screen end to end, accessibility), `test/ui/rebrand_test.dart`. `.gitattributes` marks binaries so fixtures stay byte-exact.
+- **Device check:** see the latest session notes; run the scanner, OCR, face detection and background removal on a real phone before release.

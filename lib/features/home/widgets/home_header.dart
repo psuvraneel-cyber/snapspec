@@ -54,13 +54,28 @@ class HomeHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.xl),
                 Text(
-                  l10n?.homeHeadline ?? 'What are you applying for?',
+                  l10n?.homeHeadline ?? 'Private PDF & photo tools',
                   style: AppText.display.copyWith(color: c.onHeader),
+                ),
+                const SizedBox(height: Space.sm),
+                Row(
+                  children: [
+                    Icon(Icons.lock_outline,
+                        size: 16, color: c.onHeader.withValues(alpha: 0.9)),
+                    const SizedBox(width: Space.xs),
+                    Flexible(
+                      child: Text(
+                        'Everything happens on your phone. Nothing is uploaded.',
+                        style: AppText.body
+                            .copyWith(color: c.onHeader.withValues(alpha: 0.9)),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: Space.xl),
                 Semantics(
                   button: true,
-                  label: l10n?.searchExamOrId ?? 'Search exam or ID',
+                  label: l10n?.searchExamOrId ?? 'Search tools, forms or exams',
                   excludeSemantics: true,
                   child: Material(
                     color: c.surface,
@@ -86,7 +101,8 @@ class HomeHeader extends StatelessWidget {
                               const SizedBox(width: Space.md),
                               Flexible(
                                 child: Text(
-                                  l10n?.searchExamOrId ?? 'Search exam or ID',
+                                  l10n?.searchExamOrId ??
+                                      'Search tools, forms or exams',
                                   style:
                                       AppText.body.copyWith(color: c.mutedInk),
                                 ),

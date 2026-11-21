@@ -13,15 +13,16 @@ import '../portal/portal_screen.dart';
 import 'widgets/home_header.dart';
 import 'widgets/continue_section.dart';
 import 'widgets/popular_grid.dart';
-import 'widgets/quick_tools_rail.dart';
+import 'widgets/popular_tools.dart';
 import 'widgets/category_list.dart';
 import 'widgets/legal_footer.dart';
 
 /// Portal-first home ("Bold & Warm" direction).
 class HomeScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenVault;
+  final VoidCallback? onOpenTools;
 
-  const HomeScreen({super.key, this.onOpenVault});
+  const HomeScreen({super.key, this.onOpenVault, this.onOpenTools});
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -97,19 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     Space.xl, Space.md, Space.xl, Space.xxl),
                 sliver: SliverList.list(
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.lock_outline, size: 16, color: c.verified),
-                        const SizedBox(width: Space.sm),
-                        Flexible(
-                          child: Text(
-                            l10n?.privacyLine ??
-                                'Your documents are processed on your phone, never uploaded.',
-                            style: AppText.caption.copyWith(color: c.mutedInk),
-                          ),
-                        ),
-                      ],
-                    ),
+                    const PrivacyCard(),
                     if (!_loaded)
                       const HomeSkeleton()
                     else ...[
@@ -119,16 +108,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onOpen: _openPortal,
                       ),
                       HomeSectionTitle(
-                        l10n?.popularThisSeason ?? 'Popular portals',
+                        l10n?.quickTools ?? 'Popular tools',
+                        trailing: TextButton(
+                          onPressed: widget.onOpenTools,
+                          child: const Text('All tools'),
+                        ),
+                      ),
+                      const PopularToolsGrid(),
+                      const AdBannerSlot(placement: BannerPlacement.inline),
+                      HomeSectionTitle(
+                        l10n?.popularThisSeason ??
+                            'Forms with exact size rules',
                         trailing: TextButton(
                           onPressed: () => _openSearch(category: 'All'),
                           child: Text(l10n?.viewAll ?? 'View all'),
                         ),
                       ),
+                      Text(
+                        'Exams and ID portals with strict photo, signature and PDF rules.',
+                        style: AppText.caption.copyWith(color: c.mutedInk),
+                      ),
+                      const SizedBox(height: Space.sm),
                       PopularGrid(groups: popular, onOpen: _openPortal),
-                      const AdBannerSlot(placement: BannerPlacement.inline),
-                      HomeSectionTitle(l10n?.quickTools ?? 'Quick tools'),
-                      const QuickToolsRail(),
                       HomeSectionTitle(
                           l10n?.browseByCategory ?? 'Browse by category'),
                       CategoryList(

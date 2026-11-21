@@ -163,7 +163,7 @@ class BootScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: Space.xs),
                     Text(
-                      'Fit any document to any portal',
+                      'Private PDF & photo tools',
                       style: AppText.body.copyWith(color: splashSubtitle),
                     ),
                     const SizedBox(height: Space.xxl),

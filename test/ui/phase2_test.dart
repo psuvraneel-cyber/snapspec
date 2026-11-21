@@ -116,7 +116,7 @@ void main() {
       );
 
       final screens = <(Widget, String, String?)>[
-        (const HomeSearchScreen(), 'Find your portal', null),
+        (const HomeSearchScreen(), 'Search', null),
         (PortalScreen(portalName: preset.portalName), 'SSC CGL', null),
         (const VaultHistoryScreen(), 'Your Vault', '0 files on this phone'),
         (const SettingsScreen(), 'Settings', null),
@@ -165,7 +165,7 @@ void main() {
 
       await tester.tap(find.text('Fit your first document'));
       await tester.pumpAndSettle();
-      expect(find.text('What are you applying for?'), findsOneWidget);
+      expect(find.text('Private PDF & photo tools'), findsOneWidget);
     });
 
     testWidgets('Vault standalone without onGoHome hides the CTA button',
@@ -397,6 +397,15 @@ void main() {
 
       // Open Settings and choose Dark
       await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      // Privacy is listed first now; scroll to the Display options.
+      await tester.scrollUntilVisible(find.text('Dark'), 200,
+          scrollable: find
+              .descendant(
+                  of: find.byType(SettingsScreen),
+                  matching: find.byType(Scrollable))
+              .first);
+      await tester.ensureVisible(find.text('Dark'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();

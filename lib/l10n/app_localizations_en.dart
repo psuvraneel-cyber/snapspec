@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'SnapSpec: Photo & PDF Tools';
 
   @override
-  String get searchHint => 'Search exam or ID';
+  String get searchHint => 'Search tools, forms or exams';
 
   @override
   String get addNameDopSlate => 'Add Candidate Name & Date of Photo Slate';
@@ -37,14 +37,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedSuccess => 'Saved to Verified Vault successfully!';
 
   @override
-  String get homeHeadline => 'What are you applying for?';
+  String get homeHeadline => 'Private PDF & photo tools';
 
   @override
-  String get searchExamOrId => 'Search exam or ID';
+  String get searchExamOrId => 'Search tools, forms or exams';
 
   @override
   String get privacyLine =>
-      'Your documents are processed on your phone, never uploaded.';
+      'Your files are processed on your phone, never uploaded.';
 
   @override
   String get continueWhereLeft => 'Continue where you left off';
@@ -58,16 +58,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resume => 'Resume';
 
   @override
-  String get popularThisSeason => 'Popular portals';
+  String get popularThisSeason => 'Forms with exact size rules';
 
   @override
   String get viewAll => 'View all';
 
   @override
-  String get quickTools => 'Quick tools';
+  String get quickTools => 'Popular tools';
 
   @override
-  String get browseByCategory => 'Browse by category';
+  String get browseByCategory => 'Browse forms by category';
 
   @override
   String get navHome => 'Home';
@@ -84,5 +84,5 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get findYourPortal => 'Find your portal';
+  String get findYourPortal => 'Search';
 }

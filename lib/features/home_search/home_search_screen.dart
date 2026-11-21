@@ -16,6 +16,7 @@ import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../portal/portal_screen.dart';
 import '../studio_editor/studio_editor_screen.dart';
+import '../tools/tools_screen.dart';
 
 /// Search & browse every preset (opened from the home search bar or a
 /// category row).
@@ -107,6 +108,17 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
     final List<PortalPreset> presets = _loaded
         ? repo.searchPresets(query: _searchQuery, category: _selectedCategory)
         : [];
+    // Tools match by name or description (not in "pick a form" mode).
+    final q = _searchQuery.trim().toLowerCase();
+    final tools =
+        widget.onPick != null || q.isEmpty || _selectedCategory != 'All'
+            ? const <ToolEntry>[]
+            : [
+                for (final t in [...pdfTools, ...photoTools])
+                  if (t.title.toLowerCase().contains(q) ||
+                      t.subtitle.toLowerCase().contains(q))
+                    t
+              ];
     final slotCounts = <String, int>{};
     if (_loaded) {
       for (final p in repo.allPresets) {
@@ -117,7 +129,7 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: SnapAppBar(
-        title: widget.pickTitle ?? l10n?.findYourPortal ?? 'Find your portal',
+        title: widget.pickTitle ?? l10n?.findYourPortal ?? 'Search',
       ),
       bottomNavigationBar: const AdBannerSlot(),
       body: Column(
@@ -198,27 +210,42 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
           Expanded(
             child: !_loaded
                 ? const ListSkeleton()
-                : presets.isEmpty
+                : presets.isEmpty && tools.isEmpty
                     ? EmptyState(
                         icon: Icons.search_off_rounded,
                         title: _searchQuery.trim().isEmpty
-                            ? 'No matching portals'
+                            ? 'Nothing matches'
                             : 'No match for “${_searchQuery.trim()}”',
                         message:
-                            'Try the exam name (e.g. SSC CGL) or the document (photo, signature).',
+                            'Try a tool (merge, sign, passport) or a form name (e.g. SSC CGL).',
                         actionLabel: 'Clear search',
                         onAction: _clearSearch,
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(
                             Space.lg, Space.sm, Space.lg, Space.xxl),
-                        itemCount: presets.length,
-                        itemBuilder: (context, index) => _PresetRow(
-                          preset: presets[index],
-                          onPick: widget.onPick,
-                          portalSlotCount:
-                              slotCounts[presets[index].portalName] ?? 1,
-                        ),
+                        itemCount: tools.length + presets.length,
+                        itemBuilder: (context, index) {
+                          if (index < tools.length) {
+                            final t = tools[index];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: Space.sm),
+                              child: ListTile(
+                                leading: Icon(t.icon, color: c.primary),
+                                title: Text(t.title),
+                                subtitle: Text(t.subtitle),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => t.open(context),
+                              ),
+                            );
+                          }
+                          final p = presets[index - tools.length];
+                          return _PresetRow(
+                            preset: p,
+                            onPick: widget.onPick,
+                            portalSlotCount: slotCounts[p.portalName] ?? 1,
+                          );
+                        },
                       ),
           ),
         ],
