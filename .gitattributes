@@ -1,0 +1,10 @@
+# Binary files: never convert line endings.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ttf binary
+*.jks binary
+*.apk binary
+*.aab binary
