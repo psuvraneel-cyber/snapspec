@@ -101,6 +101,48 @@ class StampRenderer {
     });
   }
 
+  /// Solid black box for redaction.
+  static Future<StampImage> blackBox() => _toPng(
+      8,
+      8,
+      (c) => c.drawRect(
+          const Rect.fromLTWH(0, 0, 8, 8), Paint()..color = Colors.black));
+
+  /// Whole-page watermark: [text] diagonally across a page of [pageAspect]
+  /// (width / height), grey at [opacity].
+  static Future<StampImage> watermark(String text,
+      {required double pageAspect, double opacity = 0.18}) {
+    const w = 1200;
+    final h = (w / pageAspect).round().clamp(200, 4000);
+    return _toPng(w, h, (c) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontSize: 140,
+            fontWeight: FontWeight.w800,
+            color: Colors.black.withValues(alpha: opacity.clamp(0.05, 0.6)),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      // Shrink long text to fit the page diagonal.
+      final diag = math.sqrt(w * w + h * h) * 0.8;
+      final k = math.min(1.0, diag / tp.width);
+      c.translate(w / 2, h / 2);
+      c.rotate(-math.atan2(h, w));
+      c.scale(k);
+      tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+    });
+  }
+
+  /// "3 of 10" style page number.
+  static Future<StampImage> pageNumber(int page, int total,
+          {bool ofTotal = true}) =>
+      text(ofTotal ? 'Page $page of $total' : '$page',
+          color: const Color(0xFF333333));
+
   /// Today's date the way people in [locale] write it (MM/DD/YYYY in the
   /// US, DD/MM/YYYY elsewhere).
   static String today(Locale locale, [DateTime? now]) {

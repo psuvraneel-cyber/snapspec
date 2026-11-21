@@ -92,6 +92,55 @@ class PdfTools {
     }
   }
 
+  /// True when the PDF can't be opened without a password.
+  static Future<bool> needsPassword(Uint8List pdf) async {
+    await ensureInitialized();
+    try {
+      final d = await PdfDocument.openData(Uint8List.fromList(pdf),
+          passwordProvider: () => null);
+      await d.dispose();
+      return false;
+    } on PdfPasswordException {
+      return true;
+    } on PdfException {
+      throw const PdfToolException(
+          'This PDF could not be read. It may be damaged.');
+    }
+  }
+
+  /// Opens a protected PDF with [password] and saves a copy without the
+  /// password. Throws [PdfToolException] for a wrong password.
+  static Future<Uint8List> unlock(Uint8List pdf, String password) async {
+    await ensureInitialized();
+    if (pdf.length < 5 || String.fromCharCodes(pdf.sublist(0, 5)) != '%PDF-') {
+      throw const PdfToolException('This file is not a PDF. Pick a .pdf file.');
+    }
+    var asked = false;
+    PdfDocument doc;
+    try {
+      doc = await PdfDocument.openData(
+        Uint8List.fromList(pdf),
+        // Answer once: pdfrx keeps asking until the provider returns null.
+        passwordProvider: () {
+          if (asked) return null;
+          asked = true;
+          return password;
+        },
+      );
+    } on PdfPasswordException {
+      throw const PdfToolException(
+          "That password isn't right. Check it and try again.");
+    } on PdfException {
+      throw const PdfToolException(
+          'This PDF could not be read. It may be damaged.');
+    }
+    try {
+      return await doc.encodePdf(removeSecurity: true);
+    } finally {
+      await doc.dispose();
+    }
+  }
+
   static Future<T> _with<T>(
       Uint8List bytes, Future<T> Function(PdfDocument d) run,
       {String? name}) async {

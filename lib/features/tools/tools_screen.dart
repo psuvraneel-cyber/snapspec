@@ -6,6 +6,12 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
 import '../quick_tools/quick_tool_screen.dart';
 import 'convert_image_screen.dart';
+import 'ocr_screen.dart';
+import 'redact_pdf_screen.dart';
+import 'remove_bg_screen.dart';
+import 'straighten_screen.dart';
+import 'unlock_pdf_screen.dart';
+import 'watermark_pdf_screen.dart';
 import 'fill_sign_screen.dart';
 import 'id_photo_screen.dart';
 import 'images_to_pdf_screen.dart';
@@ -51,6 +57,17 @@ final pdfTools = <ToolEntry>[
       (c) => _push(c, const PdfToImagesScreen())),
   ToolEntry('Fill & sign', 'Signature, text, date or ticks on a PDF',
       Icons.draw_outlined, (c) => _push(c, const FillSignScreen())),
+  ToolEntry('Extract text (OCR)', 'Copy text from scans, photos or PDFs',
+      Icons.text_snippet_outlined, (c) => _push(c, const OcrScreen())),
+  ToolEntry('Redact PDF', 'Black out private details for good',
+      Icons.format_strikethrough, (c) => _push(c, const RedactPdfScreen())),
+  ToolEntry(
+      'Watermark & page numbers',
+      'Mark copies, number pages',
+      Icons.branding_watermark_outlined,
+      (c) => _push(c, const WatermarkPdfScreen())),
+  ToolEntry('Unlock PDF', 'Remove a password you know',
+      Icons.lock_open_outlined, (c) => _push(c, const UnlockPdfScreen())),
   ToolEntry('Compress PDF', 'Fit a PDF under a size limit', Icons.compress,
       (c) => _push(c, const QuickToolScreen(mode: QuickToolMode.pdf))),
 ];
@@ -63,6 +80,13 @@ final photoTools = <ToolEntry>[
       (c) => _push(c, const IdPhotoScreen())),
   ToolEntry('Convert & resize images', 'HEIC to JPG, under 1 MB, 2 MB…',
       Icons.transform, (c) => _push(c, const ConvertImageScreen())),
+  ToolEntry(
+      'Remove background',
+      'Cut out people or products',
+      Icons.auto_fix_high_outlined,
+      (c) => _push(c, const RemoveBackgroundScreen())),
+  ToolEntry('Straighten a photo', 'Fix tilted photos of pages',
+      Icons.crop_rotate, (c) => _push(c, const StraightenScreen())),
   ToolEntry(
       'Resize photo to KB',
       'Keep the whole photo, hit a KB limit',

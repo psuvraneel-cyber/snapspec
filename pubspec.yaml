@@ -28,6 +28,8 @@ dependencies:
   pdfrx: ^2.4.5
   google_mlkit_document_scanner: ^0.5.0
   google_mlkit_face_detection: ^0.14.0
+  google_mlkit_text_recognition: ^0.16.0
+  google_mlkit_subject_segmentation: ^0.1.0
 
 dev_dependencies:
   flutter_test:

@@ -268,7 +268,13 @@ class _OutputTile extends StatelessWidget {
               child: output.isImage
                   ? Image.memory(output.bytes,
                       fit: BoxFit.cover, cacheWidth: 168)
-                  : PdfPageThumb(pdf: output.bytes, page: 0),
+                  : output.isPdf
+                      ? PdfPageThumb(pdf: output.bytes, page: 0)
+                      : Container(
+                          color: c.primaryWash,
+                          child: Icon(Icons.description_outlined,
+                              color: c.primary),
+                        ),
             ),
           ),
           const SizedBox(width: Space.md),

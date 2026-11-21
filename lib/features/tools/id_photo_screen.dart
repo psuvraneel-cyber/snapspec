@@ -1,15 +1,14 @@
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
-import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/legal.dart';
 import '../../core/photo/id_photo.dart';
+import '../../core/photo/prepare.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
@@ -29,27 +28,6 @@ HeadPosition headFromFaceBox(
       forehead - (chin - forehead) * (contourTop == null ? 0.28 : 0.18);
   return HeadPosition(
       topY: math.max(0, headTop), chinY: chin, centerX: left + width / 2);
-}
-
-/// Decodes [bytes] (applying EXIF rotation) and re-encodes them as a plain
-/// JPEG, so face detection and cropping see exactly the same pixels.
-/// Top-level so the isolate closure captures only the bytes.
-Future<(Uint8List, int, int)?> preparePhotoForId(Uint8List bytes) =>
-    Isolate.run(() => _preparePhoto(bytes));
-
-(Uint8List, int, int)? _preparePhoto(Uint8List bytes) {
-  img.Image? d;
-  try {
-    d = img.decodeImage(bytes);
-  } catch (_) {
-    d = null;
-  }
-  if (d == null) return null;
-  return (
-    Uint8List.fromList(img.encodeJpg(d.convert(numChannels: 3), quality: 95)),
-    d.width,
-    d.height
-  );
 }
 
 class IdPhotoScreen extends StatefulWidget {
@@ -94,7 +72,7 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
       _stage = 'Finding your face…';
     });
     try {
-      final prepared = await preparePhotoForId(picked.first.bytes);
+      final prepared = await prepareJpeg(picked.first.bytes);
       if (prepared == null) {
         _err('This photo could not be read.');
         return;
