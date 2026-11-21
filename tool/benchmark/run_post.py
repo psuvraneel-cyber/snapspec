@@ -177,7 +177,7 @@ def sec_compress():
     rows = []
     src_rows = read_csv(B / "compress/compress.csv")
     refs = {}
-    for name in ["vec_5_a4", "vec_20_a4", "scan_5", "scan_20"]:
+    for name in ["vec_5_a4", "vec_20_a4", "scan_5", "scan_20", "mixed"]:
         src = C / f"pdf/{name}.pdf"
         for label, cmd in {
             "gs_ebook": ["gswin64c", "-q", "-dBATCH", "-dNOPAUSE", "-sDEVICE=pdfwrite", "-dPDFSETTINGS=/ebook"],
@@ -211,7 +211,7 @@ def sec_compress():
             m["tess_cer_p1_original"] = orig_cer[name]
         return m
 
-    for name in ["vec_5_a4", "vec_20_a4", "scan_5", "scan_20"]:
+    for name in ["vec_5_a4", "vec_20_a4", "scan_5", "scan_20", "mixed"]:
         src = C / f"pdf/{name}.pdf"
         rows.append({"tool": "original", "input": name, "target_kb": "", "bytes": size(src), "hit_target": "",
                      **measure(name, src)})
@@ -224,9 +224,11 @@ def sec_compress():
             rows.append({"tool": "snapspec", "input": r["input"], "target_kb": r["target_kb"], "error": r["warnings"]})
             continue
         out = B / "compress" / r["file"]
-        rows.append({"tool": "snapspec", "input": r["input"], "target_kb": r["target_kb"], "bytes": size(out),
-                     "hit_target": size(out) <= int(r["target_kb"]) * 1024, "jpeg_quality": r["jpeg_quality"],
-                     "median_ms": int(r["raster_ms"]) + int(r["shrink_ms"]), "warnings": r["warnings"],
+        rows.append({"tool": "snapspec", "input": r["input"], "min_kb": r.get("min_kb", ""), "target_kb": r["target_kb"],
+                     "method": r.get("method", ""), "bytes": size(out),
+                     "hit_target": int(r.get("min_kb") or 0) * 1024 <= size(out) <= int(r["target_kb"]) * 1024,
+                     "jpeg_quality": r["jpeg_quality"], "image_dpi": r.get("image_dpi", ""),
+                     "median_ms": r.get("total_ms") or (int(r["raster_ms"]) + int(r["shrink_ms"])), "warnings": r["warnings"],
                      **measure(r["input"], out)})
     save_csv("10_compress", "compress_metrics", rows)
 

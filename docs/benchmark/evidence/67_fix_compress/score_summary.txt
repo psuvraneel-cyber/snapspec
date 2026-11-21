@@ -1,0 +1,20 @@
+overall 77.1  coverage 1715/1900 = 90.3%
+Compress PDF                            81.7  G  30 Q 16.7 P   15 R 10.0 T    0 V   10  At standard
+Merge PDFs                              78.3  G  30 Q  8.3 P 10.0 R 10.0 T   10 V   10  Below standard
+Split & extract pages                   91.7  G  30 Q 16.7 P   15 R 10.0 T   10 V   10  At standard
+Organise pages                         100.0  G  30 Q   25 P   15 R 10.0 T   10 V   10  At standard
+PDF to images                           77.2  G  30 Q 11.7 P  7.5 R  8.0 T   10 V   10  At standard
+Images to PDF                           83.0  G  30 Q 22.9 P 11.2 R  8.9 T    0 V   10  At standard
+Scan document                           14.0  G   0 Q    0 P 10.0 R    0 T    0 V    4  Not determined (core metric not verified)
+Fill & sign                             69.5  G  30 Q  8.3 P 11.2 R 10.0 T    0 V   10  Below standard
+Extract text (OCR) + searchable PDF     80.5  G  30 Q 12.5 P 10.0 R  8.0 T   10 V   10  At standard
+Redact PDF                              81.7  G  30 Q 16.7 P   15 R 10.0 T    0 V   10  At standard
+Watermark & page numbers                85.0  G  30 Q 20.0 P  5.0 R 10.0 T   10 V   10  At standard
+Unlock PDF                             100.0  G  30 Q   25 P   15 R 10.0 T   10 V   10  At standard
+Passport & visa photo                   74.2  G  30 Q 16.7 P  7.5 R 10.0 T    0 V   10  At standard
+Convert & resize images                 87.0  G  30 Q   25 P 10.0 R 10.0 T    5 V    7  At standard
+Resize photo to KB                      86.9  G  30 Q 24.4 P  7.5 R 10.0 T    5 V   10  At standard
+Remove background                       57.5  G  30 Q    0 P  7.5 R 10.0 T    0 V   10  Not determined (core metric not verified)
+Straighten a photo                      82.5  G  30 Q   25 P  7.5 R 10.0 T    0 V   10  At standard
+Signature cleaner                       85.0  G  30 Q   25 P    0 R 10.0 T   10 V   10  Above standard
+Studio portal presets                   48.9  G  30 Q    0 P    0 R  8.9 T    0 V   10  Not determined (core metric not verified)

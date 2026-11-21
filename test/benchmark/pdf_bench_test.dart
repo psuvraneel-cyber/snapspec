@@ -2,16 +2,15 @@
 @Timeout(Duration(minutes: 30))
 library;
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:document_shrinking/core/pdf/page_ranges.dart';
+import 'package:document_shrinking/core/pdf/pdf_compressor.dart';
 import 'package:document_shrinking/core/pdf/pdf_tools.dart';
 import 'package:document_shrinking/core/pdf/searchable_pdf.dart';
-import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
 import 'package:document_shrinking/core/utils/pdf_shrinker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -23,16 +22,57 @@ import 'bench_util.dart';
 
 /// Renders every page as PNG at exactly [dpi] through PDFium, as the app's
 /// PdfRasterizer (printing → platform PDFium/PdfRenderer) does on Android.
-Future<List<Uint8List>> rasterPng(Uint8List pdf, int dpi, {int limit = 20}) async {
-  final sizes = await PdfTools.pageSizes(pdf);
-  final out = <Uint8List>[];
-  for (var i = 0; i < math.min(limit, sizes.length); i++) {
-    final s = sizes[i];
-    final maxPt = math.max(s.width, s.height);
-    out.add(await PdfTools.thumbnail(pdf, i,
-        maxSide: (dpi * maxPt / 72).ceil()));
+/// Opens [pdf] fully in memory. pdfrx's openData streams files over 1 MB
+/// through a cross-isolate callback that can stall on the desktop build, so
+/// the harness never uses it for big inputs.
+Future<PdfDocument> openMem(Uint8List pdf) => PdfDocument.openCustom(
+      read: (buf, pos, size) {
+        final n = math.min(size, pdf.length - pos);
+        if (n <= 0) return 0;
+        buf.setRange(0, n, pdf, pos);
+        return n;
+      },
+      fileSize: pdf.length,
+      sourceName: 'mem-${pdf.length}-${identityHashCode(pdf)}',
+      maxSizeToCacheOnMemory: pdf.length,
+    );
+
+Future<int> pageCountMem(Uint8List pdf) async {
+  final d = await openMem(pdf);
+  try {
+    return d.pages.length;
+  } finally {
+    await d.dispose();
   }
-  return out;
+}
+
+/// Renders every page as PNG at exactly [dpi] through PDFium, as the app's
+/// PdfRasterizer (printing -> platform PDFium/PdfRenderer) does on Android.
+Future<List<Uint8List>> rasterPng(Uint8List pdf, int dpi, {int limit = 20}) async {
+  final d = await openMem(pdf);
+  try {
+    final out = <Uint8List>[];
+    for (var i = 0; i < math.min(limit, d.pages.length); i++) {
+      final p = d.pages[i];
+      final w = math.max(1, (p.width * dpi / 72).round());
+      final h = math.max(1, (p.height * dpi / 72).round());
+      final r = (await p.render(
+          width: w, height: h, fullWidth: w.toDouble(), fullHeight: h.toDouble(),
+          backgroundColor: 0xFFFFFFFF))!;
+      try {
+        final im = img.Image.fromBytes(
+                width: r.width, height: r.height, bytes: Uint8List.fromList(r.pixels).buffer,
+                numChannels: 4, order: img.ChannelOrder.bgra)
+            .convert(numChannels: 3);
+        out.add(Uint8List.fromList(img.encodePng(im)));
+      } finally {
+        r.dispose();
+      }
+    }
+    return out;
+  } finally {
+    await d.dispose();
+  }
 }
 
 Uint8List solidPng(int w, int h, int r, int g, int b, [int a = 255]) {
@@ -73,50 +113,75 @@ void main() {
     await PdfTools.ensureInitialized();
   });
 
-  test('01 compress PDF (PdfShrinker, QuickTool pdf)', () async {
+  test('01 compress PDF (as the Studio PDF slot does it)', () async {
+    // Studio logic: a PDF already inside the window is kept; otherwise
+    // PdfCompressor (keeps text, shrinks pictures); if that returns null,
+    // pages are rebuilt as images (PdfRasterizer + PdfShrinker). On the host
+    // PDFium renders the pages in place of the printing plugin.
     final csv = Csv('compress', 'compress', [
-      'input', 'pages', 'target_kb', 'out_bytes', 'hit_target', 'jpeg_quality',
-      'padded', 'warnings', 'raster_ms', 'shrink_ms', 'file', 'raster_retry'
+      'input', 'pages', 'min_kb', 'target_kb', 'method', 'out_bytes', 'hit_target',
+      'jpeg_quality', 'image_dpi', 'padded', 'warnings', 'total_ms', 'file'
     ]);
-    for (final input in ['vec_5_a4', 'vec_20_a4', 'scan_5', 'scan_20']) {
+    final cases = <(String, int, int)>[
+      for (final i in ['vec_5_a4', 'vec_20_a4', 'scan_5', 'scan_20', 'mixed'])
+        for (final t in [100, 300, 1024]) (i, 1, t),
+      ('vec_5_a4', 50, 300), // QuickTool default minimum
+      ('vec_20_a4', 50, 300),
+      ('mixed', 1, 4096),
+    ];
+    for (final (input, minKb, target) in cases) {
       final src = corpus('pdf/$input.pdf');
+      final name = '${input}_min${minKb}_${target}kb.pdf';
       final sw = Stopwatch()..start();
-      List<Uint8List> pages;
-      var retried = false;
       try {
-        pages = await rasterPng(src, 150).timeout(const Duration(minutes: 3));
-      } on TimeoutException {
-        // Host PDFium (pdfrx) occasionally stalls; retry once and record it.
-        retried = true;
-        sw.reset();
-        pages = await rasterPng(src, 150).timeout(const Duration(minutes: 3));
-      }
-      final rasterMs = sw.elapsedMilliseconds;
-      for (final target in [100, 300, 1024]) {
-        try {
-          final (r, ms) = await timed(() => PdfShrinker.shrinkPagesToPdf(
-              PdfShrinkRequest(
-                  pageImagesBytes: pages, minKb: 1, maxKb: target, targetDpi: 150)),
-              runs: input.endsWith('20') ? 1 : 3);
-          final name = '${input}_${target}kb.pdf';
-          writeOut('compress', name, r.pdfBytes);
-          csv.add({
-            'input': input,
-            'pages': r.pageCount,
-            'target_kb': target,
-            'out_bytes': r.pdfBytes.length,
-            'hit_target': r.pdfBytes.length <= target * 1024,
-            'jpeg_quality': r.appliedJpegQuality,
-            'padded': r.paddedBytesCount,
-            'warnings': r.qualityWarnings.join(' | '),
-            'raster_ms': rasterMs,
-            'shrink_ms': ms,
-            'file': name,
-            'raster_retry': retried,
-          });
-        } on ShrinkException catch (e) {
-          csv.add({'input': input, 'target_kb': target, 'warnings': 'ERROR ${e.message}'});
+        String method;
+        Uint8List out;
+        int? q, dpi;
+        var padded = 0;
+        var warnings = <String>[];
+        final kb = src.length / 1024;
+        if (kb >= minKb && kb <= target) {
+          method = 'kept_original';
+          out = src;
+        } else {
+          final r = await PdfCompressor.compress(src, minKb: minKb, maxKb: target)
+              .timeout(const Duration(minutes: 5));
+          if (r != null) {
+            method = 'kept_text';
+            out = r.bytes;
+            q = r.jpegQuality;
+            dpi = r.imageDpi;
+            padded = r.paddedBytes;
+            warnings = r.warnings;
+          } else {
+            method = 'rebuilt_as_images';
+            final pages = await rasterPng(src, 150).timeout(const Duration(minutes: 3));
+            final s = await PdfShrinker.shrinkPagesToPdf(PdfShrinkRequest(
+                pageImagesBytes: pages, minKb: minKb, maxKb: target, targetDpi: 150));
+            out = s.pdfBytes;
+            q = s.appliedJpegQuality;
+            padded = s.paddedBytesCount;
+            warnings = s.qualityWarnings;
+          }
         }
+        writeOut('compress', name, out);
+        csv.add({
+          'input': input,
+          'pages': await pageCountMem(out),
+          'min_kb': minKb,
+          'target_kb': target,
+          'method': method,
+          'out_bytes': out.length,
+          'hit_target': out.length <= target * 1024 && out.length >= minKb * 1024,
+          'jpeg_quality': q,
+          'image_dpi': dpi,
+          'padded': padded,
+          'warnings': warnings.join(' | '),
+          'total_ms': sw.elapsedMilliseconds,
+          'file': name,
+        });
+      } catch (e) {
+        csv.add({'input': input, 'min_kb': minKb, 'target_kb': target, 'warnings': 'ERROR $e'});
       }
     }
     csv.save();

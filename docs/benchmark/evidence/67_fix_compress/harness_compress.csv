@@ -1,0 +1,19 @@
+input,pages,min_kb,target_kb,method,out_bytes,hit_target,jpeg_quality,image_dpi,padded,warnings,total_ms,file
+vec_5_a4,5,1,100,kept_original,5943,true,,,0,,19,vec_5_a4_min1_100kb.pdf
+vec_5_a4,5,1,300,kept_original,5943,true,,,0,,4,vec_5_a4_min1_300kb.pdf
+vec_5_a4,5,1,1024,kept_original,5943,true,,,0,,6,vec_5_a4_min1_1024kb.pdf
+vec_20_a4,20,1,100,kept_original,20594,true,,,0,,4,vec_20_a4_min1_100kb.pdf
+vec_20_a4,20,1,300,kept_original,20594,true,,,0,,3,vec_20_a4_min1_300kb.pdf
+vec_20_a4,20,1,1024,kept_original,20594,true,,,0,,4,vec_20_a4_min1_1024kb.pdf
+scan_5,5,1,100,kept_text,97247,true,20,75,0,"The size limit forced heavy compression of the pictures in this PDF, so they may look rough. Text is unchanged.",16030,scan_5_min1_100kb.pdf
+scan_5,5,1,300,kept_text,305149,true,66,108,0,,14402,scan_5_min1_300kb.pdf
+scan_5,5,1,1024,kept_text,1003146,true,76,150,0,,8431,scan_5_min1_1024kb.pdf
+scan_20,20,1,100,rebuilt_as_images,80431,true,10,,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",82291,scan_20_min1_100kb.pdf
+scan_20,20,1,300,rebuilt_as_images,209169,true,10,,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",79068,scan_20_min1_300kb.pdf
+scan_20,20,1,1024,kept_text,1035979,true,73,90,0,,38368,scan_20_min1_1024kb.pdf
+mixed,4,1,100,rebuilt_as_images,100752,true,21,,0,"The size limit forced heavy compression, so small text may be hard to read. Open the PDF and check every page, or upload fewer pages.",12085,mixed_min1_100kb.pdf
+mixed,4,1,300,rebuilt_as_images,286021,true,41,,0,,7350,mixed_min1_300kb.pdf
+mixed,4,1,1024,rebuilt_as_images,478207,true,85,,0,,11308,mixed_min1_1024kb.pdf
+vec_5_a4,5,50,300,kept_text,115207,true,,,109264,,59,vec_5_a4_min50_300kb.pdf
+vec_20_a4,20,50,300,kept_text,115205,true,,,94611,,38,vec_20_a4_min50_300kb.pdf
+mixed,4,1,4096,kept_text,2253742,true,85,150,0,,3107,mixed_min1_4096kb.pdf

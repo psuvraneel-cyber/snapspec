@@ -498,6 +498,82 @@ def pdfa() -> None:
          ok=res.returncode == 0, stderr=res.stderr[-300:])
 
 
+def mixed_pdf() -> None:
+    """Text + every awkward kind of picture, to test compression that keeps
+    the PDF structure (see PdfCompressor)."""
+    from reportlab.lib.utils import ImageReader
+    d = OUT / "pdf"
+    tmp = OUT / "image" / "_mixed"
+    tmp.mkdir(parents=True, exist_ok=True)
+    photo = Image.fromarray(procedural_photo(2400, 1800, 21))
+    photo.save(tmp / "photo.png")  # lossless -> Flate in the PDF
+    logo = Image.new("RGBA", (600, 600), (0, 0, 0, 0))
+    ImageDraw.Draw(logo).ellipse((50, 50, 550, 550), fill=(200, 30, 30, 255))
+    logo.save(tmp / "logo_alpha.png")
+    small = Image.fromarray(procedural_photo(300, 120, 22))
+    small.save(tmp / "shared_logo.png")
+    Image.fromarray(procedural_photo(1600, 1200, 23)).convert("CMYK").save(tmp / "cmyk.jpg", quality=95)
+    Image.fromarray(procedural_photo(1600, 1000, 24)).save(tmp / "rotated.jpg", quality=95)
+    bw = Image.new("1", (1700, 2200), 1)
+    ImageDraw.Draw(bw).text((100, 100), "FAX STYLE 1-BIT PAGE", fill=0, font=ImageFont.truetype(SANS, 120))
+    bw.save(tmp / "bilevel.png")
+    Image.fromarray(procedural_photo(800, 600, 25)).save(tmp / "inline.png")
+    Image.fromarray(procedural_photo(1400, 1000, 26)).save(tmp / "inform.jpg", quality=95)
+
+    p = d / "mixed.pdf"
+    c = canvas.Canvas(str(p), pagesize=A4)
+    c.setTitle("Mixed Title")
+    c.setAuthor("Mixed Author")
+    texts = []
+    def head(i, txt):
+        c.bookmarkPage(f"m{i}")
+        c.addOutlineEntry(f"Mixed {i + 1}", f"m{i}", level=0)
+        c.setFont("Helvetica", 14)
+        line = f"Mixed page {i + 1}: {txt}"
+        c.drawString(60, 800, line)
+        texts.append(line)
+        c.drawImage(str(tmp / "shared_logo.png"), 460, 790, width=90, height=36)  # same picture on every page
+    # 1: big lossless photo + vector + link + form field
+    head(0, "lossless photo, vector shapes, link, form field")
+    c.drawImage(str(tmp / "photo.png"), 60, 380, width=360, height=270)  # ~480 dpi
+    c.setFillColorRGB(0.1, 0.4, 0.8)
+    c.rect(440, 380, 100, 270, fill=1)
+    c.setFillColorRGB(0, 0, 0)
+    c.linkURL("https://example.org/mixed", (60, 340, 300, 360), relative=0)
+    c.drawString(60, 345, "Link to example.org")
+    c.acroForm.textfield(name="mixed_name", x=60, y=290, width=200, height=22, value="Sam")
+    c.showPage()
+    # 2: transparent logo + CMYK photo + rotated photo + sticky note
+    head(1, "transparent logo, CMYK photo, rotated photo")
+    c.drawImage(str(tmp / "logo_alpha.png"), 60, 520, width=200, height=200, mask="auto")
+    c.drawImage(str(tmp / "cmyk.jpg"), 300, 520, width=240, height=180)
+    c.saveState()
+    c.translate(300, 150)
+    c.rotate(30)
+    c.drawImage(str(tmp / "rotated.jpg"), 0, 0, width=240, height=150)
+    c.restoreState()
+    c.textAnnotation("Sticky on mixed page 2", Rect=(60, 400, 90, 430))
+    c.showPage()
+    # 3: 1-bit page image + inline image
+    head(2, "one-bit image and inline image")
+    c.drawImage(str(tmp / "bilevel.png"), 60, 300, width=340, height=440)
+    c.drawInlineImage(str(tmp / "inline.png"), 420, 500, width=120, height=90)
+    c.showPage()
+    # 4: picture inside a form XObject
+    head(3, "picture inside a form XObject")
+    c.beginForm("pictureForm")
+    c.drawImage(str(tmp / "inform.jpg"), 0, 0, width=280, height=200)
+    c.endForm()
+    c.doForm("pictureForm")
+    c.showPage()
+    c.save()
+    p.with_suffix(".truth.json").write_text(json.dumps(texts))
+    note(p, kind="mixed", pages=4, generator="reportlab",
+         contents=["shared logo on every page", "p1 lossless 2400x1800 photo (~480dpi) + vector + link + AcroForm",
+                   "p2 RGBA logo (SMask), CMYK JPEG, rotated JPEG, text annotation",
+                   "p3 1-bit image 1700x2200 + inline image", "p4 JPEG inside a form XObject"])
+
+
 def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -509,6 +585,7 @@ def main() -> None:
     rich_pdf()
     fonts_pdf()
     pdfa()
+    mixed_pdf()
     scanned_pdf(5)
     scanned_pdf(20)
     encrypted(OUT / "pdf" / "vec_5_a4.pdf")

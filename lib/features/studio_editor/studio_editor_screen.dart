@@ -11,6 +11,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
 import '../../core/utils/pdf_rasterizer.dart';
+import '../../core/pdf/pdf_compressor.dart';
+import '../../core/pdf/pdf_tools.dart' show PdfToolException;
 import '../../core/utils/pdf_shrinker.dart';
 import '../../core/utils/slate_renderer.dart';
 import '../../core/widgets/page_header.dart';
@@ -264,6 +266,70 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     return null;
   }
 
+  /// Photos and/or PDFs rebuilt as page images and compressed into one PDF.
+  /// [fellBack]: a single PDF that couldn't reach the limit with its text
+  /// kept.
+  Future<ShrinkResult> _rebuildAsImages({required bool fellBack}) async {
+    final pages = <Uint8List>[];
+    final cleanIdx = <int>{};
+    for (final u in _uploads) {
+      if (!u.isPdf && _scanLook) cleanIdx.add(pages.length);
+      if (u.isPdf) {
+        await _step('Reading PDF pages…');
+        final room = _maxPages - pages.length;
+        // Ask for one page more than fits, so a longer PDF is noticed
+        // instead of silently losing its last pages.
+        final read = await PdfRasterizer.rasterize(
+          u.bytes,
+          dpi: p.targetDpi.toDouble(),
+          pageLimit: room + 1,
+        );
+        if (read.length > room) {
+          throw ShrinkException(
+            ShrinkErrorCode.decodeCorrupt,
+            fellBack
+                ? 'This PDF can only reach ${p.maxSizeKb} KB by rebuilding its pages as images, '
+                    'which works for up to $_maxPages pages. Split it first with Split & extract pages.'
+                : 'Pages can be rebuilt as images for up to $_maxPages pages in total. '
+                    'Remove some files or split the PDF first.',
+          );
+        }
+        pages.addAll(read);
+      } else {
+        if (pages.length >= _maxPages) {
+          throw const ShrinkException(ShrinkErrorCode.decodeCorrupt,
+              'Up to $_maxPages pages fit in one PDF. Remove some files.');
+        }
+        pages.add(u.bytes);
+      }
+    }
+    await _step(
+        'Compressing ${pages.length} page${pages.length == 1 ? '' : 's'} to ${p.minSizeKb}–${p.maxSizeKb} KB…');
+    final pdf = await PdfShrinker.shrinkPagesToPdf(PdfShrinkRequest(
+      pageImagesBytes: pages,
+      minKb: p.minSizeKb,
+      maxKb: p.maxSizeKb,
+      targetDpi: p.targetDpi,
+      cleanPageIndexes: cleanIdx,
+    ));
+    return ShrinkResult(
+      outputBytes: pdf.pdfBytes,
+      appliedQuality: pdf.appliedJpegQuality,
+      paddedBytesCount: pdf.paddedBytesCount,
+      width: p.targetWidthPx,
+      height: p.targetHeightPx,
+      dpi: p.targetDpi,
+      durationMs: pdf.durationMs,
+      pageCount: pdf.pageCount,
+      qualityWarnings: [
+        if (fellBack)
+          'Shrinking the pictures alone couldn\'t reach ${p.maxSizeKb} KB, so the pages were '
+              'rebuilt as images. Text in this PDF can\'t be selected or searched.',
+        ...pdf.qualityWarnings,
+      ],
+    );
+  }
+
   Future<void> _run() async {
     if (_processing) return;
     setState(() {
@@ -290,42 +356,34 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           );
           keptOriginal = true;
         } else {
-          final pages = <Uint8List>[];
-          final cleanIdx = <int>{};
-          for (final u in _uploads) {
-            if (!u.isPdf && _scanLook) cleanIdx.add(pages.length);
-            if (u.isPdf) {
-              await _step('Reading PDF pages…');
-              pages.addAll(await PdfRasterizer.rasterize(
-                u.bytes,
-                dpi: p.targetDpi.toDouble(),
-                pageLimit: _maxPages - pages.length,
-              ));
-            } else {
-              pages.add(u.bytes);
+          // One PDF: shrink the pictures inside it and keep everything else
+          // (text, links, bookmarks, forms, every page).
+          PdfCompressResult? kept;
+          final singlePdf = _uploads.length == 1 && _uploads.first.isPdf;
+          if (singlePdf) {
+            await _step('Shrinking the pictures in your PDF…');
+            final sw = Stopwatch()..start();
+            kept = await PdfCompressor.compress(_uploads.first.bytes,
+                minKb: p.minSizeKb,
+                maxKb: p.maxSizeKb,
+                targetDpi: p.targetDpi);
+            if (kept != null) {
+              result = ShrinkResult(
+                outputBytes: kept.bytes,
+                appliedQuality: kept.jpegQuality ?? 100,
+                paddedBytesCount: kept.paddedBytes,
+                width: p.targetWidthPx,
+                height: p.targetHeightPx,
+                dpi: p.targetDpi,
+                durationMs: sw.elapsedMilliseconds,
+                pageCount: kept.pageCount,
+                qualityWarnings: kept.warnings,
+              );
             }
-            if (pages.length >= _maxPages) break;
           }
-          await _step(
-              'Compressing ${pages.length} page${pages.length == 1 ? '' : 's'} to ${p.minSizeKb}–${p.maxSizeKb} KB…');
-          final pdf = await PdfShrinker.shrinkPagesToPdf(PdfShrinkRequest(
-            pageImagesBytes: pages,
-            minKb: p.minSizeKb,
-            maxKb: p.maxSizeKb,
-            targetDpi: p.targetDpi,
-            cleanPageIndexes: cleanIdx,
-          ));
-          result = ShrinkResult(
-            outputBytes: pdf.pdfBytes,
-            appliedQuality: pdf.appliedJpegQuality,
-            paddedBytesCount: pdf.paddedBytesCount,
-            width: p.targetWidthPx,
-            height: p.targetHeightPx,
-            dpi: p.targetDpi,
-            durationMs: pdf.durationMs,
-            pageCount: pdf.pageCount,
-            qualityWarnings: pdf.qualityWarnings,
-          );
+          if (kept == null) {
+            result = await _rebuildAsImages(fellBack: singlePdf);
+          }
         }
       } else {
         final u = _uploads.first;
@@ -385,6 +443,8 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         ),
       ));
     } on ShrinkException catch (e) {
+      _showSnack(e.message, error: true);
+    } on PdfToolException catch (e) {
       _showSnack(e.message, error: true);
     } catch (e) {
       _showSnack('Processing failed: $e', error: true);
@@ -517,7 +577,9 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
               icon: Icons.info_outline,
               text: _keepsOriginalPdf
                   ? 'Your PDF already fits the size limit, so it will be kept exactly as it is.'
-                  : 'Pages are rebuilt as images to reach the size limit. Text in the PDF will not be selectable afterwards.',
+                  : (_uploads.length == 1 && _uploads.first.isPdf)
+                      ? 'The pictures inside your PDF are shrunk; its text, links and bookmarks stay as they are. If that can\'t reach the limit, pages are rebuilt as images and the text can\'t be selected.'
+                      : 'Pages are rebuilt as images to reach the size limit. Text in the PDF will not be selectable afterwards.',
             ),
           ],
           if (_isPdfSlot && _uploads.any((u) => !u.isPdf)) ...[

@@ -4758,3 +4758,453 @@ qpdf --split-pages C:\Document Shrink\document_shrinking_starter\tool\benchmark\
 qpdf --split-pages C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_100_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_f4kawtwq\split\p-%d.pdf
 pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\merge_split\split_every_page_p37.pdf -
 pdftotext -enc UTF-8 -f 37 -l 37 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_100_a4.pdf -
+# run_post.py compress @ 2026-11-22T01:02:09
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/ebook -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+gswin64c -q -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dPDFSETTINGS=/screen -sOutputFile=C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf
+qpdf --recompress-flate --compression-level=9 --object-streams=generate C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7939204835277743704
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2400341804424690130
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_36716042315555563
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9028651146155247342
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6162630922217906480
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3725573075477660787
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8886680129924133896
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7123006097045172027
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1473589324699991537
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_5_a4_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_128100287922904604
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8724695709668068168
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7284990517301237755
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5034708400365876198
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_417082868614143726
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3291757182408605928
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_4128950108138360021
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6566007954878605714
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3284140697085782338
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_vec_20_a4_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5344208013971444049
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7305507550215566484
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5711269530560729583
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6206162153569461491
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2390433268175702073
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_4827491114915947766
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8800783476994180088
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_204188055249016524
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2232869791491229169
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_5_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8002787831194278903
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_593807590550884661
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2699709760516692348
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6148572487584752884
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8585630334324998577
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1264518317639389475
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_728234098487705496
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3165291945227951189
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8017074521559891437
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_scan_20_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5503028282097947405
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7940086128838193098
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1910062523126194954
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_ebook.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7906332660618648733
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_690262761126514831
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3127320607866760524
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_gs_screen.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5681966015107787851
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2914629406637375713
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_378887944430201296
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\_reference\compress_mixed_qpdf_lossless.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_174152046256312770
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2629967317073218457
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7238938758967829589
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_100kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1760724269683889663
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6835871152061273901
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3542353800993696892
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5205181312928433083
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2339161088991092221
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_97896757749153472
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_1024kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5655173921949257762
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2941421499795905802
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5378479346536151495
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_100kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_4261445399268006711
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1190345869712013213
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2518494181310736441
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_4347412520330414133
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6784470367070659826
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3980351003741128599
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_1024kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5084594691803010530
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7521652538543256223
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2328496113421131829
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7819544273231946103
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_777051148513217461
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2516466202554359548
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8531984695722265624
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8655849123230453551
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_64610726022897940
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6218791276490207858
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_5.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2501668572763143633
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8180090812734330293
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_5_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_4118388379793726700
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7411905730861303709
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1184689690883859855
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1660139219067496325
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6936456202677667239
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9073230024291638684
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5728878526384551629
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2654827529643659743
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025990813273054850
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1954143912250951389
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\scan_20.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425800455706965074
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_911876311686389473
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf
+pdftoppm -r 300 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\scan_20_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1
+tesseract C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\ocr_p1.png - -l eng
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3606608435761027832
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6243540216203360220
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_100kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8909686506438614387
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_100kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_100kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7517310503646040312
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2332838148318347740
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_104219698421897953
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8117701464799848106
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_425826730747902969
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_1024kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5025964538232116955
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_1024kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_1024kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3864865820268074773
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min50_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6938545113922995256
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1427807973527829080
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min50_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1658050307822168308
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_5_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_9119682707579774217
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min50_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_4095108154562414001
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min50_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min50_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_5_a4_min50_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_6088639014450527704
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min50_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5278555995331987674
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3761509637513860348
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min50_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7239855531576110109
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\vec_20_a4.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_1324451790773614655
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min50_300kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5755097273153421583
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min50_300kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min50_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\vec_20_a4_min50_300kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_3566071103058796290
+pdftoppm -r 150 -f 1 -l 1 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_4096kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_5333251309224804601
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_272553751991219281
+pdftoppm -r 150 -f 2 -l 2 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_4096kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_7770309155965050294
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\tool\benchmark\corpus\pdf\mixed.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_8869149173736382845
+pdftoppm -r 150 -f 3 -l 3 -png -singlefile -gray C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_4096kb.pdf C:\Users\Sauvraneel Paul\AppData\Local\Temp\snapbench_zwmtpe0r\r_2079839495999337758
+pdftotext -enc UTF-8 C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_4096kb.pdf -
+qpdf --check C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_4096kb.pdf
+pdfinfo C:\Document Shrink\document_shrinking_starter\build\benchmark\compress\mixed_min1_4096kb.pdf

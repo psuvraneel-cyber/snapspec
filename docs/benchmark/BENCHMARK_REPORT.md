@@ -603,3 +603,58 @@ Re-checked whether each fix covers every code path, not just the benchmarked one
 - **#5:** in split parts, bookmarks to pages in the other part don't go anywhere.
 - **#5:** Merge doesn't share repeated resources (median +18 % size vs qpdf).
 - **#5:** the PDF/A claim caveat above.
+
+---
+
+## 15. Addendum – Compress PDF keeps text (gap #1)
+
+**Fix:** a new `lib/core/pdf/pdf_compressor.dart` (`PdfCompressor`) shrinks a PDF *in place*. It downsamples the pictures inside and re-saves them as JPEG, stepping through resolution caps (100/85/72/60/50 % of the target DPI, never below 72 DPI unless memory requires it) and JPEG quality, until the file fits. Text, vector graphics, fonts, links, bookmarks and forms are untouched. All work runs on pdfrx's PDFium worker isolate, on in-memory copies.
+
+**Safety rules:**
+- **Skipped pictures:** pictures with transparency (they'd turn black), 1-bit images, tiny pictures, pictures inside form XObjects, and pictures shared across pages (replacing them would duplicate them).
+- **Only real savings:** a picture is only replaced if its JPEG is ≥10 % smaller.
+- **Render check:** after each build, the changed pages are rendered from both files. Each replaced picture's area must match, and **the rest of the page must be unchanged**. Otherwise that picture or page is excluded and the file rebuilt. This caught PDFium silently dropping inline images when it rewrites a page, and alpha masks that `FPDFPageObj_HasTransparency` misses.
+- **Text check:** the text of every page must be identical to the original (PDFium text extraction), otherwise the result is discarded.
+- **Padding:** files below the minimum size are padded with a valid incremental update (a padding stream plus a new xref section and trailer with `/Prev`), instead of being rasterised.
+- **Memory:** a 40-megapixel picture budget, so big PDFs can't exhaust a phone's memory.
+
+**Studio PDF slots (Compress PDF and portal presets):**
+- A single uploaded PDF goes through `PdfCompressor` first.
+- If it returns null (the limit can't be reached with text kept), pages are rebuilt as images as before, with a warning that the text is no longer selectable.
+- **Existing bug fixed:** that path read at most 20 pages, so longer PDFs silently lost pages. It now stops with a clear message.
+
+**Correction to the original finding:** the benchmark harness called the page-image compressor directly. It bypassed the Studio's existing "already fits → keep as is" rule, so the "under-target vector PDF" rows overstated the problem. In the app, a small text PDF was rasterised only when below the minimum size (default 50 KB) or above the maximum. The harness now mirrors the app exactly.
+
+**Tests:**
+- `test/tools/pdf_compressor_test.dart` (18 tests): unchanged when inside the window; valid padding; shrink with text, pages and links kept; transparent picture kept; shared picture not duplicated; page with an inline image never regenerated; rotated pages (90/180/270°); offset page box; memory budget; impossible target → null; clear messages for non-PDF/empty/damaged/encrypted.
+- `honest_claims_test.dart`: the new note, plus an end-to-end Studio run.
+- **[FACT]** The full suite passes (311 tests); analyze clean. The compressor tests passed 3/3 consecutive runs, and 12 back-to-back compressions completed without a stall.
+
+**Re-measurement** (benchmark test 01 following the Studio logic, then `run_post.py compress`) [67_fix_compress/]:
+
+| Case | Before | After | Ghostscript |
+|---|---|---|---|
+| Vector 5 p, inside window | rasterised (harness artefact, see above) | kept as is, 3,904 chars | 6,144 B /ebook |
+| Vector 5 p, min 50 KB (app default) | rasterised + padded, 0 chars | padded 115,207 B, **3,904 chars kept** | – |
+| scan_5 @100 KB | CER 0.7984 | **CER 0.0366** (75 DPI, q20) | doesn't fit |
+| scan_5 @300 KB | SSIM 0.8767, CER 0.0 | SSIM 0.8752, CER 0.0013 | 209 KB: 0.8444, CER 0.0118 |
+| scan_20 @1 MB | SSIM 0.8746 | SSIM 0.8664, CER 0.0013 | 836 KB: 0.8443, CER 0.0161 |
+| scan_20 @100/300 KB | CER 1.0 / 0.711 | same (falls back to page images) | doesn't fit |
+| mixed (16.6 MB) @4 MB | – | 2.25 MB, text kept, SSIM 0.9932 | – |
+| mixed @≤1 MB | – | falls back to page images | **184 KB with text kept** |
+
+All outputs pass `qpdf --check` and meet their window.
+
+**On device** (Android 14 emulator) [68_compress_device/], 4/4 passed:
+- a 16.9 MB photo PDF → 282,601 B with identical text in 3.8 s;
+- a Studio run keeps the text and passes compliance;
+- a 25-page PDF that must fall back shows the 20-page message instead of losing pages;
+- pdfrx's large-file `openData` did **not** stall on Android (15 × 16.9 MB opens, 0.65–0.98 s each). The stall seen in the harness is specific to the Windows desktop build, which the app doesn't ship on. The harness and tests now open big PDFs fully in memory.
+
+**Score:** Compress PDF 69.2 → **81.7, At standard** (quality 6.2 → 16.7). **Overall 76.5 → 77.1.**
+
+**Remaining limitations:**
+- Pages containing inline images are never touched.
+- Pictures inside form XObjects can't be replaced; PDFium doesn't rewrite form contents. PDFs built that way fall back to page images where Ghostscript still keeps the text (mixed @≤1 MB above).
+- Speed is 0/10 against Ghostscript (e.g. scan_5 @1 MB 8.4 s vs 0.8 s on the host).
+- Very tight targets on many-page scans remain unreadable with either method.

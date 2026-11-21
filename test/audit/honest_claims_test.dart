@@ -13,10 +13,16 @@ import 'package:document_shrinking/features/studio_editor/studio_editor_screen.d
 import 'package:document_shrinking/main.dart';
 import 'package:document_shrinking/models/input_file.dart';
 import 'package:document_shrinking/models/portal_preset.dart';
+import 'package:document_shrinking/core/pdf/pdf_tools.dart';
+import 'package:document_shrinking/features/verification_report/verification_report_screen.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:pdf/widgets.dart' as pw;
+
+import '../helpers/pump.dart';
 
 void main() {
   late DocumentRepository repo;
@@ -126,6 +132,91 @@ void main() {
     expect(find.text('Add page'), findsOneWidget);
     expect(find.textContaining('Text in the PDF will not be selectable'),
         findsOneWidget);
+  });
+
+  testWidgets('HONEST-3b: a single PDF over the limit says its text is kept',
+      (tester) async {
+    final d = pw.Document();
+    d.addPage(pw.Page(build: (_) => pw.Text('Big PDF')));
+    final pdf = await d.save();
+    const tiny = PortalPreset(
+      presetId: 'test_tiny_pdf',
+      category: 'Test',
+      portalName: 'Test',
+      slotName: 'PDF',
+      docFormat: 'PDF',
+      targetWidthPx: 1240,
+      targetHeightPx: 1754,
+      targetDpi: 150,
+      minSizeKb: 0,
+      maxSizeKb: 0,
+    );
+    await tester.pumpWidget(app(StudioEditorScreen(
+        preset: tiny, initialFiles: [InputFile(pdf, 'big.pdf')])));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('its text, links and bookmarks stay as they are'),
+        findsOneWidget);
+    expect(find.textContaining('Text in the PDF will not be selectable'),
+        findsNothing);
+  });
+
+  testWidgets('HONEST-3c: a big PDF is shrunk with its text kept', (tester) async {
+    PdfTools.initializer = pdfrxInitialize;
+    final pdf = (await tester.runAsync(() async {
+      await PdfTools.ensureInitialized();
+      final d = pw.Document();
+      for (var i = 0; i < 2; i++) {
+        final photo = img.Image(width: 1400, height: 1000);
+        for (final p in photo) {
+          p
+            ..r = (p.x * 7 + p.y * 3 + i * 40) % 256
+            ..g = (p.x * p.y + i) % 256
+            ..b = (p.y * 11) % 256;
+        }
+        d.addPage(pw.Page(
+            build: (_) => pw.Column(children: [
+                  pw.Text('Marksheet page ${i + 1}'),
+                  pw.Image(pw.MemoryImage(Uint8List.fromList(img.encodePng(photo))),
+                      width: 300, height: 215),
+                ])));
+      }
+      return d.save();
+    }))!;
+    const slot = PortalPreset(
+      presetId: 'test_pdf_300',
+      category: 'Test',
+      portalName: 'Test',
+      slotName: 'PDF',
+      docFormat: 'PDF',
+      targetWidthPx: 1240,
+      targetHeightPx: 1754,
+      targetDpi: 150,
+      minSizeKb: 20,
+      maxSizeKb: 300,
+    );
+    expect(pdf.length, greaterThan(300 * 1024));
+    await tester.pumpWidget(app(
+        StudioEditorScreen(preset: slot, initialFiles: [InputFile(pdf, 'marks.pdf')])));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fit to portal spec'));
+    await pumpUntilFound(tester, find.text('Result'), timeout: const Duration(seconds: 90));
+    expect(find.text('Size, format and pages match the portal rules'), findsOneWidget);
+    final out = tester
+        .widget<VerificationReportScreen>(find.byType(VerificationReportScreen))
+        .result
+        .outputBytes;
+    expect(out.length, lessThanOrEqualTo(300 * 1024));
+    final text = (await tester.runAsync(() async {
+      final d = await PdfDocument.openData(out);
+      try {
+        return [for (final p in d.pages) (await p.loadText())?.fullText ?? ''];
+      } finally {
+        await d.dispose();
+      }
+    }))!;
+    expect(text, hasLength(2));
+    expect(text[0], contains('Marksheet page 1'));
+    expect(text[1], contains('Marksheet page 2'));
   });
 
   testWidgets('HONEST-4: shared-file pick mode returns the chosen document',

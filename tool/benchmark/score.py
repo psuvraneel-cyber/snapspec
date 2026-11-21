@@ -117,7 +117,7 @@ for r in snap:
         why = f"no gs preset fits; SnapSpec CER {r.get('tess_cer_p1')}"
     cases.append((f"{r['input']}@{r['target_kb']}KB", sc, why))
 put("Compress PDF", "quality", statistics.mean(c[1] for c in cases),
-    "mean of 12 cases: " + "; ".join(f"{a}={b} ({c})" for a, b, c in cases))
+    f"mean of {len(cases)} cases: " + "; ".join(f"{a}={b} ({c})" for a, b, c in cases))
 put("Compress PDF", "parity", 15, "adjustable strength (Smallpdf 3 levels, iLovePDF 3 levels) ↔ SnapSpec KB target: 1/1 [03_docs]")
 put_rob("Compress PDF", ["compress(raster+shrink)"])
 g = {(x["input"], x["tool"]): x for x in cm}

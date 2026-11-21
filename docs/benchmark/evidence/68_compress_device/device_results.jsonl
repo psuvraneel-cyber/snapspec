@@ -1,0 +1,4 @@
+{"kind":"compress","in_bytes":16893185,"out_bytes":282601,"images":3,"q":85,"dpi":150,"text_same":true,"ms":3756}
+{"kind":"studio_kept","out_bytes":189297,"pages":2,"passes":true}
+{"kind":"studio_25_pages","in_bytes":58964,"message_shown":true,"result_shown":false}
+{"kind":"opendata_stall","bytes":16893185,"outcome":"ok","ms":[980,750,749,784,781,716,652,696,883,900,783,817,715,699,718]}
