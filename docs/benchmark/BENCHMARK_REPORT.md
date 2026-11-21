@@ -405,7 +405,7 @@ Merge, Split and Organise are "Below" only on the quality criterion: their text 
 | All scores, coverage | 40_scores/scores.csv, score_detail.md | `python -P tool/benchmark/score.py` |
 | Final analyze/test | 50_selfcheck/flutter_analyze.txt, flutter_test.txt | `flutter analyze --fatal-infos`; `flutter test` |
 
-Every external command run by `run_post.py` is appended verbatim to [commands.log].
+Every external command run by `run_post.py` is appended verbatim to `commands.log` (git-ignored). A committed copy is at [commands_log.txt].
 
 ### Evidence index
 `00_setup` environment · `01_corpus` manifest + validation · `02_runs` harness logs, raw harness CSVs, pre/post logs · `03_docs` official pages · `10`–`22` per-tool metrics · `20_device` emulator run · `30_cross` robustness/perf/privacy · `40_scores` scoring · `50_selfcheck` final checks.
@@ -435,3 +435,31 @@ The benchmark tests skip themselves unless `SNAPSPEC_BENCH=1` is set and the cor
 | key.properties / keystore | ✓ Never opened, printed or copied. No app bundle was built; only the debug APK that `flutter test -d` builds for the integration run. |
 | `flutter analyze --fatal-infos` | ✓ No issues found [50_selfcheck/flutter_analyze.txt]. |
 | Existing `flutter test` suite | ✓ All tests passed: 215 passed, and the 2 benchmark files skip themselves without `SNAPSPEC_BENCH=1` [50_selfcheck/flutter_test.txt]. |
+
+---
+
+## 10. Addendum – after fixing the two quick defects (same day)
+
+Everything above is the baseline at `5ca8c7c` and stays unchanged. Two defects were then fixed in the app:
+
+- `ImageQuality.rgb8()` now composites transparent pixels onto white instead of dropping alpha, and always removes EXIF.
+- `ImageConverter` strips EXIF before encoding on every path.
+
+`test/tools/metadata_alpha_test.dart` adds 11 regression tests. 7 of them failed on the unfixed code and all pass after the fix.
+
+**[FACT]** The full suite passes (226 tests) and `flutter analyze --fatal-infos` is clean.
+
+**Re-measurement** with the same harness (benchmark tests 04 and 11, then `run_post.py images_to_pdf convert cross` and `score.py`), stored separately in [60_after_fix/]:
+
+| Check | Before | After | Evidence |
+|---|---|---|---|
+| Convert, no-limit JPG: GPS / Make in EXIF | GPS ✓, Make BenchmarkCam | none | 60_after_fix/convert_nolimit_exif.txt, privacy_exif.csv |
+| Image outputs with GPS (of 168) | 1 | 0 | 60_after_fix/privacy_exif.csv |
+| **New finding:** Images to PDF, JPEGs embedded in the PDF carrying GPS | 12 MP photo at "Same as image" page size carried GPS + Make (also any image not downscaled, at any page size: regression tests a4/letter/fitImage failed before) | 0 embedded JPEGs with GPS | 60_after_fix/images_to_pdf_embedded_exif.csv |
+| Images to PDF, transparent PNG corner / SSIM | [36,120,24] / 0.6357 | [255,255,255] / 0.9941 | 60_after_fix/images_to_pdf_metrics.csv |
+
+**Score changes** [60_after_fix/scores.csv, score_detail.md]:
+- **Overall:** 71.6 → **73.1**.
+- **Images to PDF:** 58.0 → **83.0**, Below → **At standard**. The gate now passes. Its performance sub-score fell from 5 to 0 because of reference-timing noise: SnapSpec went from 1,946 to 1,663 ms, but the single img2pdf reference run measured 350 ms instead of 487 ms.
+- **Convert & resize:** 87.0 → **90.0** (privacy 7 → 10).
+- Coverage is unchanged at 90.3 %.

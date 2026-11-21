@@ -96,13 +96,13 @@ class ImageConverter {
     final prepared = await Isolate.run(() {
       final d = tryDecode(bytes);
       if (d == null) return null;
+      // Never carry EXIF (GPS, camera) into the output. Orientation is
+      // already applied by the decoder.
+      ImageQuality.stripMetadata(d);
       // Flatten transparency onto white for JPG; keep it for PNG.
       img.Image im = d;
       if (format == OutputFormat.jpg && d.hasAlpha) {
-        final bg = img.Image(width: d.width, height: d.height, numChannels: 3);
-        img.fill(bg, color: img.ColorRgb8(255, 255, 255));
-        img.compositeImage(bg, d);
-        im = bg;
+        im = ImageQuality.flattenOnWhite(d);
       }
       if (maxSide != null && (im.width > maxSide || im.height > maxSide)) {
         im = format == OutputFormat.jpg

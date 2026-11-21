@@ -11,14 +11,40 @@ import 'package:image/image.dart' as img;
 class ImageQuality {
   ImageQuality._();
 
-  /// Returns [src] as an 8-bit, 3-channel image (no alpha, no palette).
+  /// Returns [src] as an 8-bit, 3-channel image (no alpha, no palette) with
+  /// no EXIF metadata.
+  ///
+  /// * Transparent pixels are composited onto white. Dropping the alpha
+  ///   channel instead would reveal whatever colour hides behind it.
+  /// * EXIF (GPS position, camera make, serial numbers) is removed, so it can
+  ///   never be re-encoded into an output JPEG or a PDF.
   static img.Image rgb8(img.Image src) {
+    img.Image out;
     if (src.format == img.Format.uint8 &&
         src.numChannels == 3 &&
         !src.hasPalette) {
-      return src;
+      out = src;
+    } else if (src.hasAlpha) {
+      out = flattenOnWhite(src);
+    } else {
+      out = src.convert(format: img.Format.uint8, numChannels: 3);
     }
-    return src.convert(format: img.Format.uint8, numChannels: 3);
+    stripMetadata(out);
+    return out;
+  }
+
+  /// [src] composited onto a white 8-bit RGB background.
+  static img.Image flattenOnWhite(img.Image src) {
+    final rgba = src.convert(format: img.Format.uint8, numChannels: 4);
+    final bg = img.Image(width: src.width, height: src.height, numChannels: 3);
+    img.fill(bg, color: img.ColorRgb8(255, 255, 255));
+    img.compositeImage(bg, rgba);
+    return bg;
+  }
+
+  /// Removes EXIF metadata from [im] in place.
+  static void stripMetadata(img.Image im) {
+    if (im.hasExif) im.exif = img.ExifData();
   }
 
   /// High-quality resize to exactly [w] x [h].

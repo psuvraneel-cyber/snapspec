@@ -1,0 +1,20 @@
+tool,gates,quality,parity,robustness,performance,privacy,total,verified_points,verdict
+Compress PDF,30,6.2,15,8.0,0,10,69.2,100,Below standard
+Merge PDFs,30,8.3,10.0,8.0,10,10,76.3,100,Below standard
+Split & extract pages,30,8.3,15,8.0,10,10,81.3,100,Below standard
+Organise pages,30,8.3,15,8.0,10,10,81.3,100,Below standard
+PDF to images,30,11.7,7.5,6.0,10,10,75.2,100,At standard
+Images to PDF,30,22.9,11.2,8.9,0,10,83.0,100,At standard
+Scan document,0,0,10.0,0,0,4,14.0,25,Not determined (core metric not verified)
+Fill & sign,30,8.3,11.2,8.0,0,10,67.5,100,Below standard
+Extract text (OCR) + searchable PDF,30,12.5,10.0,6.0,10,10,78.5,100,At standard
+Redact PDF,30,16.7,15,8.0,0,10,79.7,90,At standard
+Watermark & page numbers,30,8.3,5.0,8.0,0,10,61.3,100,Below standard
+Unlock PDF,30,25,15,6.0,10,10,96.0,100,At standard
+Passport & visa photo,30,16.7,7.5,10.0,0,10,74.2,100,At standard
+Convert & resize images,30,25,10.0,10.0,5,10,90.0,100,At standard
+Resize photo to KB,30,24.4,7.5,10.0,5,10,86.9,100,At standard
+Remove background,30,0,7.5,10.0,0,10,57.5,65,Not determined (core metric not verified)
+Straighten a photo,30,25,7.5,10.0,0,10,82.5,100,At standard
+Signature cleaner,30,25,0,10.0,10,10,85.0,85,Above standard
+Studio portal presets,30,0,0,8.9,0,10,48.9,50,Not determined (core metric not verified)
