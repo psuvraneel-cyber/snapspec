@@ -55,10 +55,6 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
     try {
       final sizes = await PdfTools.pageSizes(picked.first.bytes);
       if (!mounted) return;
-      if (sizes.length > maxPages) {
-        _err('Pick a PDF with up to $maxPages pages.');
-        return;
-      }
       setState(() {
         _file = picked.first;
         _sizes = sizes;
@@ -115,6 +111,11 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
       // selectable, file stays small). Other scripts need the phone's fonts,
       // so those pages are redrawn as images instead.
       final vector = PdfTools.vectorTextSupported(text);
+      if (!vector && _sizes.length > maxPages) {
+        _err('This watermark redraws every page as an image, so it works on '
+            'PDFs of up to $maxPages pages. Use Latin letters to mark longer PDFs.');
+        return;
+      }
       final out = vector
           ? await PdfTools.watermarkPages(f.bytes,
               watermark: text,

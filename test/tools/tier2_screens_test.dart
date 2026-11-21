@@ -255,6 +255,18 @@ void main() {
     }
   });
 
+  testWidgets('Watermark: long PDFs work with a Latin watermark', (t) async {
+    phone(t);
+    final src = await textPdf([for (var i = 0; i < 70; i++) 'p$i']);
+    await t.pumpWidget(
+        app(WatermarkPdfScreen(initialFile: PickedFile(src, 'long.pdf'))));
+    await pumpUntilFound(t, find.text('Apply to 70 pages'));
+    await tapAndWait(
+        t, find.text('Apply to 70 pages'), find.byType(ToolOutputScreen));
+    final out = outputsOf(t).single.bytes;
+    expect((await t.runAsync(() => PdfTools.pageCount(out)))!, 70);
+  });
+
   testWidgets('Watermark: non-Latin text falls back to page images',
       (t) async {
     phone(t);

@@ -110,12 +110,26 @@ void main() {
   }
 
   test('only Latin text can be drawn as vector text', () async {
-    expect(PdfTools.vectorTextSupported('Café – draft'), isFalse); // en dash
+    expect(PdfTools.vectorTextSupported('Café – draft'), isTrue); // en dash
     expect(PdfTools.vectorTextSupported('Café draft'), isTrue);
+    expect(PdfTools.vectorTextSupported('Ελληνικά'), isFalse);
     expect(PdfTools.vectorTextSupported('गोपनीय'), isFalse);
     expect(
         () async => PdfTools.watermarkPages(await textPdf(1), watermark: 'गोपनीय'),
         throwsArgumentError);
+  });
+
+  test('accents and keyboard punctuation are drawn as real text', () async {
+    final src = await textPdf(1);
+    for (final s in [
+      'Café über naïve Grüße',
+      'Don’t copy',
+      '“Draft” – €5 … • ™ —',
+    ]) {
+      final out = await PdfTools.watermarkPages(src, watermark: s);
+      final t = (await texts(out)).single.replaceAll(RegExp(r'\s+'), ' ');
+      expect(t, contains(s));
+    }
   });
 
   test('asks for something to add', () async {

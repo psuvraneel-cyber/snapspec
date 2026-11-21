@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import '../utils/image_quality.dart';
+
 /// What goes behind the cut-out subject.
 enum CutoutBackground { transparent, white, lightGrey }
 
@@ -55,7 +57,8 @@ class Cutout {
         if (mask.length != maskWidth * maskHeight || maskWidth <= 0) {
           throw const CutoutException('The subject could not be found.');
         }
-        final src = d.convert(numChannels: 3);
+        // White behind any transparency already in the photo.
+        final src = ImageQuality.rgb8(d);
         final w = src.width, h = src.height;
         final out = img.Image(
             width: w,

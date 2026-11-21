@@ -571,3 +571,35 @@ The emulator was started as a detached process. Launched from the shell job, it 
 **Known limitation:** in a split part, bookmarks for pages that went to the other part are kept but point at no page. PDFium has no public API to delete bookmarks.
 
 **On-device check** (`tool/benchmark/run_device_pages.sh`, Android 14 emulator) [65_pages_device/]: 1/1 passed. Organise order and bookmarks were correct (Chapter 1 → p2, Chapter 2 → p3, Chapter 3 → p1), the form was kept through organise, split and merge, and split and merge bookmarks were correct.
+
+---
+
+## 14. Verification pass on fixes #2–#6 (same day)
+
+Re-checked whether each fix covers every code path, not just the benchmarked one.
+
+**Residual defects found and fixed:**
+- **#3 transparency was still broken in 5 tools.** `prepareJpeg()` is the input step of Passport photo, OCR, Remove background and Straighten, and it dropped alpha. `Cutout` dropped it too. A transparent PNG showed its hidden colour (36,120,24). Both now use `ImageQuality.rgb8()`.
+- **#2 EXIF:** `prepareJpeg()` re-encoded the photo's EXIF (GPS, Make) into its intermediate JPEG. That file is never saved as an output, but OCR writes it to the cache for ML Kit (deleted after use). It is now stripped.
+- **#4 watermark:** typed punctuation (’ “ ” – — € … • ™) was sent to the image fallback. The PDF standard fonts' WinAnsi encoding covers these, and PDFium draws and extracts them exactly, so they now use vector text.
+- **#4 watermark:** the 60-page limit (a leftover from page flattening) now applies only to the non-Latin image fallback. A 70-page PDF works.
+
+**New tests:**
+- `test/tools/all_engines_privacy_alpha_test.dart` runs a GPS-tagged JPEG and a transparent PNG through all 14 image engines/outputs. That is 28 checks; 3 failed before this pass.
+- Punctuation watermark test and 70-page screen test.
+- **[FACT]** Full suite 291 passed; analyze clean.
+
+**On device** (Android 14 emulator):
+- **#6:** Compress PDF / Studio PDF slots read PDFs through the `printing` plugin, not PdfTools. For truncated, non-PDF and empty files they report *"Could not read this PDF (file not in PDF format or corrupted)…"*, with no password claim [66_rasterizer_device/].
+- The watermark (4/4) and page-feature (1/1) device checks pass again on the latest code [63_watermark_device/, 65_pages_device/].
+
+**Corrections to earlier claims:**
+- **PDF/A:** the corpus PDF/A file has PDF/A identification (pdfaid 1B) but no `/OutputIntents`. Ghostscript was run without an ICC profile, so the file was never truly conformant. The benchmark therefore shows that SnapSpec (and qpdf) *preserve the PDF/A identification exactly*, not that conformance survives.
+- **Merge:** merging a PDF/A file with ordinary PDFs keeps the first file's PDF/A claim on a result that may no longer conform.
+
+**Still not fixed, by design or limitation:**
+- **#4:** watermarks in non-Latin scripts (e.g. Hindi) still flatten pages; the app warns.
+- **#5:** Merge doesn't merge AcroForm fields from the 2nd and later files.
+- **#5:** in split parts, bookmarks to pages in the other part don't go anywhere.
+- **#5:** Merge doesn't share repeated resources (median +18 % size vs qpdf).
+- **#5:** the PDF/A claim caveat above.
