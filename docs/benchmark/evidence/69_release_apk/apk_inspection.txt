@@ -1,0 +1,15 @@
+== native libs
+131400 lib/arm64-v8a/libdartjni.so
+8520960 lib/arm64-v8a/libface_detector_v2_jni.so
+11064544 lib/arm64-v8a/libmlkit_google_ocr_pipeline.so
+9765808 lib/x86_64/libapp.so
+116792 lib/x86_64/libdartjni.so
+9685400 lib/x86_64/libface_detector_v2_jni.so
+12564816 lib/x86_64/libflutter.so
+11626128 lib/x86_64/libmlkit_google_ocr_pipeline.so
+6604440 lib/x86_64/libpdfium.so
+== admob app id in manifest
+ca-app-pub-3940256099942544~3347511713
+ca-app-pub-3940256099942544~3347511713
+== debuggable
+package: name='com.suvraneel.snapspec' versionCode='1' versionName='1.0.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'

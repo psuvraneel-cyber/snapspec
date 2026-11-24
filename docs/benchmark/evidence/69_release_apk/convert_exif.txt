@@ -1,0 +1,2 @@
+ImageSize                       : 3000x4000
+(only ImageSize printed = GPS/Make/Orientation absent)
