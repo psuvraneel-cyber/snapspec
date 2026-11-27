@@ -682,7 +682,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
           const SizedBox(height: Space.xs),
           Text(
             _isPdfSlot
-                ? 'Photos of each page, a scan, or a PDF. Up to $_maxPages pages.'
+                ? 'Photos of each page, a scan, or a PDF. Up to $_maxPages photos; a PDF may have more pages.'
                 : 'Take a new photo or pick one you already have.',
             textAlign: TextAlign.center,
             style: AppText.caption.copyWith(color: c.mutedInk),

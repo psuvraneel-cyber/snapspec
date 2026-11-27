@@ -218,8 +218,27 @@ class _Pic {
   final double dpi; // effective resolution on the page
   final int rawBytes; // stored size in the PDF
   final double left, bottom, right, top; // bounds on the page, points
+
+  /// Same stored picture (identical data) used more than once, e.g. a logo
+  /// or a photo repeated on every page, shares a group.
+  final String group;
   _Pic(this.page, this.index, this.width, this.height, this.dpi, this.rawBytes,
-      this.left, this.bottom, this.right, this.top);
+      this.left, this.bottom, this.right, this.top, this.group);
+
+  /// Pixel size this picture gets at a resolution cap.
+  (int, int) sizeAt(int cap) {
+    final k = math.min(1.0, cap / dpi);
+    return (math.max(1, (width * k).round()), math.max(1, (height * k).round()));
+  }
+}
+
+/// Indices of [pics] per group.
+Map<String, List<int>> _groups(List<_Pic> pics) {
+  final g = <String, List<int>>{};
+  for (var j = 0; j < pics.length; j++) {
+    g.putIfAbsent(pics[j].group, () => []).add(j);
+  }
+  return g;
 }
 
 const _imageObject = 3; // FPDF_PAGEOBJ_IMAGE
@@ -298,10 +317,15 @@ _Shrunk? _shrink(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, _CompressJob job) 
   // Decode every picture once, at the first resolution cap; lower caps are
   // derived from these copies. Those copies must fit in memory on a phone:
   // start at the highest cap whose pictures stay within the pixel budget.
-  int pixelsAt(int cap) => pics.fold<int>(0, (s, pic) {
-        final k = math.min(1.0, cap / pic.dpi);
-        return s + (pic.width * k).round() * (pic.height * k).round();
-      });
+  int pixelsAt(int cap) {
+    final seen = <String>{};
+    var total = 0;
+    for (final pic in pics) {
+      final (w, h) = pic.sizeAt(cap);
+      if (seen.add('${pic.group}:$w:$h')) total += w * h;
+    }
+    return total;
+  }
   // Normal steps go no lower than 72 DPI (below that, text in scans can't be
   // read). Lower steps are only used when memory rules the normal ones out.
   var caps = <int>{
@@ -394,8 +418,6 @@ List<_Pic>? _findPictures(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, int len) 
       final meta = a<pdfium.FPDF_IMAGEOBJ_METADATA>();
       final m = a<pdfium.FS_MATRIX>();
       final found = <_Pic>[];
-      final hashes = <String, int>{};
-      final hashOf = <_Pic, String>{};
       for (var i = 0; i < p.FPDF_GetPageCount(d); i++) {
         final page = p.FPDF_LoadPage(d, i);
         if (page == ffi.nullptr) return null;
@@ -428,18 +450,16 @@ List<_Pic>? _findPictures(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, int len) 
             } finally {
               malloc.free(buf);
             }
-            final pic = _Pic(i, k, w.value, h.value, dpi, raw, l.value, b.value, r.value, t.value);
-            hashes[key] = (hashes[key] ?? 0) + 1;
-            hashOf[pic] = key;
-            found.add(pic);
+            found.add(_Pic(i, k, w.value, h.value, dpi, raw, l.value, b.value, r.value, t.value, key));
           }
         } finally {
           p.FPDF_ClosePage(page);
         }
       }
-      // A picture used more than once (a logo on every page) is stored once;
-      // replacing it per page would duplicate it and grow the file.
-      return [for (final pic in found) if (hashes[hashOf[pic]] == 1) pic];
+      // A picture used more than once is stored once. It is replaced on all
+      // its pages or none, and only when the copies together are smaller
+      // than the one stored original (see _fitAtCap).
+      return found;
     });
   } finally {
     p.FPDF_CloseDocument(d);
@@ -454,6 +474,7 @@ List<img.Image?>? _scaledPictures(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, i
   if (d == ffi.nullptr) return null;
   try {
     final out = List<img.Image?>.filled(pics.length, null);
+    final cache = <String, img.Image>{}; // group + size -> decoded copy
     final byPage = <int, List<int>>{};
     for (var j = 0; j < pics.length; j++) {
       byPage.putIfAbsent(pics[j].page, () => []).add(j);
@@ -463,6 +484,13 @@ List<img.Image?>? _scaledPictures(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, i
       if (page == ffi.nullptr) return null;
       try {
         for (final j in e.value) {
+          final (tw, th) = pics[j].sizeAt(cap);
+          final key = '${pics[j].group}:$tw:$th';
+          final hit = cache[key];
+          if (hit != null) {
+            out[j] = hit;
+            continue;
+          }
           final o = p.FPDFPage_GetObject(page, pics[j].index);
           final bm = p.FPDFImageObj_GetBitmap(o);
           if (bm == ffi.nullptr) continue;
@@ -494,6 +522,7 @@ List<img.Image?>? _scaledPictures(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, i
             }
             if (ImageQuality.colourfulness(im) < 8) im = ImageQuality.toGrey(im);
             out[j] = im;
+            cache[key] = im;
           } finally {
             p.FPDFBitmap_Destroy(bm);
           }
@@ -535,10 +564,20 @@ _Shrunk? _fitAtCap(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, _CompressJob job
   // Exact builds, stepping quality down if the estimate was optimistic.
   for (var attempt = 0; attempt < 8; attempt++) {
     final replace = <int, Uint8List>{};
+    final all = _groups(pics);
+    final usable = <String, List<int>>{};
     for (final j in idx) {
-      if (excluded.contains(j)) continue;
-      final jpg = _jpeg(scaled[j]!, q);
-      if (jpg.length < pics[j].rawBytes * 0.9) replace[j] = jpg;
+      if (!excluded.contains(j)) usable.putIfAbsent(pics[j].group, () => []).add(j);
+    }
+    final encoded = Map<img.Image, Uint8List>.identity(); // same copy -> same JPEG
+    for (final e in usable.entries) {
+      // All uses of a stored picture, or none (else the original stays).
+      if (e.value.length != all[e.key]!.length) continue;
+      final jpgs = {
+        for (final j in e.value) j: encoded.putIfAbsent(scaled[j]!, () => _jpeg(scaled[j]!, q))
+      };
+      final total = jpgs.values.fold<int>(0, (s, b) => s + b.length);
+      if (total < pics[e.value.first].rawBytes * 0.9) replace.addAll(jpgs);
     }
     final keyed = {for (final e in replace.entries) (pics[e.key].page, pics[e.key].index): e.value};
     final out = _rewrite(p, src, job.pdf.length, keyed);
@@ -551,7 +590,10 @@ _Shrunk? _fitAtCap(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, _CompressJob job
       if (bad.isEmpty) {
         return (bytes: out, quality: q, dpi: cap, replaced: replace.length);
       }
-      excluded.addAll(bad);
+      final groups = _groups(pics);
+      for (final j in bad) {
+        excluded.addAll(groups[pics[j].group]!); // the whole group stays
+      }
       continue; // rebuild without them, same quality
     }
     if (q <= PdfCompressor.minQuality) return null;
@@ -816,24 +858,36 @@ int _estimate(_CompressJob job, List<_Pic> pics, List<img.Image?> scaled, int q)
   }
   final perPx = sampleBytes / samplePx;
   var size = job.pdf.length;
+  final all = _groups(pics);
+  final usable = <String, List<int>>{};
   for (final j in idx) {
-    final est = (perPx * scaled[j]!.width * scaled[j]!.height).round();
-    if (est < pics[j].rawBytes * 0.9) size += est - pics[j].rawBytes;
+    usable.putIfAbsent(pics[j].group, () => []).add(j);
+  }
+  for (final e in usable.entries) {
+    // Every use must be replaced, or the original stays in the file.
+    if (e.value.length != all[e.key]!.length) continue;
+    final est = e.value.fold<int>(
+        0, (s, j) => s + (perPx * scaled[j]!.width * scaled[j]!.height).round());
+    final raw = pics[e.value.first].rawBytes; // stored once
+    if (est < raw * 0.9) size += est - raw;
   }
   return size;
 }
 
 /// [first] (pictures at the first cap) reduced further to at most [cap] DPI.
-List<img.Image?> _rescale(List<img.Image?> first, List<_Pic> pics, int cap) => [
-      for (var j = 0; j < pics.length; j++)
-        if (first[j] == null)
-          null
-        else
-          () {
-            final im = first[j]!;
-            final k = math.min(1.0, cap / pics[j].dpi);
-            final w = math.max(1, (pics[j].width * k).round());
-            final h = math.max(1, (pics[j].height * k).round());
-            return w < im.width ? ImageQuality.resize(im, w, h) : im;
-          }(),
-    ];
+List<img.Image?> _rescale(List<img.Image?> first, List<_Pic> pics, int cap) {
+  final cache = <String, img.Image>{};
+  return [
+    for (var j = 0; j < pics.length; j++)
+      if (first[j] == null)
+        null
+      else
+        () {
+          final im = first[j]!;
+          final (w, h) = pics[j].sizeAt(cap);
+          if (w >= im.width) return im;
+          return cache.putIfAbsent(
+              '${pics[j].group}:$w:$h', () => ImageQuality.resize(im, w, h));
+        }(),
+  ];
+}

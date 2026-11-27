@@ -133,7 +133,7 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
           children: [
             Text(
               _isPdf
-                  ? 'Enter the file size limit from your form. Scans and PDFs are rebuilt to fit.'
+                  ? 'Enter the file size limit from your form. A PDF keeps its text when shrinking its pictures is enough; photos and scans are rebuilt to fit.'
                   : _isPhoto
                       ? 'Enter the file size you need. Check the official notice for exact values.'
                       : 'Enter the size rules from your form. Check the official notice for exact values.',

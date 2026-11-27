@@ -658,3 +658,20 @@ All outputs pass `qpdf --check` and meet their window.
 - Pictures inside form XObjects can't be replaced; PDFium doesn't rewrite form contents. PDFs built that way fall back to page images where Ghostscript still keeps the text (mixed @≤1 MB above).
 - Speed is 0/10 against Ghostscript (e.g. scan_5 @1 MB 8.4 s vs 0.8 s on the host).
 - Very tight targets on many-page scans remain unreadable with either method.
+
+---
+
+## 16. Release build check and shared-picture fix
+
+**Release check** [69_release_apk/RESULTS.md]: a release APK (R8 minify, test ads only, x86_64) was driven through the real UI on the Android 14 emulator.
+- Compress, Watermark, Organise and Convert outputs were verified from saved files; no crashes.
+- It found one compressor gap: a picture stored once and drawn on several pages blocked the text-keeping path.
+- It found two outdated UI texts.
+
+**Fix** [70_fix_shared_pictures/RESULTS.md]:
+- Shared pictures are now replaced on all their pages when the copies together are smaller than the stored original.
+- The same 7.2 MB file now compresses to 297.7 KB with text, bookmarks and title kept in the release build (before: page images, text lost).
+- The other 18 benchmark compress cases are unchanged.
+- **Full suite 313 passed.**
+
+**Not covered:** a real phone, an arm64 build, and the tools not changed in this work.

@@ -272,7 +272,7 @@ void main() {
     expect(a, greaterThan(240));
   });
 
-  test('a picture shared by every page is not duplicated', () async {
+  test('a small shared logo plus photos: no growth, text kept', () async {
     final shared = pw.MemoryImage(Uint8List.fromList(img.encodePng(photo(500, 200, 3))));
     final d = pw.Document();
     for (var i = 0; i < 4; i++) {
@@ -288,8 +288,75 @@ void main() {
     final r = await PdfCompressor.compress(src, minKb: 1, maxKb: (src.length ~/ 1024) ~/ 4);
     expect(r, isNotNull);
     expect(r!.bytes.length, lessThan(src.length ~/ 4 + 1024));
-    expect(r.imagesRecompressed, 4); // the 4 photos, not the shared logo
+    // The 4 photos, plus the logo on all 4 pages only if that saved space.
+    expect(r.imagesRecompressed, anyOf(4, 8));
     expect(await texts(r.bytes), await texts(src));
+  });
+
+  test('one big photo shared by every page is shrunk on all pages', () async {
+    // A 1600x1200 photo stored once and drawn on 3 pages (as reportlab and
+    // many generators do): it must not block shrinking.
+    final r0 = math.Random(11);
+    const bw = 1200, bh = 900;
+    final big = Uint8List(bw * bh * 3);
+    for (var i = 0; i < big.length; i++) {
+      big[i] = (i ~/ 3 % bw * 255 ~/ bw + r0.nextInt(60)) % 256;
+    }
+    List<int> page(int n) => latin1.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+        '/Resources << /XObject << /Im1 6 0 R >> /Font << /F1 7 0 R >> >> /Contents ${n + 7} 0 R >>');
+    List<int> content(int n) {
+      final c = latin1.encode('q 300 0 0 225 60 500 cm /Im1 Do Q\n'
+          'BT /F1 14 Tf 60 400 Td (Shared photo page $n) Tj ET\n');
+      return [...latin1.encode('<< /Length ${c.length} >>\nstream\n'), ...c, ...latin1.encode('\nendstream')];
+    }
+    final src = rawPdf([
+      latin1.encode('<< /Type /Catalog /Pages 2 0 R >>'),
+      latin1.encode('<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>'),
+      page(1), page(2), page(3),
+      [
+        ...latin1.encode('<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
+            '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${big.length} >>\nstream\n'),
+        ...big,
+        ...latin1.encode('\nendstream'),
+      ],
+      latin1.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),
+      content(1), content(2), content(3),
+    ]);
+    expect(src.length, greaterThan(3 * 1024 * 1024));
+    final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 400);
+    expect(r, isNotNull);
+    expect(r!.imagesRecompressed, 3);
+    expect(r.bytes.length, lessThanOrEqualTo(400 * 1024));
+    expect(await texts(r.bytes),
+        ['Shared photo page 1', 'Shared photo page 2', 'Shared photo page 3']);
+    for (final i in [0, 1, 2]) {
+      final after = await render(r.bytes, i);
+      expect(meanGrey(after, 60 / 595, (842 - 725) / 842, 360 / 595, (842 - 500) / 842),
+          lessThan(220)); // the photo is still on every page
+    }
+  });
+
+  test('a shared picture is left alone when copies would not save space',
+      () async {
+    // Tiny, already well-compressed picture on 30 pages: 30 JPEG copies
+    // would be bigger than the one stored original.
+    final jpg = Uint8List.fromList(img.encodeJpg(photo(300, 200, 4), quality: 30));
+    final d = pw.Document();
+    for (var i = 0; i < 30; i++) {
+      d.addPage(pw.Page(
+          build: (_) => pw.Column(children: [
+                pw.Image(pw.MemoryImage(jpg), width: 300, height: 200),
+                pw.Text('Repeat page ${i + 1}'),
+              ])));
+    }
+    final src = await d.save();
+    // Just over the limit: any result must be smaller than the input and
+    // keep the text (replacing the shared picture would only add bytes).
+    final r = await PdfCompressor.compress(src, minKb: 1, maxKb: (src.length ~/ 1024) - 1);
+    if (r != null) {
+      expect(r.bytes.length, lessThan(src.length));
+      expect(await texts(r.bytes), await texts(src));
+    }
   });
 
   test('a page with an inline image is never regenerated', () async {
