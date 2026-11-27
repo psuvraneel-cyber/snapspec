@@ -4,6 +4,8 @@ import '../../core/pdf/page_ranges.dart';
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Turns PDF pages into JPG images.
@@ -87,6 +89,19 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       _stage =
           'Converting ${pages.length} page${pages.length == 1 ? '' : 's'}…';
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.pdfToImages,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Turning pages into images',
+      firstStage: _stage,
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final jpgs = await PdfTools.renderPages(f.bytes, dpi: _dpi, pages: pages);
       final base = (f.name.toLowerCase().endsWith('.pdf')
@@ -94,8 +109,9 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
               : f.name)
           .replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Images',
           summary:
               '${jpgs.length} page${jpgs.length == 1 ? '' : 's'} as JPG ($_dpi DPI)',
@@ -105,12 +121,13 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
                   '${base}_page_${pages[i] + 1}.jpg', jpgs[i], 'image/jpeg'),
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not convert: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

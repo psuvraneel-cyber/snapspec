@@ -5,6 +5,8 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'stamp_renderer.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Add a diagonal watermark and/or page numbers to every page.
@@ -100,22 +102,38 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
   Future<void> _run() async {
     final f = _file;
     if (f == null || !_ready || _busy) return;
+    // Checked before any ad, so no one watches an ad for a file that
+    // can't be made.
+    if (!PdfTools.vectorTextSupported(_watermark ? _text.text.trim() : '') &&
+        _sizes.length > maxPages) {
+      _err('This watermark redraws every page as an image, so it works on '
+          'PDFs of up to $maxPages pages. Use Latin letters to mark longer PDFs.');
+      return;
+    }
     setState(() {
       _busy = true;
       _stage =
           'Adding to ${_sizes.length} page${_sizes.length == 1 ? '' : 's'}…';
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.watermark,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Marking your PDF',
+      firstStage: _stage,
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final text = _watermark ? _text.text.trim() : '';
       // Latin text is added as real text on top of each page (text stays
       // selectable, file stays small). Other scripts need the phone's fonts,
       // so those pages are redrawn as images instead.
       final vector = PdfTools.vectorTextSupported(text);
-      if (!vector && _sizes.length > maxPages) {
-        _err('This watermark redraws every page as an image, so it works on '
-            'PDFs of up to $maxPages pages. Use Latin letters to mark longer PDFs.');
-        return;
-      }
       final out = vector
           ? await PdfTools.watermarkPages(f.bytes,
               watermark: text,
@@ -127,8 +145,9 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Watermarked PDF',
           summary: _numbers && _watermark && _text.text.trim().isNotEmpty
               ? 'Watermark and page numbers added'
@@ -144,12 +163,13 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
               'This watermark uses letters the PDF\'s built-in fonts can\'t show, so every page is saved as an image and its text can\'t be selected. Keep your original.',
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not add the watermark: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

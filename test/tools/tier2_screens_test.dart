@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:document_shrinking/core/ads/ad_service.dart';
 import 'package:document_shrinking/core/database/document_repository.dart';
 import 'package:document_shrinking/core/pdf/pdf_tools.dart';
+import 'package:document_shrinking/core/monetization/entitlement.dart';
 import 'package:document_shrinking/core/pdf/searchable_pdf.dart';
 import 'package:document_shrinking/features/tools/ocr_screen.dart';
 import 'package:document_shrinking/features/tools/redact_pdf_screen.dart';
@@ -24,11 +25,14 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../helpers/pump.dart';
 
-Widget app(Widget home) => ProviderScope(
+/// These tests check what the tools make, so the user has SnapSpec Pro (no
+/// ad step). The free-use and ad rules are tested in monetization_test.
+Widget app(Widget home, {bool pro = true}) => ProviderScope(
       overrides: [
         documentRepositoryProvider.overrideWithValue(DocumentRepository()),
         adServiceProvider.overrideWithValue(NoAdService()),
         connectivityCheckProvider.overrideWithValue(() async => true),
+        isProProvider.overrideWithValue(pro),
       ],
       child: MaterialApp(theme: buildAppTheme(highContrast: false), home: home),
     );

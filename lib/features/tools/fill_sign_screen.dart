@@ -8,6 +8,8 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'stamp_renderer.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// A stamp placed on a page. Position and width are fractions of the page;
@@ -161,6 +163,19 @@ class _FillSignScreenState extends State<FillSignScreen> {
     final f = _file;
     if (f == null || _stamps.isEmpty || _busy) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.fillSign,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Saving your PDF',
+      firstStage: 'Saving…',
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final stamps = [
         for (final s in _stamps)
@@ -172,8 +187,9 @@ class _FillSignScreenState extends State<FillSignScreen> {
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Signed PDF',
           summary:
               '${_stamps.length} item${_stamps.length == 1 ? '' : 's'} added on $pages page${pages == 1 ? '' : 's'}',
@@ -187,12 +203,13 @@ class _FillSignScreenState extends State<FillSignScreen> {
             'Pages you signed are saved as images, so their text can no longer be selected. Other pages are unchanged.',
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not save: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

@@ -5,17 +5,25 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ads/ad_service.dart';
+import '../../core/billing/pro_controller.dart';
+import '../../core/monetization/allowance.dart';
+import '../../core/monetization/entitlement.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 
-/// SnapSpec only works online. This gate checks connectivity at launch,
-/// whenever the app returns to the foreground, and every 30 s.
+/// True once the saved settings (theme, free-use count, Pro status) have
+/// been loaded at launch. Ads never start before this, so a Pro user never
+/// sees Google's consent form or an ad.
+final settingsRestoredProvider = StateProvider<bool>((ref) => false);
+
+/// Launch screen and background connectivity checks.
 ///
 /// * Launch: a branded boot screen that continues the system splash, then a
-///   cross-fade into the app. Ads start in the background (they never block
-///   the first screen).
-/// * Offline: covers the app (keeping the user's place underneath) with a
-///   "connect to the internet" screen.
+///   cross-fade into the app. The app opens offline too: SnapSpec Pro, and
+///   free users with free uses left, work without the internet.
+/// * Ads start in the background for non-Pro users once the phone is online
+///   (checked at launch, when the app returns to the foreground, and every
+///   30 s). They never block the first screen.
 class InternetGate extends ConsumerStatefulWidget {
   final Widget child;
   final Duration recheckEvery;
@@ -34,20 +42,24 @@ class InternetGate extends ConsumerStatefulWidget {
   ConsumerState<InternetGate> createState() => _InternetGateState();
 }
 
-enum _GateState { booting, online, offline }
-
 class _InternetGateState extends ConsumerState<InternetGate>
     with WidgetsBindingObserver {
-  _GateState _state = _GateState.booting;
-  bool _started = false; // child built at least once
+  bool _booting = true;
+  bool _online = false;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _boot();
-    _timer = Timer.periodic(widget.recheckEvery, (_) => _check());
+    Future<void>.delayed(widget.minBootTime).then((_) {
+      if (mounted) setState(() => _booting = false);
+    });
+    _check();
+    _timer = Timer.periodic(widget.recheckEvery, (_) {
+      _newDay();
+      _check();
+    });
   }
 
   @override
@@ -59,56 +71,54 @@ class _InternetGateState extends ConsumerState<InternetGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _check();
+    if (state == AppLifecycleState.resumed) {
+      _newDay();
+      _check(refreshPro: true);
+    }
   }
 
-  Future<void> _boot() async {
-    final results = await Future.wait([
-      ref.read(connectivityCheckProvider)(),
-      Future<void>.delayed(widget.minBootTime).then((_) => true),
-    ]);
-    if (!mounted) return;
-    _apply(results.first);
-  }
+  /// The free-use count shown on screen may belong to a new month by now.
+  /// (Never called while widgets are building.)
+  void _newDay() => ref.invalidate(freeUsesLeftProvider);
 
-  Future<void> _check() async {
+  Future<void> _check({bool refreshPro = false}) async {
+    if (refreshPro && ref.read(settingsRestoredProvider)) {
+      // Google Play answers from its own cache, so this works offline too.
+      unawaited(ref.read(proControllerProvider).refresh());
+    }
     final online = await ref.read(connectivityCheckProvider)();
     if (!mounted) return;
-    _apply(online);
+    _online = online;
+    _maybeStartAds();
   }
 
-  void _apply(bool online) {
-    if (online && !_started) {
-      _started = true;
-      // Consent form + SDK start in the background; banners appear when ready.
-      unawaited(ref.read(adServiceProvider).initialize().catchError((_) {}));
-    }
-    setState(() => _state = online ? _GateState.online : _GateState.offline);
-  }
-
-  Future<void> _retry() async {
-    setState(() => _state = _GateState.booting);
-    await _check();
+  /// Starts ads for non-Pro users once online (repeat calls are cheap: the
+  /// ad service starts only once).
+  void _maybeStartAds() {
+    if (!_online) return;
+    if (!ref.read(settingsRestoredProvider) || ref.read(isProProvider)) return;
+    // Consent form + SDK start in the background; banners appear when ready.
+    unawaited(ref.read(adServiceProvider).initialize().catchError((_) {}));
   }
 
   @override
   Widget build(BuildContext context) {
-    final Widget? cover = switch (_state) {
-      _GateState.online => null,
-      _GateState.offline => _OfflineScreen(onRetry: _retry),
-      _GateState.booting => const BootScreen(key: ValueKey('boot')),
-    };
+    ref.listen<bool>(settingsRestoredProvider, (_, restored) {
+      if (restored) _maybeStartAds();
+    });
     return Stack(
       children: [
-        if (_started) widget.child,
+        widget.child,
         Positioned.fill(
           child: IgnorePointer(
-            ignoring: cover == null,
+            ignoring: !_booting,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 420),
               switchInCurve: Curves.easeOut,
               switchOutCurve: Curves.easeIn,
-              child: cover ?? const SizedBox.shrink(key: ValueKey('none')),
+              child: _booting
+                  ? const BootScreen(key: ValueKey('boot'))
+                  : const SizedBox.shrink(key: ValueKey('none')),
             ),
           ),
         ),
@@ -180,74 +190,6 @@ class BootScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OfflineScreen extends StatelessWidget {
-  final VoidCallback onRetry;
-
-  const _OfflineScreen({required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Material(
-      color: c.canvas,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.xxl),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(Space.xl),
-                decoration: BoxDecoration(
-                  color: c.primaryWash,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.wifi_off_rounded, size: 44, color: c.primary),
-              ),
-              const SizedBox(height: Space.xl),
-              Text(
-                'Connect to the internet',
-                textAlign: TextAlign.center,
-                style: AppText.title.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: c.ink,
-                ),
-              ),
-              const SizedBox(height: Space.sm),
-              Text(
-                'SnapSpec is free because it shows ads, so it needs an internet connection. '
-                'Turn on mobile data or Wi-Fi, then tap Try again.',
-                textAlign: TextAlign.center,
-                style: AppText.body.copyWith(color: c.mutedInk),
-              ),
-              const SizedBox(height: Space.xxl),
-              FilledButton.icon(
-                onPressed: onRetry,
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.primary,
-                  foregroundColor: c.onPrimary,
-                  minimumSize: const Size(200, 52),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: Radii.mdAll,
-                  ),
-                ),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
-              ),
-              const SizedBox(height: Space.lg),
-              Text(
-                'Your documents are still processed on your phone and never uploaded.',
-                textAlign: TextAlign.center,
-                style: AppText.caption.copyWith(color: c.mutedInk),
               ),
             ],
           ),

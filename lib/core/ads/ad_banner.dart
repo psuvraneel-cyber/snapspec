@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../monetization/entitlement.dart';
 import '../theme/app_palette.dart';
 import '../theme/tokens.dart';
 import 'ad_service.dart';
@@ -19,7 +20,14 @@ enum BannerPlacement {
 class AdBannerSlot extends ConsumerStatefulWidget {
   final BannerPlacement placement;
 
-  const AdBannerSlot({super.key, this.placement = BannerPlacement.anchored});
+  /// Called once when an ad has loaded and is on screen.
+  final VoidCallback? onShown;
+
+  const AdBannerSlot({
+    super.key,
+    this.placement = BannerPlacement.anchored,
+    this.onShown,
+  });
 
   @override
   ConsumerState<AdBannerSlot> createState() => _AdBannerSlotState();
@@ -59,6 +67,7 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
               _shownSize = platform ?? loaded.size;
               _loaded = true;
             });
+            widget.onShown?.call();
           }
         },
         onAdFailedToLoad: (ad, _) {
@@ -79,6 +88,8 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
 
   @override
   Widget build(BuildContext context) {
+    // SnapSpec Pro: no ads anywhere.
+    if (ref.watch(isProProvider)) return const SizedBox.shrink();
     final ads = ref.watch(adServiceProvider);
     return ValueListenableBuilder<bool>(
       valueListenable: ads.ready,

@@ -62,10 +62,13 @@ hex values in widgets.
 2. **Portal** – checklist of slots with progress and the non-affiliation note.
 3. **Studio** – spec card, Camera / Gallery / Files, page list for PDF slots,
    options (name/date strip, paper clean-up, scanner look), one primary button.
-   No ads.
-4. **Result** – verdict, measured stats, preview, checks, Save / Share (behind an
-   opt-in rewarded ad), Keep in Vault.
-5. **Vault, Settings, Search, Quick tools.**
+   No ads on this screen.
+4. **Processing** (free users past the 10 monthly free uses) – the user's file,
+   the current step and a short ad (interstitial, then a banner); the result
+   waits at least 5 s only when an ad was shown.
+5. **Result** – verdict, measured stats, preview, checks, Save / Share (free),
+   Keep in Vault.
+6. **Vault, Settings (SnapSpec Pro card first), Search, Quick tools, Pro.**
 
 ## 5. Rules
 

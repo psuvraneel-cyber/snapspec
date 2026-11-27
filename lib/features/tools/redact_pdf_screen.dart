@@ -7,6 +7,8 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'stamp_renderer.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// A black box on a page, as fractions of the page.
@@ -96,6 +98,19 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
     final f = _file;
     if (f == null || _boxes.isEmpty || _busy) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.redact,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Redacting your PDF',
+      firstStage: 'Redacting…',
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final black = await StampRenderer.blackBox();
       final out = await PdfTools.stampPages(f.bytes, [
@@ -113,8 +128,9 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Redacted PDF',
           summary:
               '${_boxes.length} area${_boxes.length == 1 ? '' : 's'} blacked out on $pages page${pages == 1 ? '' : 's'}',
@@ -128,12 +144,13 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
             'Redacted pages are saved as images, so the hidden text is permanently removed. Check the result before you share it.',
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not redact: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

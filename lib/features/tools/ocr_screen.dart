@@ -11,6 +11,8 @@ import '../../core/theme/tokens.dart';
 import 'images_to_pdf_screen.dart' show defaultPageSize;
 import 'ml_services.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Reads text from scans, photos or PDF pages (on the phone). Copy it, save
@@ -34,6 +36,9 @@ class _OcrScreenState extends State<OcrScreen> {
   bool _busy = false;
   String _stage = '';
 
+  /// One ad (or Pro) covers everything read and made in this visit.
+  final String _visitKey = 'visit-${DateTime.now().microsecondsSinceEpoch}';
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +55,19 @@ class _OcrScreenState extends State<OcrScreen> {
   Future<void> _read(List<PickedFile> images) async {
     if (images.isEmpty || !mounted) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.ocr,
+      inputKey: _visitKey,
+      title: 'Reading the text',
+      firstStage: 'Reading…',
+      fileLabel: null,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       for (var i = 0; i < images.length; i++) {
         if (mounted) {
@@ -69,6 +87,7 @@ class _OcrScreenState extends State<OcrScreen> {
     } catch (e) {
       _err('Could not read the text: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -107,11 +126,25 @@ class _OcrScreenState extends State<OcrScreen> {
       _busy = true;
       _stage = 'Making a searchable PDF…';
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.ocr,
+      inputKey: _visitKey,
+      title: 'Making a searchable PDF',
+      firstStage: _stage,
+      fileLabel: null,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final pdf = await SearchablePdf.build(_pages, size: defaultPageSize());
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Searchable PDF',
           summary:
               '${_pages.length} page${_pages.length == 1 ? '' : 's'} with selectable text',
@@ -121,12 +154,13 @@ class _OcrScreenState extends State<OcrScreen> {
                 'text_snapspec.txt', Uint8ListUtf8.encode(_text), 'text/plain'),
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not make the PDF: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

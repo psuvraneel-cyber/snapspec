@@ -4,6 +4,8 @@ import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Joins several PDFs into one. Pages are copied as they are, so text stays
@@ -58,23 +60,38 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   Future<void> _merge() async {
     if (_files.length < 2 || _busy) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.merge,
+      inputKey: JobKey.of([for (final f in _files) f.bytes]),
+      title: 'Merging your PDFs',
+      firstStage: 'Merging…',
+      fileLabel: '${_files.length} PDFs',
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final out = await PdfTools.merge([for (final f in _files) f.bytes],
           names: [for (final f in _files) f.name]);
       final total = _pages.values.fold<int>(0, (a, b) => a + b);
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Merged PDF',
           summary: '${_files.length} PDFs merged · $total pages',
           outputs: [ToolOutput('merged_snapspec.pdf', out, 'application/pdf')],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not merge: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

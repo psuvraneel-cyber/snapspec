@@ -131,13 +131,21 @@ void main() {
     expect(find.text('Passport & visa photo'), findsNothing);
   });
 
-  testWidgets('Settings lists Privacy first with the promise', (t) async {
-    phone(t);
+  testWidgets('Settings lists SnapSpec Pro, then Privacy with the promise',
+      (t) async {
+    // Tall enough that every section is built (the list is lazy).
+    t.view.physicalSize = const Size(1080, 6000);
+    t.view.devicePixelRatio = 2.625;
+    addTearDown(t.view.reset);
     await t.pumpWidget(app(const SettingsScreen()));
     await t.pumpAndSettle();
+    final proY = t.getTopLeft(find.text('SnapSpec Pro')).dy;
     final privacyY = t.getTopLeft(find.text('Privacy')).dy;
     final displayY = t.getTopLeft(find.text('Display')).dy;
+    expect(proY, lessThan(privacyY));
     expect(privacyY, lessThan(displayY));
+    expect(find.text('Get SnapSpec Pro'), findsOneWidget);
+    expect(find.text('Restore purchases'), findsOneWidget);
     await t.tap(find.text('Privacy promise'));
     await t.pumpAndSettle();
     expect(find.byType(PrivacyPromiseScreen), findsOneWidget);

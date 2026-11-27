@@ -8,8 +8,6 @@ import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../core/ads/ad_service.dart';
-import '../../core/ads/reward_gate.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -60,13 +58,6 @@ class _VerificationReportScreenState
 
   bool _busy = false;
   bool _inVault = false;
-  String? _versionId;
-
-  /// One rewarded ad unlocks both Save and Share for this file.
-  bool _unlocked = false;
-
-  /// An export finished; leaving the screen may show a capped interstitial.
-  bool _exported = false;
 
   PortalPreset get preset => widget.preset;
   ShrinkResult get result => widget.result;
@@ -94,12 +85,7 @@ class _VerificationReportScreenState
   /// Keeps the result in the Vault (once). Exporting counts as finishing the
   /// slot, so the portal checklist and "Continue" card stay accurate.
   Future<bool> _keepInVault() async {
-    if (_inVault) {
-      if (_unlocked && _versionId != null) {
-        await ref.read(documentRepositoryProvider).markUnlocked(_versionId!);
-      }
-      return true;
-    }
+    if (_inVault) return true;
     const uuid = Uuid();
     final docId = uuid.v4();
     final verId = uuid.v4();
@@ -137,11 +123,10 @@ class _VerificationReportScreenState
                   _report.allPassed ? 'PASSED' : 'FALLBACK_WARNING',
               processingDurationMs: result.durationMs,
               createdAt: DateTime.now(),
-              exportUnlocked: _unlocked,
+              exportUnlocked: true,
             ),
             outputBytes: result.outputBytes,
           );
-      _versionId = verId;
       if (mounted) setState(() => _inVault = true);
       return true;
     } catch (e) {
@@ -150,21 +135,9 @@ class _VerificationReportScreenState
     }
   }
 
-  /// Runs the rewarded-ad step once per file.
-  Future<bool> _ensureUnlocked(String action) async {
-    if (_unlocked) return true;
-    final ok = await RewardGate.run(context, ref, action: action);
-    if (ok && mounted) setState(() => _unlocked = true);
-    return ok;
-  }
-
   Future<void> _save() async {
     if (_busy) return;
     setState(() => _busy = true);
-    if (!await _ensureUnlocked(_isPdf ? 'save this PDF' : 'save this photo')) {
-      if (mounted) setState(() => _busy = false);
-      return;
-    }
     try {
       if (_isPdf) {
         final path = await FilePicker.saveFile(
@@ -176,7 +149,6 @@ class _VerificationReportScreenState
         );
         if (path == null) return; // cancelled
         await _keepInVault();
-        _exported = true;
         HapticFeedback.mediumImpact();
         _snack('PDF saved. A copy is also in your Vault.');
       } else {
@@ -184,7 +156,6 @@ class _VerificationReportScreenState
         await Gal.putImageBytes(result.outputBytes,
             name: _fileName.replaceAll('.jpg', ''));
         await _keepInVault();
-        _exported = true;
         HapticFeedback.mediumImpact();
         _snack('Saved to your Gallery. A copy is also in your Vault.');
       }
@@ -202,10 +173,6 @@ class _VerificationReportScreenState
   Future<void> _share() async {
     if (_busy) return;
     setState(() => _busy = true);
-    if (!await _ensureUnlocked('share this file')) {
-      if (mounted) setState(() => _busy = false);
-      return;
-    }
     try {
       final file = await TempFiles.writeForShare(_fileName, result.outputBytes);
       await _keepInVault();
@@ -213,7 +180,6 @@ class _VerificationReportScreenState
         [XFile(file.path, mimeType: _isPdf ? 'application/pdf' : 'image/jpeg')],
         text: '${preset.portalName} - ${preset.slotName}',
       );
-      _exported = true;
     } catch (e) {
       _snack('Could not share: $e', error: true);
     } finally {
@@ -252,127 +218,118 @@ class _VerificationReportScreenState
     final c = AppColors.of(context);
     final ok = _report.allPassed;
 
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        // Natural break after finishing: maybe show a (capped) interstitial.
-        if (didPop && _exported) {
-          ref.read(adServiceProvider).onExportCompleted();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: c.canvas,
-        appBar: const SnapAppBar(title: 'Result'),
-        bottomNavigationBar: SafeArea(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(
-                Space.xl, Space.md, Space.xl, Space.md),
+    return Scaffold(
+      backgroundColor: c.canvas,
+      appBar: const SnapAppBar(title: 'Result'),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding:
+              const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.md),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border:
+                Border(top: BorderSide(color: c.border, width: c.borderWidth)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _busy ? null : _save,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: c.primary,
+                        foregroundColor: c.onPrimary,
+                        minimumSize: const Size.fromHeight(52),
+                        shape: const RoundedRectangleBorder(
+                            borderRadius: Radii.mdAll),
+                      ),
+                      icon: Icon(_isPdf
+                          ? Icons.download_outlined
+                          : Icons.add_photo_alternate_outlined),
+                      label: Text(_isPdf ? 'Save PDF' : 'Save to Gallery'),
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _share,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        side:
+                            BorderSide(color: c.primary, width: c.borderWidth),
+                        shape: const RoundedRectangleBorder(
+                            borderRadius: Radii.mdAll),
+                      ),
+                      icon: const Icon(Icons.share_outlined),
+                      label: const Text('Share'),
+                    ),
+                  ),
+                ],
+              ),
+              TextButton(
+                onPressed: (_busy || _inVault) ? null : _vaultOnly,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(_inVault ? 'In your Vault' : 'Keep in Vault only'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: ListView(
+        padding:
+            const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
+        children: [
+          _ResultHero(
+            ok: ok,
+            title: !ok
+                ? 'Some checks need your attention'
+                : _isPdf
+                    ? 'Size, format and pages match the portal rules'
+                    : 'Size, pixels and format match the portal rules',
+            stats: _statsLine(),
+          ),
+          const SizedBox(height: Space.lg),
+          Container(
+            padding: const EdgeInsets.all(Space.md),
             decoration: BoxDecoration(
               color: c.surface,
-              border: Border(
-                  top: BorderSide(color: c.border, width: c.borderWidth)),
+              borderRadius: Radii.xlAll,
+              border: c.cardBorder(),
             ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _busy ? null : _save,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: c.primary,
-                          foregroundColor: c.onPrimary,
-                          minimumSize: const Size.fromHeight(52),
-                          shape: const RoundedRectangleBorder(
-                              borderRadius: Radii.mdAll),
-                        ),
-                        icon: Icon(_isPdf
-                            ? Icons.download_outlined
-                            : Icons.add_photo_alternate_outlined),
-                        label: Text(_isPdf ? 'Save PDF' : 'Save to Gallery'),
-                      ),
-                    ),
-                    const SizedBox(width: Space.sm),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _share,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          side: BorderSide(
-                              color: c.primary, width: c.borderWidth),
-                          shape: const RoundedRectangleBorder(
-                              borderRadius: Radii.mdAll),
-                        ),
-                        icon: const Icon(Icons.share_outlined),
-                        label: const Text('Share'),
-                      ),
-                    ),
-                  ],
+                Text(preset.portalName,
+                    style: AppText.caption.copyWith(color: c.mutedInk)),
+                Text(
+                  preset.slotName,
+                  style: AppText.bodyStrong
+                      .copyWith(fontWeight: FontWeight.w700, color: c.ink),
                 ),
-                TextButton(
-                  onPressed: (_busy || _inVault) ? null : _vaultOnly,
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                  child:
-                      Text(_inVault ? 'In your Vault' : 'Keep in Vault only'),
-                ),
+                const SizedBox(height: Space.md),
+                Center(child: _Preview(isPdf: _isPdf, result: result)),
+                const SizedBox(height: Space.sm),
+                for (final check in _report.checks) _CheckRow(check: check),
               ],
             ),
           ),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              Space.xl, Space.xs, Space.xl, Space.xxl),
-          children: [
-            _ResultHero(
-              ok: ok,
-              title: !ok
-                  ? 'Some checks need your attention'
-                  : _isPdf
-                      ? 'Size, format and pages match the portal rules'
-                      : 'Size, pixels and format match the portal rules',
-              stats: _statsLine(),
-            ),
-            const SizedBox(height: Space.lg),
-            Container(
-              padding: const EdgeInsets.all(Space.md),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: Radii.xlAll,
-                border: c.cardBorder(),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(preset.portalName,
-                      style: AppText.caption.copyWith(color: c.mutedInk)),
-                  Text(
-                    preset.slotName,
-                    style: AppText.bodyStrong
-                        .copyWith(fontWeight: FontWeight.w700, color: c.ink),
-                  ),
-                  const SizedBox(height: Space.md),
-                  Center(child: _Preview(isPdf: _isPdf, result: result)),
-                  const SizedBox(height: Space.sm),
-                  for (final check in _report.checks) _CheckRow(check: check),
-                ],
-              ),
-            ),
-            const AdBannerSlot(placement: BannerPlacement.inline),
-            if (widget.keptOriginal)
-              const _Note(
-                  text:
-                      'Your PDF already fitted, so it was kept exactly as you uploaded it.'),
-            _Note(
-              text: _isPdf
-                  ? 'We check the file itself. Please open it once to make sure every page is readable.'
-                  : 'We check the file itself. We can\'t judge your face, background or signature — have a look before you upload.',
-            ),
-            if (!preset.isVerified)
-              const _Note(
-                  text:
-                      'These portal sizes are from our catalogue. Confirm them in the official notice.'),
-          ],
-        ),
+          const AdBannerSlot(placement: BannerPlacement.inline),
+          if (widget.keptOriginal)
+            const _Note(
+                text:
+                    'Your PDF already fitted, so it was kept exactly as you uploaded it.'),
+          _Note(
+            text: _isPdf
+                ? 'We check the file itself. Please open it once to make sure every page is readable.'
+                : 'We check the file itself. We can\'t judge your face, background or signature — have a look before you upload.',
+          ),
+          if (!preset.isVerified)
+            const _Note(
+                text:
+                    'These portal sizes are from our catalogue. Confirm them in the official notice.'),
+        ],
       ),
     );
   }

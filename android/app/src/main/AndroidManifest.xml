@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Required: the app only works online so it can show ads (Google AdMob). -->
+    <!-- Ads (Google AdMob) for the free version and connectivity checks. The app
+         itself works offline. Play Billing adds com.android.vending.BILLING. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Scoped storage permission strictly scoped to API <= 29 for legacy Android saving via Gal without Play Store policy rejection on API >= 33 -->

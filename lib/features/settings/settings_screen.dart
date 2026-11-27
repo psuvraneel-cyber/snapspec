@@ -8,7 +8,10 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/monetization/allowance.dart';
+import '../../core/monetization/entitlement.dart';
 import '../privacy/privacy_promise_screen.dart';
+import '../pro/pro_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -20,6 +23,7 @@ class SettingsScreen extends ConsumerWidget {
     final highContrast = ref.watch(highContrastProvider);
     final themeMode = ref.watch(themeModeProvider);
     final ads = ref.watch(adServiceProvider);
+    final isPro = ref.watch(isProProvider);
 
     Widget card(List<Widget> children) => Container(
           margin: const EdgeInsets.only(bottom: Space.lg),
@@ -49,6 +53,8 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(Space.lg),
         children: [
+          label('SnapSpec Pro'),
+          card([const ProSettingsCard()]),
           label('Privacy'),
           card([
             ListTile(
@@ -68,32 +74,38 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: const Text(
                   'Photos, signatures and PDFs stay on this device.'),
             ),
-            Divider(height: 1, color: c.border),
-            ListTile(
-              leading: Icon(Icons.campaign_outlined, color: c.primary),
-              title: const Text('Ads keep SnapSpec free'),
-              subtitle: const Text(
-                  'SnapSpec needs the internet to show ads from Google AdMob. '
-                  'Google may use your device\'s advertising ID to show and measure ads.'),
-            ),
-            FutureBuilder<bool>(
-              future: ads.privacyOptionsRequired(),
-              builder: (context, snap) {
-                if (snap.data != true) return const SizedBox.shrink();
-                return Column(
-                  children: [
-                    Divider(height: 1, color: c.border),
-                    ListTile(
-                      leading: Icon(Icons.tune, color: c.primary),
-                      title: const Text('Privacy choices'),
-                      subtitle: const Text('Change your ad consent'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => ads.showPrivacyOptions(),
-                    ),
-                  ],
-                );
-              },
-            ),
+            if (!isPro) ...[
+              Divider(height: 1, color: c.border),
+              ListTile(
+                leading: Icon(Icons.campaign_outlined, color: c.primary),
+                title: const Text('Ads keep SnapSpec free'),
+                subtitle: const Text(
+                    'Free tools have ${AllowanceNotifier.monthlyFreeUses} uses a '
+                    'month without ads. After that, and for premium tools, ads '
+                    'from Google AdMob are shown, which need the internet. '
+                    'Google may use your device\'s advertising ID to show and '
+                    'measure ads. SnapSpec Pro removes all ads.'),
+              ),
+            ],
+            if (!isPro)
+              FutureBuilder<bool>(
+                future: ads.privacyOptionsRequired(),
+                builder: (context, snap) {
+                  if (snap.data != true) return const SizedBox.shrink();
+                  return Column(
+                    children: [
+                      Divider(height: 1, color: c.border),
+                      ListTile(
+                        leading: Icon(Icons.tune, color: c.primary),
+                        title: const Text('Privacy choices'),
+                        subtitle: const Text('Change your ad consent'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => ads.showPrivacyOptions(),
+                      ),
+                    ],
+                  );
+                },
+              ),
           ]),
           label('Display'),
           card([

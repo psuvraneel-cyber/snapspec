@@ -4,6 +4,8 @@ import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Reorder, rotate and delete pages. Pages are copied as they are.
@@ -68,14 +70,28 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
     final f = _file;
     if (f == null || _busy || _pages.isEmpty) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.organise,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Saving your PDF',
+      firstStage: 'Saving…',
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final out = await PdfTools.organize(f.bytes, _pages);
       final base = f.name.toLowerCase().endsWith('.pdf')
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Organised PDF',
           summary: '${_pages.length} page${_pages.length == 1 ? '' : 's'}'
               '${_original != _pages.length ? ' (${_original - _pages.length} removed)' : ''}',
@@ -86,12 +102,13 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
                 'application/pdf')
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not save the pages: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

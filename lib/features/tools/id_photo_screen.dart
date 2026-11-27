@@ -12,6 +12,8 @@ import '../../core/photo/prepare.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Guesses the head from a face found by ML Kit: the face box runs roughly
@@ -162,6 +164,19 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
       _busy = true;
       _stage = 'Making your photos…';
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.passportPhoto,
+      inputKey: JobKey.of([photo]),
+      title: 'Making your photos',
+      firstStage: _stage,
+      fileLabel: null,
+      previewImage: photo,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final out = await IdPhotoMaker.make(
           sourceBytes: photo, crop: crop.crop, spec: _spec);
@@ -172,8 +187,9 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
         if (_spec.note != null) _spec.note!,
         'Check the photo against the official rules before you use it: ${_spec.sourceUrl}',
       ];
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: '${_spec.country} photo',
           summary:
               '${_spec.document}: digital ${out.digitalWidth} × ${out.digitalHeight} px + ${out.photosOnSheet} on a 6 × 4 in print',
@@ -184,10 +200,11 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
           ],
           warnings: warnings,
         ),
-      ));
+      );
     } catch (e) {
       _err('Could not make the photo: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

@@ -4,6 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/ads/ad_service.dart';
+import 'core/billing/billing_service.dart';
+import 'core/billing/pro_controller.dart';
+import 'core/monetization/allowance.dart';
+import 'core/monetization/entitlement.dart';
 import 'core/providers.dart';
 import 'core/settings_store.dart';
 import 'core/theme/app_palette.dart';
@@ -45,7 +50,18 @@ void main() {
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarContrastEnforced: false,
   ));
-  runApp(const ProviderScope(child: DocumentShrinkingApp()));
+  runApp(ProviderScope(
+    overrides: [
+      // Real Google Play Billing only in the app itself (tests use the
+      // no-op default).
+      billingServiceProvider.overrideWith((ref) {
+        final s = PlayBillingService();
+        ref.onDispose(s.dispose);
+        return s;
+      }),
+    ],
+    child: const DocumentShrinkingApp(),
+  ));
 }
 
 ThemeData buildAppTheme({
@@ -180,6 +196,11 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
       ref.read(themeModeProvider.notifier).state =
           _decodeThemeMode(saved['theme_mode']);
     }
+    ref.read(allowanceProvider.notifier).restore(saved);
+    ref.read(entitlementProvider.notifier).restore(saved);
+    ref.read(settingsRestoredProvider.notifier).state = true;
+    // Listens for purchases and asks Google Play for the current status.
+    ref.read(proControllerProvider).start();
   }
 
   @override
@@ -191,6 +212,20 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
       if (prev != next) {
         _settings.save({'theme_mode': _encodeThemeMode(next)});
       }
+    });
+    ref.listen<AllowanceState>(allowanceProvider, (prev, next) {
+      if (ref.read(settingsRestoredProvider)) {
+        _settings.save(AllowanceNotifier.toJson(next));
+      }
+    });
+    ref.listen<ProStatus>(entitlementProvider, (prev, next) {
+      if (ref.read(settingsRestoredProvider)) {
+        _settings.save(EntitlementNotifier.toJson(next));
+      }
+    });
+    ref.listen<bool>(isProProvider, (prev, isPro) {
+      // SnapSpec Pro stops ads at once; if Pro ends, ads may start again.
+      if (prev != isPro) ref.read(adServiceProvider).setEnabled(!isPro);
     });
     final highContrast = ref.watch(highContrastProvider);
     final themeMode = ref.watch(themeModeProvider);

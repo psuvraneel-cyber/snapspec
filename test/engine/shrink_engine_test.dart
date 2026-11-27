@@ -304,7 +304,7 @@ void main() {
       expect(
           AdMobController.decide(online: true, outcome: RewardOutcome.skipped),
           RewardDecision.locked);
-      // Online but no ad could load -> AdMob requires a fair fallback.
+      // Online but no ad could load -> the user is never locked out.
       expect(
           AdMobController.decide(
               online: true, outcome: RewardOutcome.unavailable),
@@ -316,22 +316,20 @@ void main() {
       }
     });
 
-    test(
-        'TC-4.2: Frequency Cap: max 1 interstitial every 2 completed exports with cooldown',
+    test('TC-4.2: Interstitial cooldown: never two full-screen ads within 90 s',
         () {
       final admob = AdMobController();
-
-      // Export 1: cap not met (< 2)
-      expect(admob.shouldTriggerPostExportInterstitial(), isFalse);
-
-      // Export 2: cap met, triggers
-      expect(admob.shouldTriggerPostExportInterstitial(), isTrue);
-
-      // Immediate Export 3: counter reset (< 2)
-      expect(admob.shouldTriggerPostExportInterstitial(), isFalse);
-
-      // Immediate Export 4: counter is 2, but within 90-second cooldown window
-      expect(admob.shouldTriggerPostExportInterstitial(), isFalse);
+      final t0 = DateTime(2026, 11, 27, 9);
+      expect(admob.mayShowProcessingInterstitial(now: t0), isTrue);
+      admob.interstitialShown(now: t0);
+      expect(
+          admob.mayShowProcessingInterstitial(
+              now: t0.add(const Duration(seconds: 30))),
+          isFalse);
+      expect(
+          admob.mayShowProcessingInterstitial(
+              now: t0.add(const Duration(minutes: 2))),
+          isTrue);
     });
   });
 }

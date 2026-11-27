@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:document_shrinking/core/ads/ad_service.dart';
 import 'package:document_shrinking/core/database/document_repository.dart';
+import 'package:document_shrinking/core/monetization/entitlement.dart';
 import 'package:document_shrinking/core/pdf/pdf_tools.dart';
 import 'package:document_shrinking/core/utils/compliance_checker.dart';
 import 'package:document_shrinking/features/home/home_shell.dart';
@@ -30,11 +31,14 @@ import '../helpers/pump.dart';
 
 late NoAdService ads;
 
-Widget app(Widget home) => ProviderScope(
+/// These tests check what the tools make, so the user has SnapSpec Pro (no
+/// ad step). The free-use and ad rules are tested in monetization_test.
+Widget app(Widget home, {bool pro = true}) => ProviderScope(
       overrides: [
         documentRepositoryProvider.overrideWithValue(DocumentRepository()),
         adServiceProvider.overrideWithValue(ads),
         connectivityCheckProvider.overrideWithValue(() async => true),
+        isProProvider.overrideWithValue(pro),
       ],
       child: MaterialApp(theme: buildAppTheme(highContrast: false), home: home),
     );
@@ -352,30 +356,28 @@ void main() {
         greaterThanOrEqualTo(0));
   });
 
-  testWidgets('Output screen: one rewarded ad covers Save and Share',
+  testWidgets('Output screen: Save and Share never ask for an ad',
       (t) async {
     phone(t);
     final pdf = await textPdf('X', 1);
-    await t.pumpWidget(app(ToolOutputScreen(
-        title: 'Done',
-        summary: 'Ready',
-        outputs: [ToolOutput('x.pdf', pdf, 'application/pdf')])));
+    // A free user: any ad already played before the file was made.
+    await t.pumpWidget(app(
+        ToolOutputScreen(
+            title: 'Done',
+            summary: 'Ready',
+            outputs: [ToolOutput('x.pdf', pdf, 'application/pdf')]),
+        pro: false));
     await t.pump();
     await t.tap(find.text('Save'));
-    await t.pumpAndSettle();
-    expect(find.text('Watch ad'), findsOneWidget);
-    await t.tap(find.text('Watch ad'));
-    await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(seconds: 1));
-    expect(ads.rewardedShown, 1);
-    // Share afterwards does not ask for another ad.
+    expect(find.text('Watch ad'), findsNothing);
     await t.tap(find.text('Share'));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Watch ad'), findsNothing);
-    expect(ads.rewardedShown, 1);
+    expect(ads.rewardedShown, 0);
   });
 
-  testWidgets('Output screen: offline blocks export without an ad', (t) async {
+  testWidgets('Output screen: saving works offline, with no ad', (t) async {
     phone(t);
     await t.pumpWidget(ProviderScope(
       overrides: [
@@ -392,7 +394,8 @@ void main() {
     await t.pump();
     await t.tap(find.text('Save to Gallery'));
     await t.pump(const Duration(seconds: 1));
-    expect(find.textContaining('You are offline'), findsOneWidget);
+    expect(find.textContaining('You are offline'), findsNothing);
+    expect(find.text('Watch ad'), findsNothing);
     expect(ads.rewardedShown, 0);
   });
 

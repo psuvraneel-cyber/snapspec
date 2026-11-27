@@ -1,8 +1,8 @@
 # SnapSpec: Photo & PDF Tools
 
 Private PDF and photo tools for Android (Flutter). Every tool works on the phone;
-nothing the user opens is uploaded. The app is free and shows Google AdMob ads, so
-it needs an internet connection.
+nothing the user opens is uploaded. The free version shows Google AdMob ads;
+SnapSpec Pro (Google Play subscription) removes them. The app opens offline.
 
 Package: `com.suvraneel.snapspec` · Version 1.0.0 · English only.
 
@@ -24,8 +24,7 @@ Package: `com.suvraneel.snapspec` · Version 1.0.0 · English only.
   promise screen; ads and ML Kit statistics are disclosed honestly.
 - Vault on the device, share-in from other apps, light/dark/high-contrast themes,
   WCAG AA contrast, 48 dp targets, 200% text tested.
-- Ads: banners away from editors and Save/Share, one opt-in rewarded ad per saved
-  result, capped interstitial, Google UMP consent.
+- Monetization: Free tools give 10 ad-free uses a month (shared by all of them); after that a short ad plays on a processing screen while each file is made. Premium tools (Remove background, Passport photo, Fill & sign, Redact, Watermark, Unlock, Organise, OCR) need one opt-in rewarded ad per file, watched before the file is made. SnapSpec Pro (Google Play subscription `snapspec_pro`: base plans `monthly`, `yearly`, prepaid `week-pass`) removes all ads, unlocks every tool and works offline. Google UMP consent; Save/Share is never behind an ad.
 
 ## Architecture
 

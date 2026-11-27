@@ -20,13 +20,20 @@ import 'organize_pdf_screen.dart';
 import 'pdf_to_images_screen.dart';
 import 'split_pdf_screen.dart';
 import 'widgets/tool_common.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/pro_widgets.dart';
 
 class ToolEntry {
   final String title;
   final String subtitle;
   final IconData icon;
   final void Function(BuildContext) open;
-  const ToolEntry(this.title, this.subtitle, this.icon, this.open);
+
+  /// Which tool this is, for the free/premium split.
+  final ToolId? tool;
+  const ToolEntry(this.title, this.subtitle, this.icon, this.open, {this.tool});
+
+  bool get isPremium => tool?.isPremium ?? false;
 }
 
 void _push(BuildContext context, Widget screen) =>
@@ -52,22 +59,28 @@ final pdfTools = <ToolEntry>[
   ToolEntry('Split & extract pages', 'Take out pages or cut a PDF up',
       Icons.call_split, (c) => _push(c, const SplitPdfScreen())),
   ToolEntry('Organise pages', 'Reorder, rotate or remove pages',
-      Icons.view_agenda_outlined, (c) => _push(c, const OrganizePdfScreen())),
+      Icons.view_agenda_outlined, (c) => _push(c, const OrganizePdfScreen()),
+      tool: ToolId.organise),
   ToolEntry('PDF to images', 'Each page as a JPG', Icons.image_outlined,
       (c) => _push(c, const PdfToImagesScreen())),
   ToolEntry('Fill & sign', 'Signature, text, date or ticks on a PDF',
-      Icons.draw_outlined, (c) => _push(c, const FillSignScreen())),
+      Icons.draw_outlined, (c) => _push(c, const FillSignScreen()),
+      tool: ToolId.fillSign),
   ToolEntry('Extract text (OCR)', 'Copy text from scans, photos or PDFs',
-      Icons.text_snippet_outlined, (c) => _push(c, const OcrScreen())),
+      Icons.text_snippet_outlined, (c) => _push(c, const OcrScreen()),
+      tool: ToolId.ocr),
   ToolEntry('Redact PDF', 'Black out private details for good',
-      Icons.format_strikethrough, (c) => _push(c, const RedactPdfScreen())),
+      Icons.format_strikethrough, (c) => _push(c, const RedactPdfScreen()),
+      tool: ToolId.redact),
   ToolEntry(
       'Watermark & page numbers',
       'Mark copies, number pages',
       Icons.branding_watermark_outlined,
-      (c) => _push(c, const WatermarkPdfScreen())),
+      (c) => _push(c, const WatermarkPdfScreen()),
+      tool: ToolId.watermark),
   ToolEntry('Unlock PDF', 'Remove a password you know',
-      Icons.lock_open_outlined, (c) => _push(c, const UnlockPdfScreen())),
+      Icons.lock_open_outlined, (c) => _push(c, const UnlockPdfScreen()),
+      tool: ToolId.unlock),
   ToolEntry('Compress PDF', 'Fit a PDF under a size limit', Icons.compress,
       (c) => _push(c, const QuickToolScreen(mode: QuickToolMode.pdf))),
 ];
@@ -77,14 +90,16 @@ final photoTools = <ToolEntry>[
       'Passport & visa photo',
       'US, UK, Canada, Australia, India e-Visa',
       Icons.face_retouching_natural_outlined,
-      (c) => _push(c, const IdPhotoScreen())),
+      (c) => _push(c, const IdPhotoScreen()),
+      tool: ToolId.passportPhoto),
   ToolEntry('Convert & resize images', 'HEIC to JPG, under 1 MB, 2 MB…',
       Icons.transform, (c) => _push(c, const ConvertImageScreen())),
   ToolEntry(
       'Remove background',
       'Cut out people or products',
       Icons.auto_fix_high_outlined,
-      (c) => _push(c, const RemoveBackgroundScreen())),
+      (c) => _push(c, const RemoveBackgroundScreen()),
+      tool: ToolId.removeBackground),
   ToolEntry('Straighten a photo', 'Fix tilted photos of pages',
       Icons.crop_rotate, (c) => _push(c, const StraightenScreen())),
   ToolEntry(
@@ -132,8 +147,16 @@ class ToolsScreen extends StatelessWidget {
                             color: c.primaryWash, borderRadius: Radii.smAll),
                         child: Icon(tools[i].icon, color: c.primary),
                       ),
-                      title: Text(tools[i].title,
-                          style: AppText.bodyStrong.copyWith(color: c.ink)),
+                      title: Wrap(
+                        spacing: Space.sm,
+                        runSpacing: Space.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(tools[i].title,
+                              style: AppText.bodyStrong.copyWith(color: c.ink)),
+                          if (tools[i].isPremium) const PremiumTag(),
+                        ],
+                      ),
                       subtitle: Text(tools[i].subtitle,
                           style: AppText.caption.copyWith(color: c.mutedInk)),
                       trailing: Icon(Icons.chevron_right, color: c.mutedInk),
@@ -154,6 +177,10 @@ class ToolsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.xxl),
         children: [
+          const Padding(
+            padding: EdgeInsets.only(top: Space.sm),
+            child: FreeUsesNote(),
+          ),
           section('PDF', pdfTools),
           section('Photos', photoTools),
           const SizedBox(height: Space.lg),

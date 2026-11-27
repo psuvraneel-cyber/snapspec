@@ -19,6 +19,9 @@ import '../../core/widgets/page_header.dart';
 import '../../models/input_file.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
+import '../pro/pro_widgets.dart';
 import '../verification_report/verification_report_screen.dart';
 import 'widgets/spec_card.dart';
 import 'widgets/upload_list.dart';
@@ -26,7 +29,9 @@ import 'widgets/source_buttons.dart';
 import 'widgets/option_cards.dart';
 import '../../core/utils/formatters.dart';
 
-/// Studio: upload, set options, fit to the portal spec. Strictly no ads.
+/// Studio: upload, set options, fit to the portal spec. No ads on this
+/// screen; once the monthly free uses are used up, a short ad plays on the
+/// processing screen while the file is made.
 class StudioEditorScreen extends StatefulWidget {
   final PortalPreset preset;
 
@@ -70,9 +75,13 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   /// Human-readable step shown on the button while processing.
   String _stage = '';
 
+  /// The running job (forwards each step to the processing screen).
+  JobPass? _pass;
+
   Future<void> _step(String label) async {
     if (!mounted) return;
     setState(() => _stage = label);
+    _pass?.stage(label);
     // Let the new label paint before the heavy work starts.
     await WidgetsBinding.instance.endOfFrame;
   }
@@ -336,6 +345,30 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
       _processing = true;
       _stage = 'Getting started…';
     });
+    // A PDF that already fits is kept as it is: nothing is made, so it
+    // needs no free use and no ad.
+    final keepAsIs = _isPdfSlot && _keepsOriginalPdf;
+    JobPass? pass;
+    if (!keepAsIs) {
+      final firstImage = _uploads.where((u) => !u.isPdf).firstOrNull;
+      pass = await JobGate.start(
+        context,
+        tool: ToolId.studio,
+        inputKey:
+            JobKey.of([for (final u in _uploads) u.bytes], extra: p.presetId),
+        title: 'Making your file',
+        firstStage: 'Getting started…',
+        fileLabel: _uploads.length == 1
+            ? _uploads.first.name
+            : '${_uploads.length} files',
+        previewImage: firstImage?.bytes,
+      );
+      if (pass == null) {
+        if (mounted) setState(() => _processing = false);
+        return;
+      }
+    }
+    _pass = pass;
     try {
       late final ShrinkResult result;
       bool keptOriginal = false;
@@ -364,9 +397,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
             await _step('Shrinking the pictures in your PDF…');
             final sw = Stopwatch()..start();
             kept = await PdfCompressor.compress(_uploads.first.bytes,
-                minKb: p.minSizeKb,
-                maxKb: p.maxSizeKb,
-                targetDpi: p.targetDpi);
+                minKb: p.minSizeKb, maxKb: p.maxSizeKb, targetDpi: p.targetDpi);
             if (kept != null) {
               result = ShrinkResult(
                 outputBytes: kept.bytes,
@@ -427,21 +458,24 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
       HapticFeedback.lightImpact();
       final totalInput =
           _uploads.fold<int>(0, (s, u) => s + u.bytes.lengthInBytes);
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => VerificationReportScreen(
-          preset: p,
-          result: result,
-          sourceSizeBytes: totalInput,
-          sourceFileName: _uploads.length == 1
-              ? _uploads.first.name
-              : '${_uploads.length} files',
-          slateText: (!_isPdfSlot && _addSlate)
-              ? '${_nameCtrl.text.trim()} | ${_dateCtrl.text.trim()}'
-              : null,
-          whiteBgFilterApplied: !_isPdfSlot && _cleanWhiteBg,
-          keptOriginal: keptOriginal,
-        ),
-      ));
+      Widget report(BuildContext _) => VerificationReportScreen(
+            preset: p,
+            result: result,
+            sourceSizeBytes: totalInput,
+            sourceFileName: _uploads.length == 1
+                ? _uploads.first.name
+                : '${_uploads.length} files',
+            slateText: (!_isPdfSlot && _addSlate)
+                ? '${_nameCtrl.text.trim()} | ${_dateCtrl.text.trim()}'
+                : null,
+            whiteBgFilterApplied: !_isPdfSlot && _cleanWhiteBg,
+            keptOriginal: keptOriginal,
+          );
+      if (pass != null) {
+        await pass.deliver(context, report);
+      } else {
+        await Navigator.of(context).push(MaterialPageRoute(builder: report));
+      }
     } on ShrinkException catch (e) {
       _showSnack(e.message, error: true);
     } on PdfToolException catch (e) {
@@ -449,6 +483,8 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     } catch (e) {
       _showSnack('Processing failed: $e', error: true);
     } finally {
+      pass?.end();
+      _pass = null;
       if (mounted) setState(() => _processing = false);
     }
   }
@@ -660,6 +696,8 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
               ],
             ),
           ],
+          const SizedBox(height: Space.lg),
+          const FreeUsesNote(),
         ],
       ),
     );

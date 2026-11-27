@@ -5,6 +5,8 @@ import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 enum SplitMode { extract, every, single }
@@ -105,6 +107,19 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
       _busy = true;
       _error = null;
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.split,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Splitting your PDF',
+      firstStage: 'Working…',
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final parts = await PdfTools.split(f.bytes, groups);
       final base = _base();
@@ -118,20 +133,22 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
               'application/pdf'),
       ];
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: _mode == SplitMode.extract ? 'Extracted pages' : 'Split PDF',
           summary: parts.length == 1
               ? 'Pages ${PageRanges.label(groups.first)} extracted'
               : 'Split into ${parts.length} PDFs',
           outputs: outs,
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not split: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

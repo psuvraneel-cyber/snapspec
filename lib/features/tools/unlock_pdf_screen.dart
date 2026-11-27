@@ -4,6 +4,8 @@ import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Remove a PDF's password (you need to know it).
@@ -66,6 +68,19 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
       _busy = true;
       _error = null;
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.unlock,
+      inputKey: JobKey.of([f.bytes]),
+      title: 'Unlocking your PDF',
+      firstStage: 'Unlocking…',
+      fileLabel: f.name,
+      previewImage: null,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final out = await PdfTools.unlock(f.bytes, _password.text);
       final base = f.name.toLowerCase().endsWith('.pdf')
@@ -73,8 +88,9 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
           : f.name;
       _password.clear();
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Unlocked PDF',
           summary: 'Password removed',
           outputs: [
@@ -84,12 +100,13 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
                 'application/pdf'),
           ],
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       _err('Could not unlock: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

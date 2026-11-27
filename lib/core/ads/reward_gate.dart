@@ -6,25 +6,20 @@ import '../theme/tokens.dart';
 import 'ad_service.dart';
 import 'admob_controller.dart';
 
-/// Asks the user to watch a rewarded ad before saving or sharing a file.
-/// Returns true when the export may go ahead.
+/// Asks the user to watch a rewarded ad before a premium tool makes a file.
+/// Returns true when the job may go ahead. The caller has already checked
+/// that the phone is online.
 class RewardGate {
-  static Future<bool> run(BuildContext context, WidgetRef ref,
-      {required String action}) async {
+  /// [onGetPro] opens SnapSpec Pro when the user picks it instead of the ad.
+  static Future<bool> run(BuildContext context,
+      {required String action,
+      void Function(BuildContext context)? onGetPro}) async {
     final messenger = ScaffoldMessenger.of(context);
     final c = AppColors.of(context);
+    final ads = ProviderScope.containerOf(context, listen: false)
+        .read(adServiceProvider);
 
-    final online = await ref.read(connectivityCheckProvider)();
-    if (!online) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('You are offline. Connect to the internet to continue.'),
-        behavior: SnackBarBehavior.floating,
-      ));
-      return false;
-    }
-    if (!context.mounted) return false;
-
-    final watch = await showModalBottomSheet<bool>(
+    final watch = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -44,13 +39,14 @@ class RewardGate {
               ),
               const SizedBox(height: Space.sm),
               Text(
-                'SnapSpec is free thanks to ads. One ad unlocks saving and sharing this file.',
+                'This is a premium tool. One short ad unlocks it for this file, '
+                'including any re-tries. SnapSpec Pro removes all ads.',
                 textAlign: TextAlign.center,
                 style: AppText.body.copyWith(color: c.mutedInk),
               ),
               const SizedBox(height: Space.xl),
               FilledButton.icon(
-                onPressed: () => Navigator.pop(ctx, true),
+                onPressed: () => Navigator.pop(ctx, 'watch'),
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
                   foregroundColor: c.onPrimary,
@@ -61,8 +57,14 @@ class RewardGate {
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: const Text('Watch ad'),
               ),
+              if (onGetPro != null)
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, 'pro'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  child: const Text('Get SnapSpec Pro'),
+                ),
               TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
+                onPressed: () => Navigator.pop(ctx, 'no'),
                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 child: const Text('Not now'),
               ),
@@ -71,9 +73,10 @@ class RewardGate {
         ),
       ),
     );
-    if (watch != true) return false;
+    if (watch == 'pro' && context.mounted) onGetPro?.call(context);
+    if (watch != 'watch') return false;
 
-    final outcome = await ref.read(adServiceProvider).showRewarded();
+    final outcome = await ads.showRewarded();
     final decision = AdMobController.decide(online: true, outcome: outcome);
     switch (decision) {
       case RewardDecision.unlocked:
@@ -86,7 +89,7 @@ class RewardGate {
         return true;
       case RewardDecision.locked:
         messenger.showSnackBar(const SnackBar(
-          content: Text('Watch the ad to the end to unlock this file.'),
+          content: Text('Watch the ad to the end to use this tool.'),
           behavior: SnackBarBehavior.floating,
         ));
         return false;

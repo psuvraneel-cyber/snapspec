@@ -25,9 +25,14 @@ abstract class AdService {
   /// Shows a rewarded ad. Resolves when the ad closes (or cannot load).
   Future<RewardOutcome> showRewarded();
 
-  /// Call after a finished export; shows an interstitial only when the
-  /// frequency cap allows it.
-  Future<void> onExportCompleted();
+  /// Shows the full-screen ad on the processing screen if one is loaded and
+  /// the cooldown allows it. Resolves `true` when the ad has been shown and
+  /// closed, `false` straight away when no ad was shown.
+  Future<bool> showProcessingInterstitial();
+
+  /// SnapSpec Pro turns ads off (`false`) and releases the loaded ones;
+  /// `true` allows them again if Pro ends.
+  void setEnabled(bool enabled);
 
   Future<bool> privacyOptionsRequired();
   Future<void> showPrivacyOptions();
@@ -63,7 +68,10 @@ class GoogleAdService implements AdService {
   final ValueNotifier<bool> _readyNotifier = ValueNotifier(false);
   bool get _ready => _readyNotifier.value;
   Future<void>? _init;
+  bool _disabled = false;
+  bool _sdkStarted = false;
   RewardedAd? _rewarded;
+  DateTime? _interstitialLoadedAt;
   InterstitialAd? _interstitial;
 
   @override
@@ -76,7 +84,8 @@ class GoogleAdService implements AdService {
   String get bannerUnitId => AdMobController.bannerAdUnitId;
 
   @override
-  Future<void> initialize() => _init ??= _doInitialize();
+  Future<void> initialize() =>
+      _disabled ? Future.value() : _init ??= _doInitialize();
 
   Future<void> _doInitialize() async {
     final consentDone = Completer<void>();
@@ -103,12 +112,15 @@ class GoogleAdService implements AdService {
           RequestConfiguration(testDeviceIds: testDevices));
     }
     await MobileAds.instance.initialize();
+    _sdkStarted = true;
+    if (_disabled) return;
     _readyNotifier.value = true;
     _loadRewarded();
     _loadInterstitial();
   }
 
   void _loadRewarded() {
+    if (_disabled) return;
     RewardedAd.load(
       adUnitId: AdMobController.rewardedAdUnitId,
       request: const AdRequest(),
@@ -120,11 +132,15 @@ class GoogleAdService implements AdService {
   }
 
   void _loadInterstitial() {
+    if (_disabled) return;
     InterstitialAd.load(
       adUnitId: AdMobController.interstitialAdUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) => _interstitial = ad,
+        onAdLoaded: (ad) {
+          _interstitial = ad;
+          _interstitialLoadedAt = DateTime.now();
+        },
         onAdFailedToLoad: (_) => _interstitial = null,
       ),
     );
@@ -147,6 +163,7 @@ class GoogleAdService implements AdService {
 
   @override
   Future<RewardOutcome> showRewarded() async {
+    if (_disabled) return RewardOutcome.unavailable;
     if (!_ready) await initialize();
     if (!_ready) return RewardOutcome.unavailable;
     final ad = await _rewardedOrLoad();
@@ -158,6 +175,8 @@ class GoogleAdService implements AdService {
     final done = Completer<RewardOutcome>();
     var earned = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      // No interstitial right after a rewarded ad.
+      onAdShowedFullScreenContent: (_) => _caps.interstitialShown(),
       onAdDismissedFullScreenContent: (a) {
         a.dispose();
         _loadRewarded();
@@ -176,29 +195,64 @@ class GoogleAdService implements AdService {
   }
 
   @override
-  Future<void> onExportCompleted() async {
-    if (!_ready || !_caps.shouldTriggerPostExportInterstitial()) return;
-    final ad = _interstitial;
+  Future<bool> showProcessingInterstitial() async {
+    if (!_ready || _disabled || !_caps.mayShowProcessingInterstitial()) {
+      return false;
+    }
+    var ad = _interstitial;
     _interstitial = null;
+    // Loaded ads expire after an hour; a stale one is replaced, not shown.
+    final loadedAt = _interstitialLoadedAt;
+    if (ad != null &&
+        loadedAt != null &&
+        DateTime.now().difference(loadedAt) > const Duration(minutes: 55)) {
+      ad.dispose();
+      ad = null;
+    }
     if (ad == null) {
       _loadInterstitial();
-      return;
+      return false;
     }
-    final done = Completer<void>();
+    final done = Completer<bool>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) => _caps.interstitialShown(),
       onAdDismissedFullScreenContent: (a) {
         a.dispose();
         _loadInterstitial();
-        if (!done.isCompleted) done.complete();
+        if (!done.isCompleted) done.complete(true);
       },
       onAdFailedToShowFullScreenContent: (a, _) {
         a.dispose();
         _loadInterstitial();
-        if (!done.isCompleted) done.complete();
+        if (!done.isCompleted) done.complete(false);
       },
     );
     await ad.show();
-    return done.future;
+    // A lost callback must never leave the processing screen waiting.
+    return done.future
+        .timeout(const Duration(seconds: 90), onTimeout: () => true);
+  }
+
+  @override
+  void setEnabled(bool enabled) {
+    if (!enabled) {
+      _disabled = true;
+      _readyNotifier.value = false;
+      _rewarded?.dispose();
+      _rewarded = null;
+      _interstitial?.dispose();
+      _interstitial = null;
+      return;
+    }
+    if (!_disabled) return;
+    _disabled = false;
+    if (_sdkStarted) {
+      _readyNotifier.value = true;
+      _loadRewarded();
+      _loadInterstitial();
+    } else {
+      _init = null; // start from scratch on the next initialize()
+    }
   }
 
   @override
@@ -231,12 +285,14 @@ class GoogleAdService implements AdService {
 class NoAdService implements AdService {
   RewardOutcome outcome;
   int rewardedShown = 0;
-  int exportsReported = 0;
+  int processingAdsRequested = 0;
+  int initializeCalls = 0;
+  bool enabled = true;
 
   NoAdService({this.outcome = RewardOutcome.earned});
 
   @override
-  Future<void> initialize() async {}
+  Future<void> initialize() async => initializeCalls++;
 
   @override
   bool get canShowAds => false;
@@ -254,7 +310,13 @@ class NoAdService implements AdService {
   }
 
   @override
-  Future<void> onExportCompleted() async => exportsReported++;
+  Future<bool> showProcessingInterstitial() async {
+    processingAdsRequested++;
+    return false;
+  }
+
+  @override
+  void setEnabled(bool on) => enabled = on;
 
   @override
   Future<bool> privacyOptionsRequired() async => false;

@@ -4,6 +4,8 @@ import '../../core/photo/image_converter.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// HEIC/PNG/WebP → JPG or PNG, optional maximum size and size limit, for
@@ -37,12 +39,26 @@ class _ConvertImageScreenState extends State<ConvertImageScreen> {
   Future<void> _run() async {
     if (_files.isEmpty || _busy) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.convert,
+      inputKey: JobKey.of([for (final f in _files) f.bytes]),
+      title: 'Converting your images',
+      firstStage: 'Converting…',
+      fileLabel: '${_files.length} image${_files.length == 1 ? '' : 's'}',
+      previewImage: _files.first.bytes,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     final outs = <ToolOutput>[];
     final warnings = <String>[];
     try {
       for (var i = 0; i < _files.length; i++) {
         if (mounted) {
           setState(() => _stage = 'Converting ${i + 1} of ${_files.length}…');
+          pass.stage(_stage);
         }
         final f = _files[i];
         try {
@@ -65,18 +81,20 @@ class _ConvertImageScreenState extends State<ConvertImageScreen> {
         _err(warnings.isEmpty ? 'Nothing was converted.' : warnings.first);
         return;
       }
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Converted images',
           summary:
               '${outs.length} image${outs.length == 1 ? '' : 's'} as ${_format.label}',
           outputs: outs,
           warnings: warnings,
         ),
-      ));
+      );
     } catch (e) {
       _err('Could not convert: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

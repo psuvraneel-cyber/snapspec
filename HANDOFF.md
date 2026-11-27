@@ -67,7 +67,7 @@ Verified: Home rebrand, Tools tab, Merge via the system picker (PDFium on Androi
 - **Real-phone test** of Scan document, Remove background, Passport photo face guides, and the compression fixes.
 - **Benchmark vs industry tools:** run `TOOLS_BENCHMARK_PROMPT.md` (local reference tools only, no uploads) → `docs/benchmark/BENCHMARK_REPORT.md`.
 - **App size (owner decision):** release APK with arm64 + x86_64 ≈ 77 MB; per-ABI download ≈ 50 MB (ML Kit OCR ~10.6 MB + face ~8 MB + PDFium ~6 MB per ABI). Switching OCR and face detection to Play-services (unbundled) variants saves ~19 MB per ABI but needs a real-phone test.
-- **SnapSpec Pro / Play Billing:** not started – ad model and pricing are the owner's call (forced rewarded ad per save is risky with Western users).
+- **SnapSpec Pro / Play Billing:** built (branch `feature/pro-and-ads`). Free tools give 10 ad-free uses a month (shared by all of them); after that a short ad plays on a processing screen while each file is made. Premium tools (Remove background, Passport photo, Fill & sign, Redact, Watermark, Unlock, Organise, OCR) need one opt-in rewarded ad per file, watched before the file is made. SnapSpec Pro (Google Play subscription `snapspec_pro`: base plans `monthly`, `yearly`, prepaid `week-pass`) removes all ads, unlocks every tool and works offline. Owner must create the subscription and base plans in Play Console, set local prices, and test purchases with licence testers on an internal-testing build.
 - **Not buildable yet:** adding a password to a PDF (no open-source encryption writer for Flutter).
 - **Data:** 24 in-scope presets unverified (UPSC site redesign broke the notice link, Passport Seva/UTIITSL publish no digital specs); SSC 2026 uses live photo capture – decide whether to relabel/remove the SSC photo slots.
 - **Docs:** `DESIGN.md` still describes the pre-tools Home – update it to the privacy-first layout and Tools tab.
@@ -77,12 +77,12 @@ Verified: Home rebrand, Tools tab, Merge via the system picker (PDFium on Androi
 
 ## 6. Permissions (merged release manifest, 21 Nov 2026)
 
-INTERNET, ACCESS_NETWORK_STATE (app: ads, connectivity gate) · WRITE_EXTERNAL_STORAGE maxSdk 29 (app: Gallery save on Android ≤ 10) · `com.google.android.gms.permission.AD_ID`, ACCESS_ADSERVICES_AD_ID/ATTRIBUTION/TOPICS (Google Mobile Ads) · WAKE_LOCK (WorkManager via Mobile Ads) · `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX). **No CAMERA permission** (camera use goes through the system camera app / Google's scanner). FOREGROUND_SERVICE removed with `tools:node="remove"`. Evidence: `docs/audit/fix_evidence/final_release_permissions.txt`.
+INTERNET, ACCESS_NETWORK_STATE (app: ads, connectivity checks) · `com.android.vending.BILLING` (Play Billing Library, via in_app_purchase_android) · WRITE_EXTERNAL_STORAGE maxSdk 29 (app: Gallery save on Android ≤ 10) · `com.google.android.gms.permission.AD_ID`, ACCESS_ADSERVICES_AD_ID/ATTRIBUTION/TOPICS (Google Mobile Ads) · WAKE_LOCK (WorkManager via Mobile Ads) · `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX). **No CAMERA permission** (camera use goes through the system camera app / Google's scanner). FOREGROUND_SERVICE removed with `tools:node="remove"`. Evidence: `docs/audit/fix_evidence/final_release_permissions.txt`.
 
 ## 7. Gotchas
 
 - **Never open `android/key.properties` or `*.jks`.** Don't build/upload the Play bundle without the owner's explicit OK.
-- **AdMob policy:** no ads in editors (Studio, tool screens) or beside Save/Share; rewarded stays opt-in; interstitial cap stays.
+- **AdMob policy:** no ads in editors (Studio, tool screens) or beside Save/Share. The processing screen must keep showing real content (the user's file, the current step), load its banner only after the interstitial was tried, and keep the 90 s interstitial cooldown; rewarded stays opt-in.
 - **R8:** `proguard-rules.pro` has only specific `-dontwarn` lines (Play Core, ML Kit text recognition's optional Chinese/Devanagari/Japanese/Korean models). Never add wildcards; take new rules from `build/app/outputs/mapping/release/missing_rules.txt`.
 - **pdfrx:** call `PdfTools.ensureInitialized()` (done inside every `PdfTools` method). Tests set `PdfTools.initializer = pdfrxInitialize` in `setUpAll`. Widget tests that hit PDFium or isolates need real time: use `test/helpers/pump.dart` `pumpUntilFound` / `tester.runAsync`.
 - **Isolates:** never call `Isolate.run` with a closure defined inside a `State` method – it captures the widget context and fails ("object is unsendable"). Use a top-level function that receives only the bytes (see `prepareJpeg`).

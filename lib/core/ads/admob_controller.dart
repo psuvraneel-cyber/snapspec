@@ -10,9 +10,7 @@ class AdMobController {
   static const String env = String.fromEnvironment('ENV', defaultValue: 'dev');
   static const Duration adLoadTimeout = Duration(seconds: 8);
   static const Duration interstitialCooldown = Duration(seconds: 90);
-  static const int exportsPerInterstitial = 2;
 
-  int _exportsSinceLastInterstitial = 0;
   DateTime? _lastInterstitialShownAt;
 
   static String _id(String value, String testId) =>
@@ -39,28 +37,25 @@ class AdMobController {
       const String.fromEnvironment('ADMOB_BANNER_ID'),
       'ca-app-pub-3940256099942544/9214589741'); // adaptive banner test unit
 
-  /// Frequency cap: at most one interstitial every 2 completed exports, and
-  /// never within 90 s of the previous one.
-  bool shouldTriggerPostExportInterstitial({DateTime? now}) {
-    _exportsSinceLastInterstitial++;
-    if (_exportsSinceLastInterstitial < exportsPerInterstitial) return false;
+  /// Frequency cap for the ad on the processing screen: never within 90 s of
+  /// the previous interstitial, so two quick jobs never get two full-screen
+  /// ads back to back.
+  bool mayShowProcessingInterstitial({DateTime? now}) {
     final t = now ?? DateTime.now();
-    if (_lastInterstitialShownAt != null &&
-        t.difference(_lastInterstitialShownAt!) < interstitialCooldown) {
-      return false;
-    }
-    _exportsSinceLastInterstitial = 0;
-    _lastInterstitialShownAt = t;
-    return true;
+    final last = _lastInterstitialShownAt;
+    return last == null || t.difference(last) >= interstitialCooldown;
   }
 
-  /// Whether a save/share may go ahead after the rewarded step.
+  void interstitialShown({DateTime? now}) =>
+      _lastInterstitialShownAt = now ?? DateTime.now();
+
+  /// Whether a premium tool may go ahead after the rewarded step.
   ///
-  /// * Offline: blocked — the app requires internet.
+  /// * Offline: blocked — the ad needs the internet.
   /// * Ad watched to the end: unlocked.
   /// * Ad closed early: stays locked.
-  /// * Online but no ad could be loaded (no fill / error): unlocked, because
-  ///   AdMob requires a fair fallback when a rewarded ad is unavailable.
+  /// * Online but no ad could be loaded (no fill / error): unlocked, so a
+  ///   missing ad never locks the user out.
   static RewardDecision decide({
     required bool online,
     required RewardOutcome outcome,

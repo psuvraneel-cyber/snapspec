@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_banner.dart';
-import '../../core/ads/reward_gate.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -26,13 +25,7 @@ class VaultHistoryScreen extends ConsumerWidget {
 
   Future<void> _share(BuildContext context, WidgetRef ref,
       DocumentRepository repo, DocumentVersion v) async {
-    // Files kept with "Keep in Vault only" were never unlocked: they need the
-    // same rewarded ad as a fresh save/share.
-    if (!v.exportUnlocked) {
-      final ok = await RewardGate.run(context, ref, action: 'share this file');
-      if (!ok) return;
-      await repo.markUnlocked(v.versionId);
-    }
+    // Any ad was shown before the file was made, so sharing is free.
     try {
       final ext = v.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
       String path = v.outputLocalUri;

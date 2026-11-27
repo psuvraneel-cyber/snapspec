@@ -8,6 +8,8 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'ml_services.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Cut out the person or object; transparent, white or light grey behind.
@@ -66,6 +68,19 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
       _busy = true;
       _stage = 'Finding the subject…';
     });
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.removeBackground,
+      inputKey: JobKey.of([p]),
+      title: 'Removing the background',
+      firstStage: _stage,
+      fileLabel: _name,
+      previewImage: p,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       List<double>? mask;
       try {
@@ -80,6 +95,7 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
         return;
       }
       if (mounted) setState(() => _stage = 'Removing the background…');
+      pass.stage(_stage);
       final r = await Cutout.apply(
           imageBytes: p,
           mask: mask,
@@ -91,8 +107,9 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
           : _name;
       final ext = r.mime == 'image/png' ? 'png' : 'jpg';
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Background removed',
           summary: _bg == CutoutBackground.transparent
               ? 'Transparent background (PNG)'
@@ -107,12 +124,13 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
             'Don\'t use edited photos for passports or visas: offices reject altered photos.',
           ],
         ),
-      ));
+      );
     } on CutoutException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not remove the background: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

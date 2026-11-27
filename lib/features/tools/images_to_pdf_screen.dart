@@ -9,6 +9,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/pdf_shrinker.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Letter in the US, Canada, Mexico and the Philippines; A4 elsewhere.
@@ -69,6 +71,19 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
       _stage =
           'Building ${_images.length} page${_images.length == 1 ? '' : 's'}…';
     });
+    final pass = await JobGate.start(
+      context,
+      tool: widget.fromScanner ? ToolId.scan : ToolId.imagesToPdf,
+      inputKey: JobKey.of([for (final i in _images) i.bytes]),
+      title: 'Making your PDF',
+      firstStage: _stage,
+      fileLabel: '${_images.length} page${_images.length == 1 ? '' : 's'}',
+      previewImage: _images.first.bytes,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       final warnings = <String>[];
       var pdf = await PdfTools.imagesToPdf([for (final i in _images) i.bytes],
@@ -76,6 +91,7 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
       final limit = _limitKb;
       if (limit != null && pdf.length > limit * 1024) {
         if (mounted) setState(() => _stage = 'Fitting under ${_label(limit)}…');
+        pass.stage(_stage);
         final r = await PdfShrinker.shrinkPagesToPdf(PdfShrinkRequest(
           pageImagesBytes: [for (final i in _images) i.bytes],
           minKb: 1,
@@ -92,15 +108,16 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
       if (!mounted) return;
       final name =
           widget.fromScanner ? 'scan_snapspec.pdf' : 'images_snapspec.pdf';
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: widget.fromScanner ? 'Scanned PDF' : 'Your PDF',
           summary:
               'PDF ready · ${_images.length} page${_images.length == 1 ? '' : 's'}',
           outputs: [ToolOutput(name, pdf, 'application/pdf')],
           warnings: warnings,
         ),
-      ));
+      );
     } on PdfToolException catch (e) {
       _err(e.message);
     } on ShrinkException catch (e) {
@@ -108,6 +125,7 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
     } catch (e) {
       _err('Could not make the PDF: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }

@@ -48,13 +48,24 @@ class SettingsStore implements SettingsStoreBase {
     }
   }
 
+  /// Saves run one after another, so two quick saves (for example the theme
+  /// and the free-use count) never overwrite each other.
+  Future<void> _queue = Future.value();
+
   @override
-  Future<void> save(Map<String, dynamic> values) async {
+  Future<void> save(Map<String, dynamic> values) =>
+      _queue = _queue.then((_) => _write(values));
+
+  Future<void> _write(Map<String, dynamic> values) async {
     try {
       final f = await _file();
       final current = await load();
       current.addAll(values);
-      await f.writeAsString(jsonEncode(current), flush: true);
+      // Write a temporary file and rename it, so a crash mid-write never
+      // leaves a half-written settings file.
+      final tmp = File('${f.path}.tmp');
+      await tmp.writeAsString(jsonEncode(current), flush: true);
+      await tmp.rename(f.path);
     } catch (_) {
       // Settings are a convenience; never crash on write failure.
     }

@@ -33,10 +33,12 @@ class PrivacyPromiseScreen extends StatelessWidget {
     (
       Icons.campaign_outlined,
       'Ads, honestly',
-      'SnapSpec is free because it shows Google ads. Google may use your '
-          'device\'s advertising ID and device details to show and measure '
-          'ads – never your files. In the EEA and UK you can change your '
-          'choice in Settings → Privacy choices.'
+      'The free version shows Google ads. Google may use your device\'s '
+          'advertising ID and device details to show and measure ads – never '
+          'your files. In the EEA and UK you can change your choice in '
+          'Settings → Privacy choices. With SnapSpec Pro, Google\'s ad service '
+          'is not started at all. Pro is bought through Google Play; SnapSpec '
+          'never sees your payment details.'
     ),
     (
       Icons.delete_outline,

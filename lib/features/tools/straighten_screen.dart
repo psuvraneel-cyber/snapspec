@@ -11,6 +11,8 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/image_quality.dart';
 import 'tool_output_screen.dart';
+import '../../core/monetization/tool_tier.dart';
+import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
 /// Optional "scanner look" after straightening (top-level for the isolate).
@@ -76,6 +78,19 @@ class _StraightenScreenState extends State<StraightenScreen> {
     final p = _photo;
     if (p == null || _problem != null || _busy) return;
     setState(() => _busy = true);
+    final pass = await JobGate.start(
+      context,
+      tool: ToolId.straighten,
+      inputKey: JobKey.of([p]),
+      title: 'Straightening your photo',
+      firstStage: 'Straightening…',
+      fileLabel: _name,
+      previewImage: p,
+    );
+    if (pass == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
       var jpg = await Perspective.warp(p, _corners);
       if (_clean) jpg = await cleanPaperJpeg(jpg);
@@ -83,8 +98,9 @@ class _StraightenScreenState extends State<StraightenScreen> {
           ? _name.substring(0, _name.lastIndexOf('.'))
           : _name;
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ToolOutputScreen(
+      await pass.deliver(
+        context,
+        (_) => ToolOutputScreen(
           title: 'Straightened',
           summary: 'Page straightened${_clean ? ' and cleaned' : ''}',
           outputs: [
@@ -94,12 +110,13 @@ class _StraightenScreenState extends State<StraightenScreen> {
                 'image/jpeg'),
           ],
         ),
-      ));
+      );
     } on PerspectiveException catch (e) {
       _err(e.message);
     } catch (e) {
       _err('Could not straighten: $e');
     } finally {
+      pass.end();
       if (mounted) setState(() => _busy = false);
     }
   }
