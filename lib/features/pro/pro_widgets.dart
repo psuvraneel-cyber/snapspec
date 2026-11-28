@@ -8,7 +8,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'pro_screen.dart';
 
-/// "7 of 10 free uses left this month · Get Pro", or the Pro badge.
+/// "2 of 3 free uses left this month · Get Pro", or the Pro badge.
 class FreeUsesNote extends ConsumerWidget {
   const FreeUsesNote({super.key});
 

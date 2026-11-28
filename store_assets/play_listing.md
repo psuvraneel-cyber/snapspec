@@ -44,7 +44,7 @@ PRIVATE BY DESIGN
 • Your Vault stays on your phone; delete it any time.
 
 FREE, WITH ADS – OR GO PRO
-Free tools can be used 10 times a month with no ads. After that, a short ad plays while your file is made. Premium tools (remove background, passport photos, fill & sign, redact, watermark, unlock, organise pages, extract text) are free with one short ad per file. Saving and sharing are never behind an ad, and ads are never shown inside the editors. Google may use your advertising ID to show ads – never your files.
+Free tools can be used 3 times a month with no ads. After that, a short ad plays while your file is made. Premium tools (remove background, passport photos, fill & sign, redact, watermark, unlock, organise pages, extract text) are free with one short ad per file. Saving and sharing are never behind an ad, and ads are never shown inside the editors. Google may use your advertising ID to show ads – never your files.
 SnapSpec Pro removes all ads, unlocks every tool and works offline: monthly, yearly or a 7-day pass, through Google Play.
 
 IMPORTANT

@@ -63,9 +63,10 @@ hex values in widgets.
 3. **Studio** – spec card, Camera / Gallery / Files, page list for PDF slots,
    options (name/date strip, paper clean-up, scanner look), one primary button.
    No ads on this screen.
-4. **Processing** (free users past the 10 monthly free uses) – the user's file,
+4. **Processing** (free users past the 3 monthly free uses) – the user's file,
    the current step and a short ad (interstitial, then a banner); the result
-   waits at least 5 s only when an ad was shown.
+   waits at least 5 s only when an ad was shown; with no full-screen ad it
+   waits up to 5 s for the banner.
 5. **Result** – verdict, measured stats, preview, checks, Save / Share (free),
    Keep in Vault.
 6. **Vault, Settings (SnapSpec Pro card first), Search, Quick tools, Pro.**

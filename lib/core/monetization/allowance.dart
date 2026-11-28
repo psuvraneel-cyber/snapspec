@@ -48,9 +48,9 @@ String monthKey(DateTime t) =>
 /// saves it to, the settings file (same pattern as the theme settings).
 class AllowanceNotifier extends Notifier<AllowanceState> {
   /// Ad-free uses per month. Lower it for emulator checks with
-  /// `--dart-define=SNAPSPEC_FREE_USES=2`.
+  /// `--dart-define=SNAPSPEC_FREE_USES=1`.
   static const int monthlyFreeUses =
-      int.fromEnvironment('SNAPSPEC_FREE_USES', defaultValue: 10);
+      int.fromEnvironment('SNAPSPEC_FREE_USES', defaultValue: 3);
 
   static const _kMonth = 'free_uses_month';
   static const _kUsed = 'free_uses_used';

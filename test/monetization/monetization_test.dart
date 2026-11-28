@@ -179,26 +179,26 @@ void main() {
     ProviderContainer at(DateTime Function() clock) =>
         ProviderContainer(overrides: [clockProvider.overrideWithValue(clock)]);
 
-    test('10 a month, shared, and reads never change state', () {
+    test('3 a month, shared, and reads never change state', () {
       var now = _now;
       final c = at(() => now);
       addTearDown(c.dispose);
       final n = c.read(allowanceProvider.notifier);
-      expect(n.limit, 10);
-      expect(n.left, 10);
+      expect(n.limit, 3);
+      expect(n.left, 3);
       final before = c.read(allowanceProvider);
-      expect(n.left, 10);
+      expect(n.left, 3);
       expect(identical(c.read(allowanceProvider), before), isTrue);
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 3; i++) {
         n.useOne();
       }
       expect(n.left, 0);
       expect(c.read(freeUsesLeftProvider), 0);
       // A new month brings them back.
       now = DateTime(2026, 12, 1, 0, 1);
-      expect(n.left, 10);
+      expect(n.left, 3);
       c.invalidate(freeUsesLeftProvider); // the app does this on resume
-      expect(c.read(freeUsesLeftProvider), 10);
+      expect(c.read(freeUsesLeftProvider), 3);
     });
 
     test('setting the clock back does not bring uses back', () {
@@ -206,7 +206,7 @@ void main() {
       final c = at(() => now);
       addTearDown(c.dispose);
       final n = c.read(allowanceProvider.notifier);
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 3; i++) {
         n.useOne();
       }
       now = DateTime(2026, 11, 20); // back into last month
@@ -220,7 +220,7 @@ void main() {
       n.useOne(); // a use before the file was read
       n.restore({
         'free_uses_month': '2026-11',
-        'free_uses_used': 9,
+        'free_uses_used': 2,
         'free_uses_last_seen': DateTime(2026, 11, 26).toIso8601String(),
       });
       expect(n.left, 1);
@@ -229,7 +229,7 @@ void main() {
       expect(n.takeUsedUpNotice(), isTrue);
       expect(n.takeUsedUpNotice(), isFalse);
       final saved = AllowanceNotifier.toJson(c.read(allowanceProvider));
-      expect(saved['free_uses_used'], 10);
+      expect(saved['free_uses_used'], 3);
       expect(saved['free_uses_notice_month'], '2026-11');
     });
   });
@@ -357,6 +357,50 @@ void main() {
       c.dispose();
     });
 
+    testWidgets('no full-screen ad: waits up to 5 s for the banner', (t) async {
+      // For example inside the 90 s cooldown: ads work, but no interstitial.
+      final c = ProcessingController(
+          ads: FakeAds(hasInterstitial: false, loaded: true), firstStage: 'x');
+      bool? ok;
+      c.attemptInterstitial();
+      c.ready().then((v) => ok = v);
+      await t.pump(const Duration(seconds: 4, milliseconds: 900));
+      expect(ok, isNull, reason: 'still waiting for the banner');
+      await t.pump(const Duration(milliseconds: 200));
+      expect(ok, isTrue, reason: 'banner never came: result without an ad');
+      c.dispose();
+    });
+
+    testWidgets('banner arrives during the wait: shown until 5 s are up',
+        (t) async {
+      final c = ProcessingController(
+          ads: FakeAds(hasInterstitial: false, loaded: true), firstStage: 'x');
+      bool? ok;
+      c.attemptInterstitial();
+      c.ready().then((v) => ok = v);
+      await t.pump(const Duration(seconds: 2));
+      c.bannerShown();
+      await t.pump(const Duration(seconds: 2));
+      expect(ok, isNull);
+      await t.pump(const Duration(seconds: 1, milliseconds: 10));
+      expect(ok, isTrue);
+      c.dispose();
+    });
+
+    testWidgets('cancel during the banner wait: no result', (t) async {
+      final c = ProcessingController(
+          ads: FakeAds(hasInterstitial: false, loaded: true), firstStage: 'x');
+      bool? ok;
+      c.attemptInterstitial();
+      c.ready().then((v) => ok = v);
+      await t.pump(const Duration(seconds: 1));
+      c.cancel();
+      await t.pump();
+      expect(ok, isFalse);
+      c.dispose();
+      await t.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('cancel: no result', (t) async {
       final c = ProcessingController(ads: FakeAds(), firstStage: 'x');
       bool? ok;
@@ -400,7 +444,7 @@ void main() {
 
     void useAll() => container.read(allowanceProvider.notifier).restore({
           'free_uses_month': '2026-11',
-          'free_uses_used': 10,
+          'free_uses_used': 3,
           'free_uses_last_seen': _now.toIso8601String(),
           'free_uses_notice_month': '2026-11',
         });
@@ -421,9 +465,9 @@ void main() {
       key = 'a';
     });
 
-    testWidgets('free uses: 10 files with no ad, each counted once', (t) async {
+    testWidgets('free uses: 3 files with no ad, each counted once', (t) async {
       await pumpHarness(t);
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 3; i++) {
         key = 'file$i';
         await t.tap(find.text('Run'));
         await t.pump(const Duration(seconds: 1, milliseconds: 10));
@@ -434,7 +478,7 @@ void main() {
       }
       expect(left(), 0);
       // The same file again is free.
-      key = 'file3';
+      key = 'file1';
       await t.tap(find.text('Run'));
       await t.pump(const Duration(seconds: 1, milliseconds: 10));
       await t.pumpAndSettle();
@@ -447,10 +491,10 @@ void main() {
       await pumpHarness(t);
       container.read(allowanceProvider.notifier).restore({
         'free_uses_month': '2026-11',
-        'free_uses_used': 10,
+        'free_uses_used': 3,
         'free_uses_last_seen': _now.toIso8601String(),
       });
-      key = 'eleventh';
+      key = 'fourth';
       await t.tap(find.text('Run'));
       await t.pumpAndSettle();
       expect(find.text('Free uses used for this month'), findsOneWidget);
@@ -553,7 +597,7 @@ void main() {
       await t.pump(const Duration(seconds: 1, milliseconds: 10));
       await t.pumpAndSettle();
       expect(find.text('RESULT'), findsOneWidget);
-      expect(left(), 9);
+      expect(left(), 2);
     });
 
     testWidgets('premium tool: one rewarded ad first, then free re-runs',
@@ -588,7 +632,7 @@ void main() {
       expect(find.text('RESULT'), findsOneWidget);
       expect(adText, findsNothing, reason: 'no second ad on top');
       expect(ads.interstitials, 0);
-      expect(left(), 10, reason: 'premium tools do not use free uses');
+      expect(left(), 3, reason: 'premium tools do not use free uses');
       await back(t);
 
       // Same file again (a wrong password, say): no new ad.
@@ -725,13 +769,13 @@ void main() {
       await pumpUntilFound(t, find.byType(ToolOutputScreen),
           timeout: const Duration(seconds: 20));
       expect(find.byType(ToolOutputScreen), findsOneWidget);
-      expect(c.read(freeUsesLeftProvider), 9);
+      expect(c.read(freeUsesLeftProvider), 2);
       await t.pageBack();
       await t.pumpAndSettle();
       await t.tap(find.text('Merge 2 PDFs'));
       await pumpUntilFound(t, find.byType(ToolOutputScreen),
           timeout: const Duration(seconds: 20));
-      expect(c.read(freeUsesLeftProvider), 9);
+      expect(c.read(freeUsesLeftProvider), 2);
       expect(ads.interstitials + ads.rewarded, 0);
     });
 
@@ -760,7 +804,7 @@ void main() {
           timeout: const Duration(seconds: 20));
       expect(find.byType(ToolOutputScreen), findsOneWidget);
       expect(ads.rewarded, 1);
-      expect(c.read(freeUsesLeftProvider), 10);
+      expect(c.read(freeUsesLeftProvider), 3);
       final out = t
           .widget<ToolOutputScreen>(find.byType(ToolOutputScreen))
           .outputs

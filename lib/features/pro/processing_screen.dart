@@ -18,9 +18,14 @@ class ProcessingTiming {
   /// user's file and what is happening to it are visible underneath first.
   final Duration adDelay;
 
+  /// When no full-screen ad could play, how long to wait for the banner to
+  /// load before showing the result without any ad.
+  final Duration bannerWait;
+
   const ProcessingTiming({
     this.minWithAd = const Duration(seconds: 5),
     this.adDelay = const Duration(milliseconds: 300),
+    this.bannerWait = const Duration(seconds: 5),
   });
 }
 
@@ -44,9 +49,11 @@ class ProcessingController {
   // A timer rather than a stopwatch, so widget tests can run it in fake time.
   final Completer<void> _minOver = Completer<void>();
   late final Timer _minTimer;
+  final Completer<void> _bannerShown = Completer<void>();
+  final Completer<void> _bannerWaitOver = Completer<void>();
+  Timer? _bannerTimer;
   bool _attemptStarted = false;
   bool _interstitialShown = false;
-  bool _bannerShown = false;
   bool _delivered = false;
 
   ProcessingController({
@@ -63,7 +70,7 @@ class ProcessingController {
   bool get delivered => _delivered;
 
   /// An ad was on screen (full-screen or banner).
-  bool get adShown => _interstitialShown || _bannerShown;
+  bool get adShown => _interstitialShown || _bannerShown.isCompleted;
 
   void cancel() {
     if (!_delivered && !_cancelled.isCompleted) _cancelled.complete();
@@ -71,7 +78,9 @@ class ProcessingController {
 
   void markDelivered() => _delivered = true;
 
-  void bannerShown() => _bannerShown = true;
+  void bannerShown() {
+    if (!_bannerShown.isCompleted) _bannerShown.complete();
+  }
 
   /// Tries the full-screen ad once. Skipped when the app is in the
   /// background, where a loaded ad would only be wasted.
@@ -87,6 +96,12 @@ class ProcessingController {
     } catch (_) {
       _interstitialShown = false;
     }
+    // No full-screen ad: the banner starts loading now; give it a while.
+    if (!_interstitialShown) {
+      _bannerTimer = Timer(timing.bannerWait, () {
+        if (!_bannerWaitOver.isCompleted) _bannerWaitOver.complete();
+      });
+    }
     interstitialDone.value = true;
     if (!_attempted.isCompleted) _attempted.complete();
   }
@@ -100,14 +115,26 @@ class ProcessingController {
     // The full-screen ad plays before the result, even for very quick jobs.
     await _orCancel(_attempted.future);
     if (cancelled) return false;
+    // No full-screen ad (cooldown or none available): wait up to
+    // [ProcessingTiming.bannerWait] for the banner, so the file still comes
+    // with an ad. With no ads at all (ad service not started, for example no consent), no
+    // wait.
+    if (!adShown && ads.canShowAds) {
+      await _orCancel(
+          Future.any([_bannerShown.future, _bannerWaitOver.future]));
+      if (cancelled) return false;
+    }
     // The 5 s minimum applies only when an ad was actually on screen.
     if (adShown) await _orCancel(_minOver.future);
     return !cancelled;
   }
 
-  /// Stops the timer. The notifiers are left to the garbage collector: the
+  /// Stops the timers. The notifiers are left to the garbage collector: the
   /// screen may still be animating out and listening to them.
-  void dispose() => _minTimer.cancel();
+  void dispose() {
+    _minTimer.cancel();
+    _bannerTimer?.cancel();
+  }
 }
 
 /// Shown while a file is made once the monthly free uses are used up. It
