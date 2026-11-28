@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../core/pdf/pdf_tools.dart';
@@ -28,9 +30,6 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
   double _opacity = 0.18;
   bool _busy = false;
   String _stage = '';
-
-  /// Non-Latin watermarks redraw every page, so keep jobs a sensible size.
-  static const maxPages = 60;
 
   @override
   void initState() {
@@ -102,14 +101,6 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
   Future<void> _run() async {
     final f = _file;
     if (f == null || !_ready || _busy) return;
-    // Checked before any ad, so no one watches an ad for a file that
-    // can't be made.
-    if (!PdfTools.vectorTextSupported(_watermark ? _text.text.trim() : '') &&
-        _sizes.length > maxPages) {
-      _err('This watermark redraws every page as an image, so it works on '
-          'PDFs of up to $maxPages pages. Use Latin letters to mark longer PDFs.');
-      return;
-    }
     setState(() {
       _busy = true;
       _stage =
@@ -130,17 +121,24 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
     }
     try {
       final text = _watermark ? _text.text.trim() : '';
-      // Latin text is added as real text on top of each page (text stays
-      // selectable, file stays small). Other scripts need the phone's fonts,
-      // so those pages are redrawn as images instead.
+      // Latin text is added as real text on top of each page. Other
+      // scripts need the phone's fonts, so the watermark is drawn as a
+      // picture and laid on top; the pages themselves stay unchanged.
       final vector = PdfTools.vectorTextSupported(text);
-      final out = vector
-          ? await PdfTools.watermarkPages(f.bytes,
-              watermark: text,
-              opacity: _opacity,
-              pageNumbers: _numbers,
-              ofTotal: _ofTotal)
-          : await PdfTools.stampPages(f.bytes, await _imageStamps(text));
+      var flattened = false;
+      final Uint8List out;
+      if (vector) {
+        out = await PdfTools.watermarkPages(f.bytes,
+            watermark: text,
+            opacity: _opacity,
+            pageNumbers: _numbers,
+            ofTotal: _ofTotal);
+      } else {
+        final r =
+            await PdfTools.overlayStamps(f.bytes, await _imageStamps(text));
+        out = r.bytes;
+        flattened = r.flattened;
+      }
       final base = f.name.toLowerCase().endsWith('.pdf')
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
@@ -159,7 +157,7 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
                 'application/pdf'),
           ],
           warnings: [
-            if (!vector)
+            if (flattened)
               'This watermark uses letters the PDF\'s built-in fonts can\'t show, so every page is saved as an image and its text can\'t be selected. Keep your original.',
           ],
         ),

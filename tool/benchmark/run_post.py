@@ -464,6 +464,7 @@ def sec_stamp():
                  "placement_err_max": round(max(abs(l - float(r["left"])), abs(t - float(r["top"])), abs(w - float(r["width"])), abs(h - float(r["height"]))), 4),
                  "page_sizes_unchanged": sizes_in == sizes_out, "untouched_pages_text_same": untouched,
                  "signed_page_chars": len(norm(page_text(out, 2))), "signed_page_img_ppi": imgs[0]["x_ppi"] if imgs else "",
+                 "signed_page_text_same": norm(page_text(src, 2)) == norm(page_text(out, 2)),
                  "in_bytes": size(src), "out_bytes": size(out), "median_ms": r["median_ms"]})
     # 7 redact (vector)
     rsrc = C / "pdf/rich_features.pdf"

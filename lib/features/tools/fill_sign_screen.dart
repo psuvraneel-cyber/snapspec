@@ -181,7 +181,8 @@ class _FillSignScreenState extends State<FillSignScreen> {
         for (final s in _stamps)
           s.toPageStamp(_sizes[s.page].width / _sizes[s.page].height)
       ];
-      final out = await PdfTools.stampPages(f.bytes, stamps);
+      final signed = await PdfTools.overlayStamps(f.bytes, stamps);
+      final out = signed.bytes;
       final pages = {for (final s in _stamps) s.page}.length;
       final base = f.name.toLowerCase().endsWith('.pdf')
           ? f.name.substring(0, f.name.length - 4)
@@ -199,8 +200,9 @@ class _FillSignScreenState extends State<FillSignScreen> {
                 out,
                 'application/pdf'),
           ],
-          warnings: const [
-            'Pages you signed are saved as images, so their text can no longer be selected. Other pages are unchanged.',
+          warnings: [
+            if (signed.flattened)
+              'Pages you signed are saved as images, so their text can no longer be selected. Other pages are unchanged.',
           ],
         ),
       );

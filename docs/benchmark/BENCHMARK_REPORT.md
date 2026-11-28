@@ -675,3 +675,16 @@ All outputs pass `qpdf --check` and meet their window.
 - **Full suite 313 passed.**
 
 **Not covered:** a real phone, an arm64 build, and the tools not changed in this work.
+
+---
+
+## 17. Addendum – remaining quality gaps closed (29 Nov 2026)
+
+Details and numbers: [73_quality_gaps/RESULTS.md]. Overall **77.1 → 79.8**.
+
+- **Compress PDF 81.7 → 93.8:** pictures are now replaced as stored PDF objects, so pictures inside form XObjects and pages with inline images are handled (large inline images are first moved out into image objects). A lossless compaction is tried first. About 3× faster, with quality calibrated to the size limit. mixed.pdf, which used to fall back to page images, now gives 310 KB with text kept.
+- **Merge / Split / Organise:** a new document clean-up step (`lib/core/pdf/pdf_tidy.dart`, on a small PDF object reader/writer `pdf_objects.dart`) keeps every merged file's form fields and bookmarks and drops a PDF/A claim that no longer holds. It removes bookmarks to pages that went to another part, and writes compact files. Merge size vs qpdf went from +18 % to −5 % median. Each result is checked against PDFium's output before use.
+- **Fill & sign 67.5 → 94.2, Watermark:** both are laid on top of the page as a new layer (`pdf_overlay.dart`); pages are never regenerated, so text and inline images are kept. Non-Latin watermarks no longer flatten pages.
+- **PDF to images 75.2 → 87.7:** 4:2:0 JPEG and a clear message for PDFs without pages.
+- **Unchanged by choice:** Redact still flattens redacted pages.
+

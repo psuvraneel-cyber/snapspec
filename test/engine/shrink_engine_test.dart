@@ -11,7 +11,7 @@ import 'package:document_shrinking/core/ads/admob_controller.dart';
 
 void main() {
   group('Stage 1 — Preset Catalog, Security Validator & Auth Tests', () {
-    test('TC-1.1: Seeds all 156 presets in < 180 ms with zero duplicate IDs',
+    test('TC-1.1: Seeds all 151 presets in < 180 ms with zero duplicate IDs',
         () {
       final repo = DocumentRepository();
       final jsonStr =
@@ -21,12 +21,12 @@ void main() {
       final count = repo.seedPresetsFromJsonString(jsonStr);
       sw.stop();
 
-      expect(count, equals(156));
+      expect(count, equals(151));
       expect(sw.elapsedMilliseconds, lessThan(180));
 
       final allPresets = repo.allPresets;
       final ids = allPresets.map((p) => p.presetId).toSet();
-      expect(ids.length, equals(156),
+      expect(ids.length, equals(151),
           reason: 'Zero duplicate preset_id keys allowed');
     });
 

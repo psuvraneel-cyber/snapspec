@@ -45,7 +45,7 @@ class PortalNaming {
     'IBPS PO / MT',
     'NTA NEET UG',
     'PAN Card (Protean / NSDL Portal)',
-    'Passport Seva India (PSK)',
+    'NTA JEE Main',
   ];
 
   static const _overrides = <String, (String, String, TintKey)>{
@@ -54,7 +54,7 @@ class PortalNaming {
     'IBPS PO / MT': ('IBPS PO', 'IBPS', TintKey.teal),
     'NTA NEET UG': ('NEET UG', 'NEET', TintKey.rose),
     'PAN Card (Protean / NSDL Portal)': ('PAN Card', 'PAN', TintKey.amber),
-    'Passport Seva India (PSK)': ('Passport', 'PSK', TintKey.emerald),
+    'NTA JEE Main': ('JEE Main', 'JEE', TintKey.emerald),
   };
 
   static const _skipWords = {'NTA', 'CONSORTIUM', 'IIM', 'INDIAN'};

@@ -303,7 +303,7 @@ void main() {
     csv.save();
   });
 
-  test('05 fill & sign / 07 redact / 08 watermark (stampPages)', () async {
+  test('05 fill & sign / 07 redact / 08 watermark (overlay; redact flattens)', () async {
     final csv = Csv('stamp', 'stamp', [
       'case', 'input', 'stamped_pages', 'in_bytes', 'out_bytes', 'median_ms',
       'left', 'top', 'width', 'height', 'file'
@@ -311,9 +311,10 @@ void main() {
     // 05 Fill & sign: pure red box on page 2 so it can be located exactly.
     final vec5 = corpus('pdf/vec_5_a4.pdf');
     const s = (l: 0.55, t: 0.80, w: 0.30, h: 0.08);
-    var (out, ms) = await timed(() => PdfTools.stampPages(vec5, [
+    // As FillSignScreen does it: stamps laid on top, pages kept.
+    var (out, ms) = await timed(() async => (await PdfTools.overlayStamps(vec5, [
           PageStamp(pageIndex: 1, png: solidPng(300, 80, 255, 0, 0), left: s.l, top: s.t, width: s.w, height: s.h)
-        ]));
+        ])).bytes);
     writeOut('stamp', 'sign_vec5_p2.pdf', out);
     csv.add({'case': 'fill_sign', 'input': 'vec_5_a4', 'stamped_pages': '2', 'in_bytes': vec5.length,
       'out_bytes': out.length, 'median_ms': ms, 'left': s.l, 'top': s.t, 'width': s.w, 'height': s.h,
@@ -352,8 +353,8 @@ void main() {
       stamps.add(PageStamp(pageIndex: i, png: pageNumberPng(i + 1, sizes.length),
           left: (1 - width) / 2, top: 1 - height - 0.025, width: width, height: height));
     }
-    // Image fallback (non-Latin watermark text): pages redrawn as images.
-    (out, ms) = await timed(() => PdfTools.stampPages(vec5, stamps));
+    // Non-Latin watermark text: the picture is laid on top of each page.
+    (out, ms) = await timed(() async => (await PdfTools.overlayStamps(vec5, stamps)).bytes);
     writeOut('stamp', 'watermark_image_vec5.pdf', out);
     csv.add({'case': 'watermark_image_fallback', 'input': 'vec_5_a4', 'stamped_pages': 'all', 'in_bytes': vec5.length,
       'out_bytes': out.length, 'median_ms': ms, 'file': 'watermark_image_vec5.pdf'});

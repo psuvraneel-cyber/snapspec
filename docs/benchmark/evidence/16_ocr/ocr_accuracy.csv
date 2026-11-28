@@ -1,9 +1,9 @@
 input,tesseract_cer,tesseract_wer,tesseract_ms,mlkit_cer,mlkit_wer,mlkit_ms_median
-ocr/phone_8pt.jpg,0.0,0.0,1037,0.0,0.0,1162
-ocr/phone_11pt.jpg,0.0,0.0,419,0.0,0.0,1551
-ocr/phone_16pt.jpg,0.0,0.0,543,0.0208,0.0333,1316
-scan/scan_5/page_01.jpg,0.0,0.0,913,0.0,0.0,1676
-scan/scan_5/page_02.jpg,0.0,0.0,940,0.0013,0.0088,1628
-scan/scan_5/page_03.jpg,0.0,0.0,876,0.0013,0.0088,1780
-scan/scan_5/page_04.jpg,0.0,0.0,954,0.0,0.0,1634
-scan/scan_5/page_05.jpg,0.0013,0.0088,916,0.0026,0.0177,1665
+ocr/phone_8pt.jpg,0.0,0.0,393,0.0,0.0,1162
+ocr/phone_11pt.jpg,0.0,0.0,416,0.0,0.0,1551
+ocr/phone_16pt.jpg,0.0,0.0,506,0.0208,0.0333,1316
+scan/scan_5/page_01.jpg,0.0,0.0,891,0.0,0.0,1676
+scan/scan_5/page_02.jpg,0.0,0.0,888,0.0013,0.0088,1628
+scan/scan_5/page_03.jpg,0.0,0.0,871,0.0013,0.0088,1780
+scan/scan_5/page_04.jpg,0.0,0.0,930,0.0,0.0,1634
+scan/scan_5/page_05.jpg,0.0013,0.0088,891,0.0026,0.0177,1665

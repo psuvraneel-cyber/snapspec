@@ -263,7 +263,7 @@ void main() {
     });
 
     test(
-        'REG-09: Verifies that 36 PDF presets and 120 JPG/PNG presets have valid specs',
+        'REG-09: Verifies that 35 PDF presets and 116 JPG/PNG presets have valid specs',
         () {
       final jsonStr =
           File('assets/presets/portal_specs_v1.json').readAsStringSync();
@@ -284,9 +284,9 @@ void main() {
         expect(preset.targetDpi, anyOf([150, 200, 300, 600]));
       }
 
-      expect(pdfCount, equals(36));
-      expect(imgCount, equals(120));
-      expect(pdfCount + imgCount, equals(156));
+      expect(pdfCount, equals(35));
+      expect(imgCount, equals(116));
+      expect(pdfCount + imgCount, equals(151));
     });
   });
 }

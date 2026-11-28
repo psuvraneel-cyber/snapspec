@@ -19,7 +19,7 @@ DocumentRecord _doc(String id) => DocumentRecord(
 DocumentVersion _ver(String id, String docId) => DocumentVersion(
       versionId: id,
       documentId: docId,
-      presetId: 'ssc_cgl_photo',
+      presetId: 'ssc_mts_photo',
       versionNumber: 1,
       outputLocalUri: 'pending',
       outputMimeType: 'image/jpeg',

@@ -9,6 +9,10 @@ text (extracted locally with `pdftotext` from the PDFs the official sites serve)
 **Result: 14 presets verified (8 changed, 6 unchanged), 24 in-scope presets left
 unverified.** The other 118 catalogue presets were out of scope for this pass.
 
+**Second pass (29 Nov 2026) on the 24:** 2 more verified, 5 removed because the
+official sources show there is no such upload, 17 left unverified (details in
+"Second pass" below). Catalogue: 156 → 151 presets.
+
 Where an official source prescribes a file-size range and format but **no pixel
 size** (NEET, JEE), the preset keeps SnapSpec's default pixel size. That size
 does not conflict with the source, but the source does not require it either.
@@ -70,3 +74,39 @@ does not conflict with the source, but the source does not require it either.
 Test: `test/audit/preset_sources_test.dart` checks that every verified preset has
 an https `source_url` on an allow-listed official host, a date that isn't in the
 future, and a valid KB window.
+
+## Second pass on the 24 unverified presets (29 Nov 2026)
+
+Sources were read in UPSC's own document viewer on upsc.gov.in (the site's
+redesign moved every notice; automated fetches get HTTP 403, and the
+application portal's upload instructions need a login, which was not used).
+
+### Verified
+
+**UPSC ESE 2027 – photograph and signature (`upsc_ese_photo`, `upsc_ese_signature`) – unchanged KB, slot names clarified, name/date strip no longer required**
+- Source: https://www.upsc.gov.in/uploads/2026/09/Notif-ESEP-2027-Engl-160926.pdf
+  (Engineering Services Examination, 2027, Examination Notice No. 02/2027-Engg., dated 16.09.2026), Appendix-IIA, para 4, page 51.
+- Quote: "Before start filling up Online Application, a candidate must have his/her photograph and signature duly scanned in the .jpg format in such a manner that each file should not exceed 300 KB each and must not be less than 20 KB in size for the photograph and signature."
+- No pixel size is prescribed (the presets keep 350 × 350). The notice does not ask for the candidate's name or date on the photo, so `requires_name_dop_slate` is now false.
+
+### Removed (no such upload exists)
+
+| Preset | Official source |
+|---|---|
+| `ssc_cgl_photo`, `ssc_chsl_photo` | SSC CGL 2026 and CHSL 2026 notices (para 9.4/9.5, see first pass): the photograph is **captured live in the form**; no photo file is uploaded. |
+| `passport_seva_photo`, `passport_seva_sign` | Passport Seva instruction booklet (see first pass): "Photograph is NOT REQUIRED for applications submitted at Passport Seva Kendra (PSK), Post Office Passport Seva Kendra (POPSK)." The photo is taken at the PSK; no digital upload spec exists. |
+| `upsc_ese_id_pdf` | ESE 2027 notice, Appendix-IIA para 6: "The details of this Photo ID Card will have to be provided by the candidate while filling up the Universal Registration Number (URN) profile." Only the card's details are entered; no document is uploaded. |
+
+Tests that used `ssc_cgl_photo` as a sample now use `ssc_mts_photo` (same values; out of scope for this pass).
+
+### Still unverified
+
+| Preset(s) | Reason |
+|---|---|
+| `upsc_cse_*`, `upsc_nda_*`, `upsc_cds_*`, `upsc_capf_*` photo and signature (8) | Their own notices (e.g. CSE: No. 05/2026-CSE, 04.02.2026; NDA-II: No. 10/2026-NDA-II, 20.05.2026) don't state file sizes; they refer to the instructions on https://upsconline.nic.in, which need a login. All UPSC exams use that one portal and the ESE 2027 notice states 20–300 KB JPG for it, which these presets already use. Slot names and the name/date strip were aligned with ESE. |
+| `upsc_cse_id_pdf`, `upsc_nda_id_pdf`, `upsc_cds_id_pdf`, `upsc_capf_id_pdf` | Not stated in their notices. If they follow ESE, only the ID card's details are entered (no upload); consider removing them once confirmed. |
+| `ssc_cgl_id_pdf`, `ssc_chsl_id_pdf` | Unchanged from the first pass: no PDF size in either notice. |
+| `pan_nsdl_doc_pdf` | Unchanged: "Black & White … Max. 300KB/per page"; SnapSpec can't enforce black & white. |
+| `pan_utiitsl_photo`, `pan_utiitsl_sign` | Unchanged: the official page gives no scan specification. |
+
+**Follow-up (out of scope):** `ssc_mts_photo`, `ssc_gd_photo`, `ssc_je_photo` and `ssc_cpo_photo` have the same values as the removed SSC CGL/CHSL photo slots. If those exams also capture the photo live, they should go too.

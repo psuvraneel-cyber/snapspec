@@ -271,7 +271,7 @@ void main() {
     expect((await t.runAsync(() => PdfTools.pageCount(out)))!, 70);
   });
 
-  testWidgets('Watermark: non-Latin text falls back to page images',
+  testWidgets('Watermark: non-Latin text is laid on top; pages keep their text',
       (t) async {
     phone(t);
     final src = await textPdf(['a']);
@@ -283,8 +283,11 @@ void main() {
     await tapAndWait(
         t, find.text('Apply to 1 pages'), find.byType(ToolOutputScreen));
     final screen = t.widget<ToolOutputScreen>(find.byType(ToolOutputScreen));
-    expect(screen.warnings.single, contains('saved as an image'));
-    expect((await t.runAsync(() => PdfTools.pageCount(screen.outputs.single.bytes)))!, 1);
+    // The watermark is a picture on top; the page itself is not redrawn.
+    expect(screen.warnings, isEmpty);
+    final out = screen.outputs.single.bytes;
+    expect((await t.runAsync(() => PdfTools.pageCount(out)))!, 1);
+    expect(await texts(t, out), contains(contains('a')));
   });
 
   testWidgets('Watermark: nothing chosen keeps the button off', (t) async {

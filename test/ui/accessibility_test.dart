@@ -63,7 +63,7 @@ void main() {
       DocumentVersion(
         versionId: 'v1',
         documentId: 'd1',
-        presetId: 'ssc_cgl_photo',
+        presetId: 'ssc_mts_photo',
         versionNumber: 1,
         outputLocalUri: 'pending',
         outputMimeType: 'image/jpeg',
@@ -105,15 +105,15 @@ void main() {
   final screens = <String, Widget Function(DocumentRepository)>{
     'Portal': (r) => PortalScreen(
         portalName: r.allPresets
-            .firstWhere((p) => p.presetId == 'ssc_cgl_photo')
+            .firstWhere((p) => p.presetId == 'ssc_mts_photo')
             .portalName),
     'Studio (photo with file)': (r) => StudioEditorScreen(
-          preset: r.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo'),
+          preset: r.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo'),
           initialBytes: photoJpg,
           initialFileName: 'photo.jpg',
         ),
     'Result': (r) => VerificationReportScreen(
-          preset: r.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo'),
+          preset: r.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo'),
           result: ShrinkResult(
             outputBytes: photoJpg,
             appliedQuality: 85,

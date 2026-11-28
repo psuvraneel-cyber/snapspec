@@ -233,10 +233,15 @@ fs = st[("fill_sign", "")]
 gate = float(fs["placement_err_max"]) <= 0.01 and fs["page_sizes_unchanged"] == "True" and fs["untouched_pages_text_same"] == "True" and fs["valid_qpdf"] == "True"
 put("Fill & sign", "gates", 30 if gate else 0, f"placement error max {fs['placement_err_max']} of page (≤0.01), page sizes unchanged, untouched pages keep text, valid [14_stamp]")
 wq = st[("watermark", "qpdf --overlay (vector)")]
-put("Fill & sign", "quality", (25 + 0 + 0) / 3,
-    f"placement exact (25); signed page text 0 chars vs vector overlay keeps text (0); size {fs['in_bytes']}→{fs['out_bytes']} B ({int(fs['out_bytes'])/int(fs['in_bytes']):.0f}x) vs overlay {wq['size_ratio']}x (0). Deliberate flattening at {fs['signed_page_img_ppi']} DPI [14_stamp]")
+fs_text = 25 if str(fs.get("signed_page_text_same", "")).lower() == "true" else 0
+fs_ratio = int(fs["out_bytes"]) / int(fs["in_bytes"])
+fs_size = 25 if fs_ratio <= float(wq["size_ratio"]) * 1.1 else (12.5 if fs_ratio <= float(wq["size_ratio"]) * 2 else 0)
+put("Fill & sign", "quality", (25 + fs_text + fs_size) / 3,
+    f"placement exact (25); signed page text {'kept, ' + fs['signed_page_chars'] + ' chars' if fs_text else 'lost'} ({fs_text}); "
+    f"size {fs['in_bytes']}→{fs['out_bytes']} B ({fs_ratio:.2f}x) vs qpdf overlay {wq['size_ratio']}x ({fs_size}). "
+    + (f"Stamp laid on top as a picture ({fs['signed_page_img_ppi']} ppi)" if fs_text else f"Page flattened at {fs['signed_page_img_ppi']} DPI") + " [14_stamp]")
 put("Fill & sign", "parity", 15 * 3 / 4, "draw ✓, type ✓, initials ✓ (text), upload signature image ✗ → 3/4 (Acrobat page unavailable; certificate signatures not offered – visual only) [03_docs #10]")
-put_rob("Fill & sign", ["stampPages"])
+put_rob("Fill & sign", ["stampPages"])  # overlayStamps checks inputs the same way, then falls back to stampPages
 put("Fill & sign", "performance", perf(int(fs["median_ms"]) / int(wq["median_ms"])), f"{fs['median_ms']} ms vs qpdf --overlay {wq['median_ms']} ms [14_stamp]")
 put_priv("Fill & sign")
 

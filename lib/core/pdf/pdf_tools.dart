@@ -11,6 +11,9 @@ import 'package:pdfium_dart/pdfium_dart.dart' as pdfium;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../utils/image_quality.dart';
+import 'pdf_objects.dart' show PdfFile;
+import 'pdf_overlay.dart';
+import 'pdf_tidy.dart';
 
 /// A problem the user can act on (shown as-is in a SnackBar).
 class PdfToolException implements Exception {
@@ -236,6 +239,96 @@ class PdfTools {
     return doc.encodePdf();
   }
 
+  /// Runs the document clean-up ([tidyPdf]) on [out] in the background and
+  /// keeps the result only if it holds the same pages, page sizes, text and
+  /// look as [out]. Otherwise [out] is returned unchanged.
+  static Future<Uint8List> tidy(Uint8List out,
+      {List<Uint8List> mergedFrom = const []}) async {
+    final job = TidyJob(out, mergedFrom: mergedFrom);
+    Uint8List? t;
+    try {
+      t = await Isolate.run(() => tidyPdf(job));
+    } catch (_) {
+      t = null;
+    }
+    if (t == null) return out;
+    try {
+      return await _sameDocument(out, t) ? t : out;
+    } catch (_) {
+      return out;
+    }
+  }
+
+  /// Opens [b] fully in memory (no streaming read callback, which can stall
+  /// on desktop hosts for large files).
+  static Future<PdfDocument> _openInMemory(Uint8List b) =>
+      PdfDocument.openCustom(
+        read: (buf, pos, size) {
+          final n = math.max(0, math.min(size, b.length - pos));
+          buf.setRange(0, n, b, pos);
+          return n;
+        },
+        fileSize: b.length,
+        sourceName: 'check.pdf',
+        maxSizeToCacheOnMemory: b.length,
+      );
+
+  static String _norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// Same page count, sizes, rotation and text on every page, and the first
+  /// and last pages render the same.
+  static Future<bool> _sameDocument(Uint8List a, Uint8List b) async {
+    await ensureInitialized();
+    final da = await _openInMemory(a);
+    try {
+      final db = await _openInMemory(b);
+      try {
+        if (da.pages.length != db.pages.length) return false;
+        for (var i = 0; i < da.pages.length; i++) {
+          final pa = da.pages[i], pb = db.pages[i];
+          if ((pa.width - pb.width).abs() > 0.01 ||
+              (pa.height - pb.height).abs() > 0.01 ||
+              pa.rotation != pb.rotation) {
+            return false;
+          }
+          final ta = _norm((await pa.loadText())?.fullText ?? '');
+          final tb = _norm((await pb.loadText())?.fullText ?? '');
+          if (ta != tb) return false;
+        }
+        for (final i in {0, da.pages.length - 1}) {
+          if (!await _looksSame(da.pages[i], db.pages[i])) return false;
+        }
+        return true;
+      } finally {
+        await db.dispose();
+      }
+    } finally {
+      await da.dispose();
+    }
+  }
+
+  static Future<bool> _looksSame(PdfPage a, PdfPage b) async {
+    const w = 160;
+    final h = math.max(1, (w * a.height / a.width).round());
+    final ia = await a.render(
+        fullWidth: w.toDouble(), fullHeight: h.toDouble(), width: w, height: h);
+    final ib = await b.render(
+        fullWidth: w.toDouble(), fullHeight: h.toDouble(), width: w, height: h);
+    if (ia == null || ib == null) return ia == ib;
+    try {
+      final pa = ia.pixels, pb = ib.pixels;
+      if (pa.length != pb.length) return false;
+      var diff = 0;
+      for (var i = 0; i < pa.length; i++) {
+        diff += (pa[i] - pb[i]).abs();
+      }
+      return diff / pa.length < 1.0;
+    } finally {
+      ia.dispose();
+      ib.dispose();
+    }
+  }
+
   /// Builds a new document from [pages] with nothing of any source's
   /// catalog. Used where nothing should carry over, e.g. redaction.
   static Future<Uint8List> _assemble(List<PdfPage> pages) async {
@@ -263,8 +356,11 @@ class PdfTools {
         docs.add(await _open(pdfs[i], name: names?[i]));
       }
       // Import the other files' pages into the first one, so its bookmarks,
-      // form, title/author and PDF/A metadata are kept.
-      return await _rearrange(docs.first, [for (final d in docs) ...d.pages]);
+      // form, title/author and PDF/A metadata are kept. The clean-up then
+      // adds the other files' bookmarks and form fields.
+      final out =
+          await _rearrange(docs.first, [for (final d in docs) ...d.pages]);
+      return await tidy(out, mergedFrom: pdfs);
     } finally {
       for (final d in docs) {
         await d.dispose();
@@ -282,9 +378,10 @@ class PdfTools {
                 'Page ${e.sourceIndex + 1} doesn\'t exist in this PDF.');
           }
         }
-        return _rearrange(d, [
+        final out = await _rearrange(d, [
           for (final e in edits) _turn(d.pages[e.sourceIndex], e.quarterTurns)
         ]);
+        return tidy(out);
       });
 
   /// One PDF per group of 0-based page indexes.
@@ -305,8 +402,10 @@ class PdfTools {
     // keeps the bookmarks, form and document details.
     final out = <Uint8List>[];
     for (final g in groups) {
-      out.add(await _with(
-          pdf, (d) => _rearrange(d, [for (final i in g) d.pages[i]])));
+      final part = await _with(
+          pdf, (d) => _rearrange(d, [for (final i in g) d.pages[i]]));
+      // Removes bookmarks to pages that went to another part.
+      out.add(await tidy(part));
     }
     return out;
   }
@@ -323,6 +422,9 @@ class PdfTools {
     int jpegQuality = 90,
   }) =>
       _with(pdf, (d) async {
+        if (d.pages.isEmpty) {
+          throw const PdfToolException('This PDF has no pages.');
+        }
         final idx = pages ?? List.generate(d.pages.length, (i) => i);
         final out = <Uint8List>[];
         for (final i in idx) {
@@ -330,8 +432,10 @@ class PdfTools {
             throw PdfToolException('Page ${i + 1} doesn\'t exist in this PDF.');
           }
           final rgb = await _renderRgb(d.pages[i], dpi);
-          out.add(await Isolate.run(() =>
-              Uint8List.fromList(img.encodeJpg(rgb, quality: jpegQuality))));
+          // 4:2:0 colour, like pdftoppm and cameras: much smaller files,
+          // no visible difference on documents.
+          out.add(await Isolate.run(() => Uint8List.fromList(img.encodeJpg(rgb,
+              quality: jpegQuality, chroma: img.JpegChroma.yuv420))));
         }
         return out;
       });
@@ -480,6 +584,12 @@ class PdfTools {
       throw ArgumentError.value(watermark, 'watermark',
           'contains characters the standard PDF fonts cannot draw');
     }
+    // Preferred: add the text as a layer on top of each page (the pages'
+    // own drawing is never rewritten, so nothing on them can be lost).
+    final layered =
+        await _watermarkLayer(pdf, text, opacity, pageNumbers, ofTotal);
+    if (layered != null) return layered;
+    // Files the layer can't handle (e.g. with an owner password): PDFium.
     final doc = await _open(pdf);
     try {
       final handle = await doc.useNativeDocumentHandle((h) => h);
@@ -498,6 +608,127 @@ class PdfTools {
     } finally {
       await doc.dispose();
     }
+  }
+
+  /// Watermark and page numbers as a layer on top of the pages, or null.
+  static Future<Uint8List?> _watermarkLayer(Uint8List pdf, String text,
+      double opacity, bool pageNumbers, bool ofTotal) async {
+    await ensureInitialized();
+    if (!_isPdf(pdf)) throw _notPdf(null);
+    final List<PageGeometry> geo;
+    try {
+      geo = await Isolate.run(() => pageGeometry(PdfFile.parse(pdf)));
+    } catch (_) {
+      return null;
+    }
+    if (geo.isEmpty) return null;
+    final total = geo.length;
+    String label(int i) => ofTotal ? 'Page ${i + 1} of $total' : '${i + 1}';
+    // Text bounds from PDFium at size 1000 (bounds scale with the size).
+    final items = <(String, String)>[
+      if (text.isNotEmpty) ('Helvetica-Bold', text),
+      if (pageNumbers)
+        for (var i = 0; i < total; i++) ('Helvetica', label(i)),
+    ];
+    final List<List<double>?> bounds;
+    try {
+      bounds = await PdfrxEntryFunctions.instance.compute(_measureTexts, (
+        module: Pdfrx.pdfiumModulePath,
+        items: items,
+      ));
+    } catch (_) {
+      return null;
+    }
+    if (bounds.any((b) => b == null)) return null;
+    final alpha = opacity.clamp(0.05, 0.6).toDouble();
+    final texts = <OverlayText>[];
+    var k = 0;
+    final wm = text.isNotEmpty ? bounds[k++]! : null;
+    for (var i = 0; i < total; i++) {
+      final g = geo[i];
+      final dw = g.shownWidth, dh = g.shownHeight;
+      if (wm != null) {
+        // Same look as before: bold, about 11.7 % of the page width,
+        // shrunk to fit 80 % of the diagonal, rising left to right through
+        // the centre.
+        final size = dw * 140 / 1200;
+        final s = size / 1000;
+        final tw = (wm[2] - wm[0]) * s;
+        final cx = (wm[0] + wm[2]) / 2 * s, cy = (wm[1] + wm[3]) / 2 * s;
+        final diag = math.sqrt(dw * dw + dh * dh) * 0.8;
+        final f = math.min(1.0, diag / tw);
+        final ang = math.atan2(dh, dw);
+        final cs = math.cos(ang) * f, sn = math.sin(ang) * f;
+        texts.add(OverlayText(
+          page: i,
+          text: text,
+          font: 'Helvetica-Bold',
+          size: size,
+          opacity: alpha,
+          matrix: mulMatrix(
+              [1, 0, 0, 1, -cx, -cy], [cs, sn, -sn, cs, dw / 2, dh / 2]),
+        ));
+      }
+      if (pageNumbers) {
+        final b = bounds[k++]!;
+        final size = math.max(7.0, dw * 0.02);
+        final s = size / 1000;
+        final cx = (b[0] + b[2]) / 2 * s, cy = (b[1] + b[3]) / 2 * s;
+        final h = (b[3] - b[1]) * s;
+        // Bottom centre, 2.5 % of the height above the bottom edge.
+        texts.add(OverlayText(
+          page: i,
+          text: label(i),
+          font: 'Helvetica',
+          size: size,
+          grey: 0x33 / 255,
+          matrix: [1, 0, 0, 1, dw / 2 - cx, dh * 0.025 + h / 2 - cy],
+        ));
+      }
+    }
+    try {
+      return await Isolate.run(() => addOverlays(pdf, texts: texts));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Fill & sign: places [stamps] on top of their pages as pictures. The
+  /// pages' own content is kept exactly (text stays selectable, nothing is
+  /// redrawn). Falls back to [stampPages] for files that can't be layered;
+  /// [flattened] then tells the caller those pages became images.
+  static Future<({Uint8List bytes, bool flattened})> overlayStamps(
+      Uint8List pdf, List<PageStamp> stamps) async {
+    if (stamps.isEmpty) {
+      throw const PdfToolException('Add a signature, text or date first.');
+    }
+    await ensureInitialized();
+    if (!_isPdf(pdf)) throw _notPdf(null);
+    final count = await pageCount(pdf);
+    for (final s in stamps) {
+      if (s.pageIndex < 0 || s.pageIndex >= count) {
+        throw PdfToolException('Page ${s.pageIndex + 1} doesn\'t exist.');
+      }
+    }
+    final images = [
+      for (final s in stamps)
+        OverlayImage(
+          page: s.pageIndex,
+          png: s.png,
+          left: s.left,
+          top: s.top,
+          width: s.width,
+          height: s.height,
+        )
+    ];
+    Uint8List? out;
+    try {
+      out = await Isolate.run(() => addOverlays(pdf, images: images));
+    } catch (_) {
+      out = null;
+    }
+    if (out != null) return (bytes: out, flattened: false);
+    return (bytes: await stampPages(pdf, stamps), flattened: true);
   }
 
   /// Fill & sign: draws [stamps] onto their pages. Pages with stamps are
@@ -562,6 +793,47 @@ class PdfTools {
       img.compositeImage(canvas, sized, dstX: x, dstY: y);
     }
     return Uint8List.fromList(img.encodeJpg(canvas, quality: 92));
+  }
+}
+
+typedef _MeasureJob = ({String? module, List<(String, String)> items});
+
+/// Runs in pdfrx's PDFium worker isolate: ink bounds (left, bottom, right,
+/// top) of each (font, text) at size 1000, from PDFium's standard fonts.
+List<List<double>?> _measureTexts(_MeasureJob job) {
+  final p = pdfium.getPdfium(modulePath: job.module);
+  final d = p.FPDF_CreateNewDocument();
+  if (d == ffi.nullptr) return [for (final _ in job.items) null];
+  try {
+    return using((Arena arena) {
+      final bl = arena<ffi.Float>(), bb = arena<ffi.Float>();
+      final br = arena<ffi.Float>(), bt = arena<ffi.Float>();
+      return [
+        for (final (font, text) in job.items)
+          () {
+            final f = font.toNativeUtf8(allocator: arena).cast<ffi.Char>();
+            final obj = p.FPDFPageObj_NewTextObj(d, f, 1000);
+            if (obj == ffi.nullptr) return null;
+            try {
+              final units = text.codeUnits;
+              final w = arena<ffi.UnsignedShort>(units.length + 1);
+              for (var i = 0; i < units.length; i++) {
+                w[i] = units[i];
+              }
+              w[units.length] = 0;
+              if (p.FPDFText_SetText(obj, w) == 0 ||
+                  p.FPDFPageObj_GetBounds(obj, bl, bb, br, bt) == 0) {
+                return null;
+              }
+              return [bl.value, bb.value, br.value, bt.value];
+            } finally {
+              p.FPDFPageObj_Destroy(obj);
+            }
+          }()
+      ];
+    });
+  } finally {
+    p.FPDF_CloseDocument(d);
   }
 }
 
@@ -698,10 +970,14 @@ bool _arrangePages(_ArrangeJob job) {
       if (!keep.contains(i)) p.FPDFPage_Delete(d, i);
     }
     // cur[i] = original index of the page now at position i (-1: imported).
-    final cur = [for (var i = 0; i < n; i++) if (keep.contains(i)) i];
+    final cur = [
+      for (var i = 0; i < n; i++)
+        if (keep.contains(i)) i
+    ];
     // 2. Kept originals into the order they're asked for.
     final order = [
-      for (var k = 0; k < m; k++) if (isOriginal[k]) job.srcIndex[k]
+      for (var k = 0; k < m; k++)
+        if (isOriginal[k]) job.srcIndex[k]
     ];
     if (order.isNotEmpty) {
       final idx = arena<ffi.Int>(order.length);

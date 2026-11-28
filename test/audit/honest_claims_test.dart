@@ -33,7 +33,7 @@ void main() {
     repo = DocumentRepository();
     repo.seedPresetsFromJsonString(
         File('assets/presets/portal_specs_v1.json').readAsStringSync());
-    photo = repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+    photo = repo.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
     pdfSlot = repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_id_pdf');
   });
 
@@ -229,11 +229,11 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(find.text('Which document is this?'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'SSC CGL');
+    await tester.enterText(find.byType(TextField), 'SSC MTS');
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Passport Photograph').first);
     await tester.pumpAndSettle();
-    expect(picked?.presetId, 'ssc_cgl_photo');
+    expect(picked?.presetId, 'ssc_mts_photo');
   });
 
   testWidgets('HONEST-5: a long name is not shrunk far below the date',

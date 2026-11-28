@@ -1,6 +1,6 @@
-case,valid_qpdf,req_left,got_left,req_top,got_top,req_w,got_w,req_h,got_h,placement_err_max,page_sizes_unchanged,untouched_pages_text_same,signed_page_chars,signed_page_img_ppi,in_bytes,out_bytes,median_ms,redacted_in_pdftotext,redacted_in_raw_bytes,other_page_text_kept,page1_chars_after,page1_chars_before,metadata_title_after,metadata_subject_leak,outline_after,acroform_after,link_annots_after,box_mean_luma,images_on_p1,other_pages_identical_images,tool,size_ratio,original_text_kept_pages,selectable_chars,page_number_centre_x,watermark_visible_mid_luma
-fill_sign,True,0.55,0.5504,0.8,0.8005,0.3,0.2998,0.08,0.0798,0.0005,True,True,0,200,5943,292162,474,,,,,,,,,,,,,,,,,,,
-redact_vector,True,,,,,,,,,,,,,,10113,139646,381,False,False,True,0,75,,False,0,0,4,,,,,,,,,
-redact_scan,True,,,,,,,,,,,,,,4849502,4682520,,,,,,,,,,,,0.0,1,True,,,,,,
-watermark,True,,,,,,,,,,,,,,5943,1594824,4609,,,,,,,,,,,,,,snapspec,268.35,0,0,0.479,251.2
-watermark,True,,,,,,,,,,,,,,5943,9053,20,,,,,,,,,,,,,,qpdf --overlay (vector),1.52,5,4050,0.501,251.2
+case,valid_qpdf,req_left,got_left,req_top,got_top,req_w,got_w,req_h,got_h,placement_err_max,page_sizes_unchanged,untouched_pages_text_same,signed_page_chars,signed_page_img_ppi,signed_page_text_same,in_bytes,out_bytes,median_ms,redacted_in_pdftotext,redacted_in_raw_bytes,other_page_text_kept,page1_chars_after,page1_chars_before,metadata_title_after,metadata_subject_leak,outline_after,acroform_after,link_annots_after,box_mean_luma,images_on_p1,other_pages_identical_images,tool,size_ratio,original_text_kept_pages,selectable_chars,page_number_centre_x,watermark_visible_mid_luma
+fill_sign,True,0.55,0.5496,0.8,0.7999,0.3,0.3006,0.08,0.0804,0.0006,True,True,762,121,True,5943,4944,36,,,,,,,,,,,,,,,,,,,
+redact_vector,True,,,,,,,,,,,,,,,10113,139646,346,False,False,True,0,75,,False,0,0,4,,,,,,,,,
+redact_scan,True,,,,,,,,,,,,,,,4849502,4682520,,,,,,,,,,,,0.0,1,True,,,,,,
+watermark,True,,,,,,,,,,,,,,,5943,5985,6,,,,,,,,,,,,,,snapspec,1.01,5,4060,0.497,250.2
+watermark,True,,,,,,,,,,,,,,,5943,9053,23,,,,,,,,,,,,,,qpdf --overlay (vector),1.52,5,4050,0.501,251.2

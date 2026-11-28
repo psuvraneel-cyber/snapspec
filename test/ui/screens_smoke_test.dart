@@ -142,7 +142,7 @@ void main() {
         'TC-3.1: StudioEditorScreen is 100% ad-free and runs shrink simulation',
         (tester) async {
       final preset =
-          samplePresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+          samplePresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
 
       // Without an upload the Shrink button must be disabled (no fake export)
       await tester.pumpWidget(createTestApp(
@@ -169,7 +169,7 @@ void main() {
 
       // Verify Studio title and preset specs
       expect(find.text('Passport Photograph'), findsOneWidget);
-      expect(find.text(preset.portalName), findsOneWidget);
+      expect(find.text(preset.portalName), findsWidgets);
 
       // Verify STRICTLY 100% AD-FREE (No Ad banner or sponsored element in StudioEditorScreen)
       expect(find.text('Sponsored'), findsNothing);
@@ -310,15 +310,17 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       expect(find.text('Forms with exact size rules'), findsOneWidget);
       expect(find.text('SSC CGL'), findsOneWidget);
-      expect(find.text('Passport'), findsOneWidget);
+      expect(find.text('JEE Main'), findsOneWidget);
       // No continue card without vault history
       expect(find.text('Continue where you left off'), findsNothing);
 
       await tester.tap(find.text('SSC CGL'));
       await tester.pumpAndSettle();
       expect(find.byType(PortalScreen), findsOneWidget);
-      expect(find.text('0 of 3 documents ready'), findsOneWidget);
-      expect(find.text('Start'), findsNWidgets(3));
+      // SSC CGL: signature and document PDF (the photo is captured live in
+      // the official form, so there is no photo slot).
+      expect(find.text('0 of 2 documents ready'), findsOneWidget);
+      expect(find.text('Start'), findsNWidgets(2));
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -337,7 +339,7 @@ void main() {
       repo.seedPresetsFromJsonString(
           File('assets/presets/portal_specs_v1.json').readAsStringSync());
       final slot =
-          repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+          repo.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
       final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]);
       await repo.saveDocumentVersion(
         DocumentRecord(

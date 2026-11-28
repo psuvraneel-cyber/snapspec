@@ -51,7 +51,7 @@ void main() {
   testWidgets('POLISH-2: result shows measured before -> after stats',
       (tester) async {
     final preset =
-        repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+        repo.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
     final out = Uint8List.fromList(
         img.encodeJpg(img.Image(width: 413, height: 531), quality: 90));
     await tester.pumpWidget(app(VerificationReportScreen(

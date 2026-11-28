@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:document_shrinking/core/pdf/pdf_objects.dart';
 import 'package:document_shrinking/core/pdf/pdf_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' as pdfw;
@@ -76,14 +77,36 @@ Future<int> linkCount(Uint8List pdf) async {
   }
 }
 
-/// Raw-byte check for a string written either literally or as UTF-16BE.
+/// Whether [s] appears in the file: as raw bytes (literal or UTF-16BE), or
+/// as a key, name or text string of any object (objects may sit inside
+/// compressed object streams).
 bool has(Uint8List pdf, String s) {
   final raw = latin1.decode(pdf, allowInvalid: true);
   if (raw.contains(s)) return true;
   final utf16 = s.codeUnits.map((c) => '\u0000${String.fromCharCode(c)}').join();
   if (raw.contains(utf16)) return true;
   final hex = s.codeUnits.map((c) => '00${c.toRadixString(16).padLeft(2, '0')}').join();
-  return raw.toLowerCase().contains(hex);
+  if (raw.toLowerCase().contains(hex)) return true;
+  final key = s.startsWith('/') ? s.substring(1) : null;
+  bool found(Object? v, int depth) {
+    if (depth > 20) return false;
+    if (v is PdfString) return v.text.contains(s);
+    if (v is PdfName) return v.value == key;
+    if (v is List) return v.any((x) => found(x, depth + 1));
+    if (v is Map<String, Object?>) {
+      if (key != null && v.containsKey(key)) return true;
+      return v.values.any((x) => found(x, depth + 1));
+    }
+    if (v is PdfStream) return found(v.dict, depth + 1);
+    return false;
+  }
+
+  try {
+    final f = PdfFile.parse(pdf);
+    return f.objectNumbers.any((n) => found(f.get(n), 0));
+  } catch (_) {
+    return false;
+  }
 }
 
 void main() {

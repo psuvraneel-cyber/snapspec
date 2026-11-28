@@ -104,7 +104,7 @@ void main() {
     testWidgets('all 7 secondary screens render SnapAppBar with expected text',
         (tester) async {
       final preset =
-          repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+          repo.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
       final result = ShrinkResult(
         outputBytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]),
         appliedQuality: 85,
@@ -117,13 +117,13 @@ void main() {
 
       final screens = <(Widget, String, String?)>[
         (const HomeSearchScreen(), 'Search', null),
-        (PortalScreen(portalName: preset.portalName), 'SSC CGL', null),
+        (PortalScreen(portalName: preset.portalName), 'SSC MTS & Havaldar', null),
         (const VaultHistoryScreen(), 'Your Vault', '0 files on this phone'),
         (const SettingsScreen(), 'Settings', null),
         (
           StudioEditorScreen(preset: preset),
           'Passport Photograph',
-          'SSC CGL',
+          'SSC MTS & Havaldar',
         ),
         (
           VerificationReportScreen(preset: preset, result: result),
@@ -145,7 +145,7 @@ void main() {
         expect(bar.subtitle, expectedSubtitle);
         expect(find.text(expectedTitle), findsWidgets);
         if (expectedSubtitle != null) {
-          expect(find.text(expectedSubtitle), findsOneWidget);
+          expect(find.text(expectedSubtitle), findsWidgets);
         }
       }
     });
@@ -333,7 +333,7 @@ void main() {
         'HomeShell, PortalScreen, Settings and Result use AppColors.dark and pass contrast guideline',
         (tester) async {
       final preset =
-          repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+          repo.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
       final result = ShrinkResult(
         outputBytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]),
         appliedQuality: 85,

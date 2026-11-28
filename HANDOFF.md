@@ -51,7 +51,7 @@ Private PDF & photo tools for Android (Flutter). Every tool runs on the phone an
 | `features/` other | `home_search`, `portal`, `studio_editor`, `verification_report`, `vault_history`, `settings` (Privacy first), `quick_tools`, `gate` |
 | `models/` | `portal_preset.dart` (`flexibleSize`, `sourceUrl`, `lastVerified`), `portal_group.dart`, `document_models.dart`, `input_file.dart` |
 
-Assets: `assets/presets/portal_specs_v1.json` (156 presets, 14 verified – `docs/presets_verification.md`), icons, Plus Jakarta Sans.
+Assets: `assets/presets/portal_specs_v1.json` (151 presets, 16 verified – `docs/presets_verification.md`), icons, Plus Jakarta Sans.
 
 ## 3. Tests
 
@@ -69,7 +69,7 @@ Verified: Home rebrand, Tools tab, Merge via the system picker (PDFium on Androi
 - **App size (owner decision):** release APK with arm64 + x86_64 ≈ 77 MB; per-ABI download ≈ 50 MB (ML Kit OCR ~10.6 MB + face ~8 MB + PDFium ~6 MB per ABI). Switching OCR and face detection to Play-services (unbundled) variants saves ~19 MB per ABI but needs a real-phone test.
 - **SnapSpec Pro / Play Billing:** built (branch `feature/pro-and-ads`). Free tools give 3 ad-free uses a month (shared by all of them); after that a short ad plays on a processing screen while each file is made. Premium tools (Remove background, Passport photo, Fill & sign, Redact, Watermark, Unlock, Organise, OCR) need one opt-in rewarded ad per file, watched before the file is made. SnapSpec Pro (Google Play subscription `snapspec_pro`: base plans `monthly`, `yearly`, prepaid `week-pass`) removes all ads, unlocks every tool and works offline. Owner must create the subscription and base plans in Play Console, set local prices, and test purchases with licence testers on an internal-testing build.
 - **Not buildable yet:** adding a password to a PDF (no open-source encryption writer for Flutter).
-- **Data:** 24 in-scope presets unverified (UPSC site redesign broke the notice link, Passport Seva/UTIITSL publish no digital specs); SSC 2026 uses live photo capture – decide whether to relabel/remove the SSC photo slots.
+- **Data:** second pass done (29 Nov 2026): 2 more verified, 5 removed (no such upload), 17 still unverified – see `docs/presets_verification.md`. Other SSC photo slots (MTS, GD, JE, CPO) may also be live-capture now.
 - **Docs:** `DESIGN.md` still describes the pre-tools Home – update it to the privacy-first layout and Tools tab.
 - Audit leftovers: Task 13 three-run cold-start median (one emulator run: 3794 ms).
 

@@ -24,7 +24,7 @@ void main() {
     repo = DocumentRepository();
     repo.seedPresetsFromJsonString(
         File('assets/presets/portal_specs_v1.json').readAsStringSync());
-    photo = repo.allPresets.firstWhere((p) => p.presetId == 'ssc_cgl_photo');
+    photo = repo.allPresets.firstWhere((p) => p.presetId == 'ssc_mts_photo');
   });
 
   Widget app(

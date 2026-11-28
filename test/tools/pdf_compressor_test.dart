@@ -288,8 +288,8 @@ void main() {
     final r = await PdfCompressor.compress(src, minKb: 1, maxKb: (src.length ~/ 1024) ~/ 4);
     expect(r, isNotNull);
     expect(r!.bytes.length, lessThan(src.length ~/ 4 + 1024));
-    // The 4 photos, plus the logo on all 4 pages only if that saved space.
-    expect(r.imagesRecompressed, anyOf(4, 8));
+    // The 4 photos, plus the logo (stored once) only if that saved space.
+    expect(r.imagesRecompressed, anyOf(4, 5));
     expect(await texts(r.bytes), await texts(src));
   });
 
@@ -325,7 +325,7 @@ void main() {
     expect(src.length, greaterThan(3 * 1024 * 1024));
     final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 400);
     expect(r, isNotNull);
-    expect(r!.imagesRecompressed, 3);
+    expect(r!.imagesRecompressed, 1, reason: 'one stored picture, 3 uses');
     expect(r.bytes.length, lessThanOrEqualTo(400 * 1024));
     expect(await texts(r.bytes),
         ['Shared photo page 1', 'Shared photo page 2', 'Shared photo page 3']);
@@ -359,21 +359,69 @@ void main() {
     }
   });
 
-  test('a page with an inline image is never regenerated', () async {
+  test('a page with an inline image: the big picture shrinks, the inline one stays',
+      () async {
     final src = inlineImagePdf();
     final before = await render(src, 0, dpi: 72);
     // Inline image area (x 400..520, y 520..610 pt) is dark-ish purple.
     final inlineArea = meanGrey(before, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842);
     expect(inlineArea, lessThan(200));
-    // The big picture can only shrink by regenerating that page, which
-    // would drop the inline image: the compressor must refuse.
+    // Pictures are replaced as stored objects; the page content (with the
+    // inline image in it) is never rewritten.
     final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 200);
-    if (r != null) {
-      final after = await render(r.bytes, 0, dpi: 72);
-      expect(meanGrey(after, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842),
-          closeTo(inlineArea, 15));
+    expect(r, isNotNull);
+    expect(r!.bytes.length, lessThanOrEqualTo(200 * 1024));
+    expect(r.imagesRecompressed, 1);
+    final after = await render(r.bytes, 0, dpi: 72);
+    expect(meanGrey(after, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842),
+        closeTo(inlineArea, 3));
+    expect(await texts(r.bytes), await texts(src));
+  });
+
+  test('a picture inside a form object shrinks and stays in place', () async {
+    // Page -> form XObject -> image, as many generators (and scanners) write.
+    final r0 = math.Random(5);
+    const bw = 1400, bh = 1000;
+    final big = Uint8List(bw * bh * 3);
+    for (var i = 0; i < big.length; i++) {
+      big[i] = (i ~/ 3 % bw * 255 ~/ bw + r0.nextInt(50)) % 256;
     }
-    expect(r, isNull);
+    final content = latin1.encode('q 400 0 0 286 90 450 cm /Fm1 Do Q\n'
+        'BT /F1 14 Tf 90 400 Td (Form picture page) Tj ET\n');
+    final form = latin1.encode('q 1 0 0 1 0 0 cm /Im1 Do Q\n');
+    final src = rawPdf([
+      latin1.encode('<< /Type /Catalog /Pages 2 0 R >>'),
+      latin1.encode('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+      latin1.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+          '/Resources << /XObject << /Fm1 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 7 0 R >>'),
+      [
+        ...latin1.encode('<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] '
+            '/Resources << /XObject << /Im1 5 0 R >> >> /Length ${form.length} >>\nstream\n'),
+        ...form,
+        ...latin1.encode('\nendstream'),
+      ],
+      [
+        ...latin1.encode('<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
+            '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${big.length} >>\nstream\n'),
+        ...big,
+        ...latin1.encode('\nendstream'),
+      ],
+      latin1.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),
+      [
+        ...latin1.encode('<< /Length ${content.length} >>\nstream\n'),
+        ...content,
+        ...latin1.encode('\nendstream'),
+      ],
+    ]);
+    final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 300);
+    expect(r, isNotNull);
+    expect(r!.imagesRecompressed, 1);
+    expect(r.bytes.length, lessThanOrEqualTo(300 * 1024));
+    expect(await texts(r.bytes), ['Form picture page']);
+    final before = await render(src, 0), after = await render(r.bytes, 0);
+    final area = [90 / 595, (842 - 736) / 842, 490 / 595, (842 - 450) / 842];
+    expect(meanGrey(after, area[0], area[1], area[2], area[3]),
+        closeTo(meanGrey(before, area[0], area[1], area[2], area[3]), 6));
   });
 
   for (final rotate in [90, 180, 270]) {

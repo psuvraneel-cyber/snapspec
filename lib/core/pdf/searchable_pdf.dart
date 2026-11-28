@@ -59,6 +59,27 @@ class SearchablePdf {
     return b.toString();
   }
 
+  /// A JPEG without metadata segments (APP1–APP13, APP15, comments) before
+  /// its image data.
+  static bool _isCleanJpeg(Uint8List b) {
+    if (b.length < 4 || b[0] != 0xFF || b[1] != 0xD8) return false;
+    var p = 2;
+    while (p + 4 <= b.length) {
+      if (b[p] != 0xFF) return false;
+      final m = b[p + 1];
+      if (m == 0xDA) return true; // start of scan: header ends here
+      if (m == 0xD8 || (m >= 0xD0 && m <= 0xD7) || m == 0x01) {
+        p += 2;
+        continue;
+      }
+      if ((m >= 0xE1 && m <= 0xED) || m == 0xEF || m == 0xFE) return false;
+      final len = (b[p + 2] << 8) | b[p + 3];
+      if (len < 2) return false;
+      p += 2 + len;
+    }
+    return false;
+  }
+
   /// All recognised text as plain text (pages separated by a blank line).
   static String plainText(List<OcrPage> pages) => [
         for (final p in pages) p.lines.map((l) => l.text).join('\n')
@@ -96,13 +117,24 @@ class SearchablePdf {
         final offX = (pageW - drawW) / 2, offY = (pageH - drawH) / 2;
         final maxW = (pageW * 300 / 72).round(),
             maxH = (pageH * 300 / 72).round();
+        final Uint8List jpg;
+        final src = pages[i].imageBytes;
+        final isJpeg = _isCleanJpeg(src);
         if (im.width > maxW || im.height > maxH) {
           final s = math.min(maxW / im.width, maxH / im.height);
           im = ImageQuality.resize(im, math.max(1, (im.width * s).round()),
               math.max(1, (im.height * s).round()));
+          jpg = Uint8List.fromList(img.encodeJpg(im,
+              quality: jpegQuality, chroma: img.JpegChroma.yuv420));
+        } else if (isJpeg) {
+          // Already a clean JPEG (no EXIF/XMP, so no location and no
+          // orientation flag): use it as is instead of compressing it a
+          // second time.
+          jpg = src;
+        } else {
+          jpg = Uint8List.fromList(img.encodeJpg(im,
+              quality: jpegQuality, chroma: img.JpegChroma.yuv420));
         }
-        final jpg = Uint8List.fromList(img.encodeJpg(im,
-            quality: jpegQuality, chroma: img.JpegChroma.yuv420));
         final lines = pages[i].lines;
         doc.addPage(pw.Page(
           pageFormat: pdfw.PdfPageFormat(pageW, pageH),
