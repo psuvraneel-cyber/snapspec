@@ -135,7 +135,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
 
   Future<void> _restore() async {
     setState(() => _working = true);
-    await _pro.refresh();
+    await _pro.restore();
     if (!mounted) return;
     setState(() => _working = false);
     final isPro = ref.read(isProProvider);

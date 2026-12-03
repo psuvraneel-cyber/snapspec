@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/ads/ad_service.dart';
 import 'core/billing/billing_service.dart';
 import 'core/billing/pro_controller.dart';
+import 'core/billing/revenuecat_billing_service.dart';
 import 'core/monetization/allowance.dart';
 import 'core/monetization/entitlement.dart';
 import 'core/providers.dart';
@@ -53,10 +54,15 @@ void main() {
   runApp(ProviderScope(
     overrides: [
       // Real Google Play Billing only in the app itself (tests use the
-      // no-op default).
+      // no-op default). RevenueCat when its key is built in, else Play
+      // Billing directly.
       billingServiceProvider.overrideWith((ref) {
-        final BillingService s =
-            kDemoPlans ? DemoBillingService() : PlayBillingService();
+        final BillingService s = kDemoPlans
+            ? DemoBillingService()
+            : (kRevenueCatAndroidKey.isNotEmpty &&
+                    defaultTargetPlatform == TargetPlatform.android)
+                ? RevenueCatBillingService(kRevenueCatAndroidKey)
+                : PlayBillingService();
         ref.onDispose(s.dispose);
         return s;
       }),

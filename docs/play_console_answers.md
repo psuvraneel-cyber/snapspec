@@ -24,7 +24,7 @@ Package: `com.suvraneel.snapspec` · Version 1.0.0 (1) · minSdk 24, targetSdk 3
 ## Data safety
 
 Collected or shared **by the app or its SDKs** (Google Mobile Ads SDK in the free
-version; Google Play Billing; Google ML Kit on-device):
+version; Google Play Billing; RevenueCat for purchases; Google ML Kit on-device):
 
 | Data type | Collected | Shared | Purpose | Optional? | Source |
 |---|---|---|---|---|---|
@@ -32,7 +32,8 @@ version; Google Play Billing; Google ML Kit on-device):
 | Approximate location (from IP address) | Yes | Yes (Google) | Advertising, Analytics, Fraud prevention | Required (free version) | Google Mobile Ads SDK disclosure |
 | App activity → App interactions (ad views/taps, app launches) | Yes | Yes (Google) | Advertising, Analytics, Fraud prevention | Required (free version) | Google Mobile Ads SDK disclosure |
 | App info and performance → Crash logs, Diagnostics | Yes | Yes (Google) | Analytics, Fraud prevention | Required | Google Mobile Ads SDK disclosure; ML Kit may send anonymous usage statistics (diagnostics) — **confirm on the ML Kit privacy page** |
-| Financial info → Purchase history | Yes | No | App functionality (unlocking SnapSpec Pro) | Optional (only if the user buys Pro) | Google Play Billing Library (Google's declare-data-use guidance lists it) |
+| Financial info → Purchase history | Yes | No (RevenueCat is a service provider processing it for SnapSpec, which Google does not count as sharing) | App functionality (unlocking SnapSpec Pro), Analytics (sales totals) | Optional (only if the user buys Pro) | Google Play Billing; RevenueCat SDK |
+| Device or other IDs → RevenueCat anonymous app user ID | Yes | No | App functionality (linking purchases to this install) | Required (created at launch, holds no personal details) | RevenueCat SDK — **confirm against RevenueCat's Data safety guide** before submitting |
 
 **Not collected:** photos, documents, files, names, email, contacts, precise
 location, messages. Files are processed on the phone and never leave it

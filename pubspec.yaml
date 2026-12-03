@@ -1,7 +1,7 @@
 name: document_shrinking
 description: Offline-first exam, university, and government portal photo, signature, and PDF spec fitter with deterministic KB and binary DPI targeting.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -35,6 +35,7 @@ dependencies:
   google_mlkit_face_detection: ^0.14.0
   google_mlkit_text_recognition: ^0.16.0
   google_mlkit_subject_segmentation: ^0.1.0
+  purchases_flutter: ^12.1.0
 
 dev_dependencies:
   flutter_test:

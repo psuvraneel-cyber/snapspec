@@ -41,6 +41,18 @@ class ProController {
         );
   }
 
+  /// "Restore purchases": asks the store to look again for this
+  /// account's purchases.
+  Future<void> restore() async {
+    final active = await _billing.restore();
+    if (active == null) return;
+    final current = _ref.read(entitlementProvider);
+    _ref.read(entitlementProvider.notifier).confirmed(
+          active: active,
+          plan: active ? current.plan : null,
+        );
+  }
+
   Future<List<ProPlan>> plans() => _billing.plans();
 
   /// Opens Google Play's purchase sheet. False if it could not open.

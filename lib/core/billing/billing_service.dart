@@ -83,6 +83,10 @@ abstract class BillingService {
   /// Null when Google Play could not be asked (offline, no Play Store).
   Future<bool?> hasActivePro();
 
+  /// Asks the store to find earlier purchases for this Google account
+  /// ("Restore purchases"). Same answer as [hasActivePro].
+  Future<bool?> restore();
+
   void dispose();
 }
 
@@ -194,6 +198,9 @@ class PlayBillingService implements BillingService {
   }
 
   @override
+  Future<bool?> restore() => hasActivePro();
+
+  @override
   Future<bool?> hasActivePro() async {
     if (!_supported) return null;
     try {
@@ -252,6 +259,9 @@ class FakeBillingService implements BillingService {
   Future<bool?> hasActivePro() async => active;
 
   @override
+  Future<bool?> restore() async => active;
+
+  @override
   void dispose() => _updates.close();
 }
 
@@ -305,6 +315,9 @@ class NoBillingService implements BillingService {
   Future<bool> buy(ProPlan plan) async => false;
   @override
   Future<bool?> hasActivePro() async => null;
+
+  @override
+  Future<bool?> restore() async => null;
   @override
   void dispose() {}
 }
