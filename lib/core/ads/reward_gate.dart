@@ -11,9 +11,11 @@ import 'admob_controller.dart';
 /// that the phone is online.
 class RewardGate {
   /// [onGetPro] opens SnapSpec Pro when the user picks it instead of the ad.
+  /// It returns true when the user is now Pro (go ahead, no ad), false when
+  /// they'd rather watch the ad, and null when they backed out.
   static Future<bool> run(BuildContext context,
       {required String action,
-      void Function(BuildContext context)? onGetPro}) async {
+      Future<bool?> Function(BuildContext context)? onGetPro}) async {
     final messenger = ScaffoldMessenger.of(context);
     final c = AppColors.of(context);
     final ads = ProviderScope.containerOf(context, listen: false)
@@ -73,8 +75,13 @@ class RewardGate {
         ),
       ),
     );
-    if (watch == 'pro' && context.mounted) onGetPro?.call(context);
-    if (watch != 'watch') return false;
+    if (watch == 'pro' && onGetPro != null && context.mounted) {
+      final r = await onGetPro(context);
+      if (r == true) return true;
+      if (r == null) return false;
+    } else if (watch != 'watch') {
+      return false;
+    }
 
     final outcome = await ads.showRewarded();
     final decision = AdMobController.decide(online: true, outcome: outcome);

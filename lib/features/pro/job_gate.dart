@@ -104,9 +104,17 @@ class JobGate {
 
       case JobMode.rewardedFirst:
         final ok = await RewardGate.run(context,
-            action: _actionFor(tool), onGetPro: ProScreen.open);
+            action: _actionFor(tool),
+            onGetPro: (ctx) async => switch (
+                    await ProScreen.open(ctx, reason: ProReason.premiumTool)) {
+                  ProOutcome.becamePro => true,
+                  ProOutcome.continueWithAd => false,
+                  null => null,
+                });
         if (!ok) return null;
-        container.read(paidJobsProvider).add(paidKey);
+        if (!container.read(isProProvider)) {
+          container.read(paidJobsProvider).add(paidKey);
+        }
         return JobPass._(container, paidKey,
             chargeAllowance: false, processing: null);
 
@@ -115,9 +123,17 @@ class JobGate {
         return null;
 
       case JobMode.adWhileProcessing:
+        // Once a month, when the free uses have just run out, show what Pro
+        // gives (never at launch). The user can buy, or carry on with an ad.
         if (allowance.takeUsedUpNotice()) {
-          final go = await _usedUpSheet(context, allowance.limit);
-          if (go != true || !context.mounted) return null;
+          final outcome =
+              await ProScreen.open(context, reason: ProReason.freeUsesUsed);
+          if (!context.mounted) return null;
+          if (outcome == ProOutcome.becamePro) {
+            return JobPass._(container, paidKey,
+                chargeAllowance: false, processing: null);
+          }
+          if (outcome != ProOutcome.continueWithAd) return null;
         }
         final controller = ProcessingController(
           ads: container.read(adServiceProvider),
@@ -168,22 +184,6 @@ class JobGate {
       secondary: 'Get SnapSpec Pro',
     );
     if (getPro == false && context.mounted) ProScreen.open(context);
-  }
-
-  /// Returns true to continue with the ad, false/null otherwise.
-  static Future<bool?> _usedUpSheet(BuildContext context, int limit) async {
-    final r = await _sheet(
-      context,
-      icon: Icons.hourglass_bottom_rounded,
-      title: 'Free uses used for this month',
-      body: 'You have used your $limit free uses this month. From now on a '
-          'short ad plays while your file is made. They come back on the 1st '
-          'of next month. SnapSpec Pro removes all ads.',
-      primary: 'Continue',
-      secondary: 'Get SnapSpec Pro',
-    );
-    if (r == false && context.mounted) ProScreen.open(context);
-    return r;
   }
 
   /// true = primary button, false = secondary button, null = dismissed.

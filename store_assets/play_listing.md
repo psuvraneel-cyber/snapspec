@@ -45,7 +45,7 @@ PRIVATE BY DESIGN
 
 FREE, WITH ADS – OR GO PRO
 Free tools can be used 3 times a month with no ads. After that, a short ad plays while your file is made. Premium tools (remove background, passport photos, fill & sign, redact, watermark, unlock, organise pages, extract text) are free with one short ad per file. Saving and sharing are never behind an ad, and ads are never shown inside the editors. Google may use your advertising ID to show ads – never your files.
-SnapSpec Pro removes all ads, unlocks every tool and works offline: monthly, yearly or a 7-day pass, through Google Play.
+SnapSpec Pro removes all ads, unlocks every tool and works offline: monthly or yearly (with a free trial for new subscribers), through Google Play.
 
 IMPORTANT
 SnapSpec is an independent app. It is not affiliated with, endorsed by or connected to any government, exam body, bank or portal. Rules change, so always check the official notice before you submit.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/billing/billing_service.dart';
 import '../../core/billing/pro_controller.dart';
@@ -9,34 +10,54 @@ import '../../core/monetization/entitlement.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
+import 'pro_pricing.dart';
 
 /// Google Play's page for managing (and cancelling) the subscription.
 const String manageSubscriptionUrl =
     'https://play.google.com/store/account/subscriptions'
     '?sku=$proProductId&package=com.suvraneel.snapspec';
 
-/// What SnapSpec Pro gives, the plans on sale and "Restore purchases".
-class ProScreen extends ConsumerStatefulWidget {
-  const ProScreen({super.key});
+/// Why the Pro screen was opened.
+enum ProReason {
+  /// The monthly free uses just ran out (shown once a month).
+  freeUsesUsed,
 
-  static Future<void> open(BuildContext context) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => const ProScreen()));
+  /// "Get SnapSpec Pro" on a premium tool's "watch an ad" sheet.
+  premiumTool,
+}
+
+/// How the user left the Pro screen (null: back button). Only returned when
+/// it was opened with a [ProReason].
+enum ProOutcome { continueWithAd, becamePro }
+
+/// SnapSpec Pro: what it gives, the plans on sale (prices from Google Play,
+/// or from RevenueCat once it is connected), and the required wording.
+class ProScreen extends ConsumerStatefulWidget {
+  final ProReason? reason;
+
+  const ProScreen({super.key, this.reason});
+
+  static Future<ProOutcome?> open(BuildContext context, {ProReason? reason}) =>
+      Navigator.of(context).push<ProOutcome>(
+          MaterialPageRoute(builder: (_) => ProScreen(reason: reason)));
 
   @override
   ConsumerState<ProScreen> createState() => _ProScreenState();
 }
 
 class _ProScreenState extends ConsumerState<ProScreen> {
-  late Future<List<ProPlan>> _plans;
   // Kept here: `ref` can't be used in dispose().
   late final ProController _pro = ref.read(proControllerProvider);
+  List<ProPlan>? _plans;
+  String? _selected;
   bool _working = false;
 
   @override
   void initState() {
     super.initState();
-    _plans = _pro.plans();
+    _pro.listen();
     _pro.lastUpdate.addListener(_onUpdate);
+    _load();
   }
 
   @override
@@ -44,6 +65,38 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     _pro.lastUpdate.removeListener(_onUpdate);
     super.dispose();
   }
+
+  Future<void> _load() async {
+    final all = await _pro.plans();
+    if (!mounted) return;
+    setState(() {
+      _plans = all;
+      _selected = _hero?.basePlanId;
+    });
+  }
+
+  ProPlan? get _yearly => _plans?.where((p) => p.isYearly).firstOrNull;
+  ProPlan? get _monthly => _plans?.where((p) => p.isMonthly).firstOrNull;
+
+  /// The recommended plan: the one marked remotely, else yearly.
+  ProPlan? get _hero =>
+      _plans?.where((p) => p.highlight).firstOrNull ??
+      _yearly ??
+      _plans?.firstOrNull;
+
+  /// Plans shown, recommended first.
+  List<ProPlan> get _shown {
+    final hero = _hero;
+    return [
+      if (hero != null) hero,
+      for (final p in [_yearly, _monthly])
+        if (p != null && p != hero) p,
+    ];
+  }
+
+  ProPlan? get _chosen =>
+      _shown.where((p) => p.basePlanId == _selected).firstOrNull ??
+      _shown.firstOrNull;
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
@@ -57,6 +110,9 @@ class _ProScreenState extends ConsumerState<ProScreen> {
       case PurchaseState.active:
         setState(() => _working = false);
         _snack('Welcome to SnapSpec Pro. Ads are gone.');
+        if (widget.reason != null) {
+          Navigator.of(context).pop(ProOutcome.becamePro);
+        }
       case PurchaseState.cancelled:
         setState(() => _working = false);
       case PurchaseState.failed:
@@ -82,175 +138,158 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     await _pro.refresh();
     if (!mounted) return;
     setState(() => _working = false);
-    _snack(ref.read(isProProvider)
+    final isPro = ref.read(isProProvider);
+    _snack(isPro
         ? 'SnapSpec Pro is active on this phone.'
         : 'No SnapSpec Pro purchase was found for the Google account on '
             'this phone, or Google Play could not be reached.');
+    if (isPro && widget.reason != null && mounted) {
+      Navigator.of(context).pop(ProOutcome.becamePro);
+    }
   }
 
-  static String planName(ProPlan p) => switch (p.basePlanId) {
-        'monthly' => 'Monthly',
-        'yearly' => 'Yearly',
-        'week-pass' => '7-day pass',
-        _ => _period(p.period).$1,
-      };
+  // ------------------------------------------------------------ wording
 
-  /// (name, "per …" text) for an ISO 8601 period.
-  static (String, String) _period(String iso) => switch (iso) {
-        'P1M' => ('Monthly', 'a month'),
-        'P1Y' => ('Yearly', 'a year'),
-        'P1W' || 'P7D' => ('7-day pass', 'for 7 days'),
-        'P3M' => ('Every 3 months', 'every 3 months'),
-        'P6M' => ('Every 6 months', 'every 6 months'),
-        _ => ('Pro', ''),
-      };
+  static String _name(ProPlan p) => p.isYearly
+      ? 'Yearly'
+      : p.isMonthly
+          ? 'Monthly'
+          : 'Pro';
 
-  static String priceLine(ProPlan p) {
-    final per = _period(p.period).$2;
-    return per.isEmpty ? p.price : '${p.price} $per';
+  /// Main button label for [p].
+  static String ctaLabel(ProPlan p) {
+    final trial = ProPricing.trialShort(p.freeTrialPeriod);
+    if (trial != null) return 'Start $trial free trial';
+    return 'Get ${_name(p)} for ${ProPricing.shortPrice(p.price)}';
   }
 
-  static String renewLine(ProPlan p) => p.autoRenews
-      ? 'Renews automatically until you cancel in Google Play.'
-      : 'One payment. Does not renew.';
+  /// The required wording next to the button: price, renewal, trial end and
+  /// how to cancel.
+  static String disclosure(ProPlan p, DateTime now) {
+    final price = ProPricing.shortPrice(p.price);
+    final per = ProPricing.periodWord(p.period);
+    final every = ProPricing.everyPeriod(p.period);
+    final trialDays = ProPricing.days(p.freeTrialPeriod);
+    final end = ProPricing.trialEnd(p.freeTrialPeriod, now);
+    if (trialDays != null && end != null) {
+      return 'Free for $trialDays days, then $price/$per from $end. Renews '
+          '$every until you cancel. Cancel anytime in Google Play before '
+          '$end and you won\'t be charged.';
+    }
+    return '$price a $per, charged today. Renews $every until you cancel. '
+        'Cancel anytime in Google Play.';
+  }
+
+  // ------------------------------------------------------------- build
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final isPro = ref.watch(isProProvider);
-    final limit = AllowanceNotifier.monthlyFreeUses;
-
-    Widget benefit(IconData icon, String title, String body) => Padding(
-          padding: const EdgeInsets.only(bottom: Space.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: c.primary),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: AppText.bodyStrong.copyWith(color: c.ink)),
-                    Text(body, style: AppText.body.copyWith(color: c.mutedInk)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
+    final now = ref.watch(clockProvider)();
+    final chosen = _chosen;
+    final reason = widget.reason;
 
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: const SnapAppBar(title: 'SnapSpec Pro'),
+      bottomNavigationBar: (isPro || (chosen == null && reason == null))
+          ? null
+          : _BottomBar(
+              cta: chosen == null ? null : ctaLabel(chosen),
+              disclosure: chosen == null ? null : disclosure(chosen, now),
+              working: _working,
+              onBuy: chosen == null ? null : () => _buy(chosen),
+              adLabel: switch (reason) {
+                ProReason.freeUsesUsed => 'Continue with a short ad',
+                ProReason.premiumTool => 'Watch a short ad instead',
+                null => null,
+              },
+              onAd: () => Navigator.of(context).pop(ProOutcome.continueWithAd),
+            ),
       body: ListView(
-        padding: const EdgeInsets.all(Space.xl),
+        padding:
+            const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.xl, Space.xxl),
         children: [
-          benefit(Icons.block, 'No ads at all',
-              'No ads while your files are made, and no banners.'),
-          benefit(
-              Icons.workspace_premium_outlined,
-              'Every premium tool',
-              'Remove background, passport photos, Fill & sign, Redact, '
-                  'Watermark, Unlock, Organise pages and Extract text, with '
-                  'no ad first.'),
-          benefit(
-              Icons.all_inclusive,
-              'No monthly limit',
-              'Free tools have $limit uses a month without ads; Pro has no '
-                  'limit.'),
-          benefit(Icons.wifi_off_rounded, 'Works offline',
-              'Everything works without the internet.'),
-          benefit(
-              Icons.privacy_tip_outlined,
-              'No ad tracking',
-              'Google\'s ad service is not started, so no advertising ID is '
-                  'used. Your files stay on your phone, as always.'),
-          const SizedBox(height: Space.lg),
+          if (reason != null && !isPro) ...[
+            _ReasonBanner(
+                reason: reason, month: DateFormat('MMMM', 'en_US').format(now)),
+            const SizedBox(height: Space.lg),
+          ],
+          const _Hero(),
+          const SizedBox(height: Space.xl),
           if (isPro) ...[
-            Text('You have SnapSpec Pro. Thank you!',
+            _ProActive(plan: ref.watch(entitlementProvider).plan),
+            const SizedBox(height: Space.xl),
+          ],
+          const _Benefits(),
+          if (!isPro) ...[
+            const SizedBox(height: Space.sm),
+            Text('Choose your plan',
                 style: AppText.section.copyWith(color: c.ink)),
             const SizedBox(height: Space.md),
-            OutlinedButton(
-              onPressed: () => Legal.open(context, manageSubscriptionUrl),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52)),
-              child: const Text('Manage or cancel in Google Play'),
-            ),
-          ] else
-            FutureBuilder<List<ProPlan>>(
-              future: _plans,
-              builder: (context, snap) {
-                if (snap.connectionState != ConnectionState.done) {
-                  return const Padding(
-                    padding: EdgeInsets.all(Space.xl),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                final plans = snap.data ?? const [];
-                if (plans.isEmpty) {
-                  return Text(
-                    'SnapSpec Pro can\'t be bought right now. Make sure you are '
-                    'online and the Google Play Store is installed and signed '
-                    'in, then open this page again.',
-                    style: AppText.body.copyWith(color: c.mutedInk),
-                  );
-                }
-                const order = ['monthly', 'yearly', 'week-pass'];
-                final sorted = [...plans]..sort((a, b) {
-                    int i(ProPlan p) {
-                      final k = order.indexOf(p.basePlanId);
-                      return k < 0 ? order.length : k;
-                    }
-
-                    return i(a).compareTo(i(b));
-                  });
-                return Column(
-                  children: [
-                    for (final p in sorted)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Space.md),
-                        child: _PlanCard(
-                          name: planName(p),
-                          price: priceLine(p),
-                          note: renewLine(p),
-                          onTap: _working ? null : () => _buy(p),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          const SizedBox(height: Space.sm),
-          TextButton(
-            onPressed: _working ? null : _restore,
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-            child: const Text('Restore purchases'),
-          ),
+            if (_plans == null)
+              const Padding(
+                padding: EdgeInsets.all(Space.xl),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_shown.isEmpty)
+              Text(
+                'SnapSpec Pro can\'t be bought right now. Make sure you are '
+                'online and the Google Play Store is installed and signed in, '
+                'then open this page again.',
+                style: AppText.body.copyWith(color: c.mutedInk),
+              )
+            else
+              for (final p in _shown)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.md),
+                  child: _PlanOption(
+                    plan: p,
+                    recommended: p == _hero,
+                    savings: p.isYearly && _monthly != null
+                        ? ProPricing.savingsPercent(_monthly!, p)
+                        : null,
+                    selected: p.basePlanId == chosen?.basePlanId,
+                    onTap: _working
+                        ? null
+                        : () => setState(() => _selected = p.basePlanId),
+                  ),
+                ),
+          ],
           const SizedBox(height: Space.md),
-          Text(
-            'Payment is made to Google Play with your Google account. Monthly '
-            'and yearly plans renew automatically until you cancel; you can '
-            'cancel any time in Google Play (Payments & subscriptions) and keep '
-            'Pro until the end of the period you paid for. The 7-day pass is '
-            'one payment and does not renew. SnapSpec never sees your payment '
-            'details.',
-            style: AppText.caption.copyWith(color: c.mutedInk),
-          ),
-          const SizedBox(height: Space.sm),
+          const _Comparison(),
+          const SizedBox(height: Space.md),
           Wrap(
-            spacing: Space.md,
+            alignment: WrapAlignment.center,
+            spacing: Space.sm,
             children: [
               TextButton(
+                onPressed: _working ? null : _restore,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: const Text('Restore purchases'),
+              ),
+              TextButton(
                 onPressed: () => Legal.open(context, Legal.termsUrl),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 child: const Text('Terms'),
               ),
               TextButton(
                 onPressed: () => Legal.open(context, Legal.privacyUrl),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 child: const Text('Privacy policy'),
               ),
             ],
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            'Subscriptions are billed to your Google account through Google '
+            'Play and renew automatically at the end of each period until you '
+            'cancel. You can cancel anytime in Google Play (Payments & '
+            'subscriptions) and keep Pro until the end of the period you paid '
+            'for. SnapSpec never sees your payment details.',
+            textAlign: TextAlign.center,
+            style: AppText.caption.copyWith(color: c.mutedInk),
           ),
         ],
       ),
@@ -258,53 +297,451 @@ class _ProScreenState extends ConsumerState<ProScreen> {
   }
 }
 
-class _PlanCard extends StatelessWidget {
-  final String name;
-  final String price;
-  final String note;
+// ---------------------------------------------------------------- pieces
+
+class _ReasonBanner extends StatelessWidget {
+  final ProReason reason;
+  final String month;
+  const _ReasonBanner({required this.reason, required this.month});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final limit = AllowanceNotifier.monthlyFreeUses;
+    final (icon, title, body) = switch (reason) {
+      ProReason.freeUsesUsed => (
+          Icons.hourglass_bottom_rounded,
+          'You\'ve used your $limit free uses for $month',
+          'Go Pro for unlimited use with no ads, or continue with a short ad. '
+              'Free uses come back on the 1st.',
+        ),
+      ProReason.premiumTool => (
+          Icons.workspace_premium_outlined,
+          'This is a premium tool',
+          'Pro includes it, with no ad first. Or watch one short ad to use it '
+              'for this file.',
+        ),
+    };
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.warningWash,
+        borderRadius: Radii.lgAll,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: c.warning),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                const SizedBox(height: Space.xs),
+                Text(body, style: AppText.body.copyWith(color: c.ink)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        gradient: c.headerGradient,
+        borderRadius: Radii.xlAll,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(Space.sm),
+            decoration: BoxDecoration(
+              color: c.onHeader.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.workspace_premium, size: 32, color: c.onHeader),
+          ),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Unlock SnapSpec Pro',
+                    style: AppText.title.copyWith(color: c.onHeader)),
+                const SizedBox(height: 2),
+                Text('Every tool. No ads. No limits.',
+                    style: AppText.bodyStrong.copyWith(color: c.onHeader)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProActive extends StatelessWidget {
+  final String? plan;
+  const _ProActive({required this.plan});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final which = switch (plan) {
+      'yearly' => 'Yearly plan',
+      'monthly' => 'Monthly plan',
+      _ => null,
+    };
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.verifiedWash,
+        borderRadius: Radii.lgAll,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.verified_rounded, color: c.verified),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text('You have SnapSpec Pro. Thank you!',
+                    style: AppText.bodyStrong.copyWith(color: c.ink)),
+              ),
+            ],
+          ),
+          if (which != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(which, style: AppText.body.copyWith(color: c.ink)),
+          ],
+          const SizedBox(height: Space.md),
+          OutlinedButton(
+            onPressed: () => Legal.open(context, manageSubscriptionUrl),
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48)),
+            child: const Text('Manage or cancel in Google Play'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Benefits extends StatelessWidget {
+  const _Benefits();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    Widget row(IconData icon, String title, String body) => Padding(
+          padding: const EdgeInsets.only(bottom: Space.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(Space.sm),
+                decoration: BoxDecoration(
+                  color: c.primaryWash,
+                  borderRadius: Radii.smAll,
+                ),
+                child: Icon(icon, color: c.primary, size: 22),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: AppText.bodyStrong.copyWith(color: c.ink)),
+                    const SizedBox(height: 2),
+                    Text(body, style: AppText.body.copyWith(color: c.mutedInk)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+    return Column(
+      children: [
+        row(Icons.block_rounded, 'No ads',
+            'No banners, no ads while your files are made.'),
+        row(
+            Icons.workspace_premium_outlined,
+            'Every premium tool',
+            'Remove background, passport photos, Redact and 5 more, with '
+                'no ad first.'),
+        row(Icons.all_inclusive_rounded, 'No monthly limit',
+            'Use every tool as often as you like.'),
+        row(Icons.wifi_off_rounded, 'Works offline',
+            'Everything works without the internet.'),
+      ],
+    );
+  }
+}
+
+class _Comparison extends StatelessWidget {
+  const _Comparison();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final limit = AllowanceNotifier.monthlyFreeUses;
+    TableRow row(String label, String free, String pro, {bool head = false}) {
+      final style = head
+          ? AppText.caption
+              .copyWith(color: c.mutedInk, fontWeight: FontWeight.w700)
+          : AppText.body.copyWith(color: c.ink);
+      Widget cell(String t, TextStyle s, {TextAlign align = TextAlign.start}) =>
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                vertical: Space.sm, horizontal: Space.xs),
+            child: Text(t, textAlign: align, style: s),
+          );
+      return TableRow(children: [
+        cell(label, style),
+        cell(free, style, align: TextAlign.center),
+        cell(
+            pro,
+            head
+                ? style.copyWith(color: c.primary)
+                : style.copyWith(color: c.primary, fontWeight: FontWeight.w700),
+            align: TextAlign.center),
+      ]);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(Space.md),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: Radii.lgAll,
+        border: Border.all(color: c.border, width: c.borderWidth),
+      ),
+      child: Table(
+        columnWidths: const {
+          0: FlexColumnWidth(1.4),
+          1: FlexColumnWidth(1),
+          2: FlexColumnWidth(1),
+        },
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          row('', 'Free', 'Pro', head: true),
+          row('Uses without ads', '$limit a month', 'Unlimited'),
+          row('Premium tools', 'One ad each', 'Included'),
+          row('Works offline', 'Partly', 'Yes'),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanOption extends StatelessWidget {
+  final ProPlan plan;
+  final bool recommended;
+  final int? savings;
+  final bool selected;
   final VoidCallback? onTap;
 
-  const _PlanCard({
-    required this.name,
-    required this.price,
-    required this.note,
+  const _PlanOption({
+    required this.plan,
+    required this.recommended,
+    required this.savings,
+    required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Material(
-      color: c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: Radii.lgAll,
-        side: BorderSide(color: c.border, width: c.borderWidth),
-      ),
-      child: InkWell(
-        borderRadius: Radii.lgAll,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.lg),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name,
-                        style: AppText.bodyStrong.copyWith(color: c.ink)),
-                    const SizedBox(height: Space.xs),
-                    Text(price,
-                        style: AppText.section.copyWith(color: c.primary)),
-                    const SizedBox(height: Space.xs),
-                    Text(note,
-                        style: AppText.caption.copyWith(color: c.mutedInk)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: c.mutedInk),
-            ],
+    final name = plan.isYearly
+        ? 'Yearly'
+        : plan.isMonthly
+            ? 'Monthly'
+            : 'Pro';
+    final price =
+        '${ProPricing.shortPrice(plan.price)} / ${ProPricing.periodWord(plan.period)}';
+    final perMonth = plan.isYearly ? ProPricing.perMonth(plan) : null;
+    final trial = ProPricing.trialLabel(plan.freeTrialPeriod);
+    final badge = recommended
+        ? (savings != null ? 'Best value — save $savings%' : 'Best value')
+        : null;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? c.primaryWash : c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: Radii.lgAll,
+          side: BorderSide(
+            color: selected ? c.primary : c.border,
+            width: selected ? 2 : c.borderWidth,
           ),
+        ),
+        child: InkWell(
+          borderRadius: Radii.lgAll,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    selected
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: selected ? c.primary : c.mutedInk,
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: Space.sm,
+                        runSpacing: Space.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(name,
+                              style: AppText.bodyStrong.copyWith(color: c.ink)),
+                          if (badge != null)
+                            _Chip(
+                                text: badge,
+                                background: c.verified,
+                                foreground: c.onPrimary),
+                        ],
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Text(price, style: AppText.title.copyWith(color: c.ink)),
+                      if (perMonth != null) ...[
+                        const SizedBox(height: 2),
+                        Text('only $perMonth/month',
+                            style:
+                                AppText.bodyStrong.copyWith(color: c.verified)),
+                      ],
+                      if (plan.isMonthly) ...[
+                        const SizedBox(height: 2),
+                        Text('Billed every month',
+                            style: AppText.body.copyWith(color: c.mutedInk)),
+                      ],
+                      if (trial != null) ...[
+                        const SizedBox(height: Space.sm),
+                        _Chip(
+                            text: trial,
+                            background: c.primary,
+                            foreground: c.onPrimary),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  final String text;
+  final Color background, foreground;
+  const _Chip(
+      {required this.text, required this.background, required this.foreground});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 3),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: Radii.pillAll,
+        ),
+        child: Text(text,
+            style: AppText.caption
+                .copyWith(color: foreground, fontWeight: FontWeight.w700)),
+      );
+}
+
+class _BottomBar extends StatelessWidget {
+  final String? cta;
+  final String? disclosure;
+  final bool working;
+  final VoidCallback? onBuy;
+  final String? adLabel;
+  final VoidCallback onAd;
+
+  const _BottomBar({
+    required this.cta,
+    required this.disclosure,
+    required this.working,
+    required this.onBuy,
+    required this.adLabel,
+    required this.onAd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding:
+            const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.sm),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border:
+              Border(top: BorderSide(color: c.border, width: c.borderWidth)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (cta != null) ...[
+              FilledButton(
+                onPressed: working ? null : onBuy,
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
+                  minimumSize: const Size.fromHeight(54),
+                  shape:
+                      const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+                ),
+                child: working
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: c.onPrimary),
+                      )
+                    : Text(cta!,
+                        style: AppText.bodyStrong
+                            .copyWith(fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: Space.sm),
+              Text(disclosure ?? '',
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(color: c.mutedInk)),
+            ],
+            if (adLabel != null)
+              TextButton(
+                onPressed: working ? null : onAd,
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(adLabel!),
+              ),
+          ],
         ),
       ),
     );

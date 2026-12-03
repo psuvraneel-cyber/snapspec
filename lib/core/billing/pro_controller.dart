@@ -22,9 +22,12 @@ class ProController {
   /// Call once at launch: listens for purchases (including ones finished
   /// while the app was closed) and asks Google Play for the current status.
   void start() {
-    _sub ??= _billing.updates.listen(_onUpdate);
+    listen();
     unawaited(refresh());
   }
+
+  /// Starts listening for purchase updates (once).
+  void listen() => _sub ??= _billing.updates.listen(_onUpdate);
 
   /// Asks Google Play whether Pro is active. Without an answer (offline) the
   /// cached status stays as it is.

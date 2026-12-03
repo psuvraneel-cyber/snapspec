@@ -424,13 +424,16 @@ void main() {
     var key = 'a';
 
     Future<void> pumpHarness(WidgetTester t,
-        {ToolId tool = ToolId.merge, bool pro = false}) async {
+        {ToolId tool = ToolId.merge,
+        bool pro = false,
+        BillingService? billing}) async {
       container = ProviderContainer(overrides: [
         documentRepositoryProvider.overrideWithValue(DocumentRepository()),
         adServiceProvider.overrideWithValue(ads),
         connectivityCheckProvider.overrideWithValue(() async => online),
         clockProvider.overrideWithValue(() => _now),
         if (pro) isProProvider.overrideWithValue(true),
+        if (billing != null) billingServiceProvider.overrideWithValue(billing),
       ]);
       addTearDown(container.dispose);
       await t.pumpWidget(UncontrolledProviderScope(
@@ -486,19 +489,25 @@ void main() {
       expect(ads.interstitials, 0);
     });
 
-    testWidgets('used up: note once, then the ad plays before the result',
+    final usedUpBanner =
+        find.text('You\'ve used your 3 free uses for November');
+
+    void usedUpNoNoticeYet() =>
+        container.read(allowanceProvider.notifier).restore({
+          'free_uses_month': '2026-11',
+          'free_uses_used': 3,
+          'free_uses_last_seen': _now.toIso8601String(),
+        });
+
+    testWidgets('used up: Pro screen once, then the ad plays before the result',
         (t) async {
       await pumpHarness(t);
-      container.read(allowanceProvider.notifier).restore({
-        'free_uses_month': '2026-11',
-        'free_uses_used': 3,
-        'free_uses_last_seen': _now.toIso8601String(),
-      });
+      usedUpNoNoticeYet();
       key = 'fourth';
       await t.tap(find.text('Run'));
       await t.pumpAndSettle();
-      expect(find.text('Free uses used for this month'), findsOneWidget);
-      await t.tap(find.text('Continue'));
+      expect(usedUpBanner, findsOneWidget);
+      await t.tap(find.text('Continue with a short ad'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400)); // slide in
       expect(adText, findsOneWidget);
@@ -522,18 +531,52 @@ void main() {
       expect(ads.interstitials, 1);
       await back(t);
 
-      // A new file: no second note this month.
+      // A new file: no second Pro screen this month.
       key = 'twelfth';
       ads.hasInterstitial = false; // no ad available
       await t.tap(find.text('Run'));
       await t.pump();
-      expect(find.text('Free uses used for this month'), findsNothing);
+      expect(usedUpBanner, findsNothing);
       await t.pump(const Duration(milliseconds: 400));
       expect(adText, findsOneWidget);
       // No ad: the result comes as soon as the work is done (1 s).
       await t.pump(const Duration(milliseconds: 700));
       await t.pumpAndSettle();
       expect(find.text('RESULT'), findsOneWidget);
+    });
+
+    testWidgets('used up: back from the Pro screen runs nothing', (t) async {
+      await pumpHarness(t);
+      usedUpNoNoticeYet();
+      await t.tap(find.text('Run'));
+      await t.pumpAndSettle();
+      expect(usedUpBanner, findsOneWidget);
+      t.state<NavigatorState>(find.byType(Navigator)).pop();
+      await t.pumpAndSettle();
+      expect(find.text('Run'), findsOneWidget);
+      expect(adText, findsNothing);
+      expect(find.text('RESULT'), findsNothing);
+      expect(ads.interstitials, 0);
+    });
+
+    testWidgets('used up: buying Pro there makes the file with no ad',
+        (t) async {
+      final billing = FakeBillingService(available: demoPlans);
+      await pumpHarness(t, billing: billing);
+      usedUpNoNoticeYet();
+      await t.tap(find.text('Run'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Start 7-day free trial'));
+      await t.pump();
+      expect(billing.bought.single.basePlanId, 'yearly');
+      billing.emit(const PurchaseUpdate(PurchaseState.active));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1, milliseconds: 10));
+      await t.pumpAndSettle();
+      expect(find.text('RESULT'), findsOneWidget);
+      expect(adText, findsNothing);
+      expect(ads.interstitials, 0);
+      expect(container.read(isProProvider), isTrue);
     });
 
     testWidgets('cancel on the processing screen shows no result', (t) async {
@@ -643,6 +686,49 @@ void main() {
       expect(ads.rewarded, 2);
     });
 
+    testWidgets('premium tool: "Get SnapSpec Pro" opens the Pro screen',
+        (t) async {
+      final billing = FakeBillingService(available: demoPlans);
+      await pumpHarness(t, tool: ToolId.redact, billing: billing);
+      Future<void> openPro() async {
+        await t.tap(find.text('Run'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Get SnapSpec Pro'));
+        await t.pumpAndSettle();
+        expect(find.text('This is a premium tool'), findsOneWidget);
+      }
+
+      // Back: nothing runs.
+      key = 'p1';
+      await openPro();
+      t.state<NavigatorState>(find.byType(Navigator)).pop();
+      await t.pumpAndSettle();
+      expect(find.text('RESULT'), findsNothing);
+      expect(ads.rewarded, 0);
+
+      // "Watch a short ad instead": the rewarded ad, then the file.
+      await openPro();
+      await t.tap(find.text('Watch a short ad instead'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1, milliseconds: 10));
+      await t.pumpAndSettle();
+      expect(find.text('RESULT'), findsOneWidget);
+      expect(ads.rewarded, 1);
+      await back(t);
+
+      // Buying Pro there: the file is made with no ad.
+      key = 'p2';
+      await openPro();
+      await t.tap(find.text('Start 7-day free trial'));
+      await t.pump();
+      billing.emit(const PurchaseUpdate(PurchaseState.active));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1, milliseconds: 10));
+      await t.pumpAndSettle();
+      expect(find.text('RESULT'), findsOneWidget);
+      expect(ads.rewarded, 1);
+    });
+
     testWidgets('premium tool offline: asks to go online', (t) async {
       await pumpHarness(t, tool: ToolId.removeBackground);
       online = false;
@@ -673,50 +759,143 @@ void main() {
   });
 
   // ------------------------------------------------------------ Pro screen
-  testWidgets('Pro screen shows Google Play prices and renewal terms',
-      (t) async {
-    t.view.physicalSize = const Size(1080, 4000);
-    t.view.devicePixelRatio = 2.625;
-    addTearDown(t.view.reset);
-    final billing = FakeBillingService(available: const [
-      ProPlan(
-          basePlanId: 'week-pass',
-          price: '₹49.00',
-          period: 'P1W',
-          autoRenews: false),
-      ProPlan(
-          basePlanId: 'monthly',
-          price: '₹99.00',
-          period: 'P1M',
-          autoRenews: true),
-      ProPlan(
-          basePlanId: 'yearly',
-          price: '₹699.00',
-          period: 'P1Y',
-          autoRenews: true),
-    ]);
-    await t.pumpWidget(ProviderScope(
-      overrides: [
-        billingServiceProvider.overrideWithValue(billing),
-        adServiceProvider.overrideWithValue(NoAdService()),
-      ],
-      child: MaterialApp(
-          theme: buildAppTheme(highContrast: false), home: const ProScreen()),
-    ));
-    await t.pumpAndSettle();
-    expect(find.text('₹99.00 a month'), findsOneWidget);
-    expect(find.text('₹699.00 a year'), findsOneWidget);
-    expect(find.text('₹49.00 for 7 days'), findsOneWidget);
-    expect(find.text('One payment. Does not renew.'), findsOneWidget);
-    expect(find.text('Renews automatically until you cancel in Google Play.'),
-        findsNWidgets(2));
-    // Monthly is listed first.
-    expect(t.getTopLeft(find.text('Monthly')).dy,
-        lessThan(t.getTopLeft(find.text('7-day pass')).dy));
-    await t.tap(find.text('Monthly'));
-    await t.pump();
-    expect(billing.bought.single.basePlanId, 'monthly');
-    expect(find.text('Restore purchases'), findsOneWidget);
+  group('Pro screen', () {
+    Future<FakeBillingService> pumpPro(WidgetTester t,
+        {List<ProPlan> plans = demoPlans,
+        bool pro = false,
+        ProReason? reason}) async {
+      t.view.physicalSize = const Size(1080, 9000);
+      t.view.devicePixelRatio = 2.625;
+      addTearDown(t.view.reset);
+      final billing = FakeBillingService(available: plans);
+      await t.pumpWidget(ProviderScope(
+        overrides: [
+          documentRepositoryProvider.overrideWithValue(DocumentRepository()),
+          billingServiceProvider.overrideWithValue(billing),
+          adServiceProvider.overrideWithValue(NoAdService()),
+          clockProvider.overrideWithValue(() => _now),
+          if (pro) isProProvider.overrideWithValue(true),
+        ],
+        child: MaterialApp(
+            theme: buildAppTheme(highContrast: false),
+            home: ProScreen(reason: reason)),
+      ));
+      await t.pumpAndSettle();
+      return billing;
+    }
+
+    testWidgets('yearly is the hero: pre-selected, badge, per-month, trial',
+        (t) async {
+      final billing = await pumpPro(t);
+      // Benefits and the comparison with the free plan.
+      for (final s in [
+        'No ads',
+        'Every premium tool',
+        'No monthly limit',
+        'Works offline',
+        'Unlimited',
+        '3 a month',
+      ]) {
+        expect(find.text(s), findsWidgets, reason: s);
+      }
+      // Yearly first and selected.
+      expect(t.getTopLeft(find.text('Yearly')).dy,
+          lessThan(t.getTopLeft(find.text('Monthly')).dy));
+      expect(find.text('Best value — save 41%'), findsOneWidget);
+      expect(find.text('₹699 / year'), findsOneWidget);
+      expect(find.text('only ₹58/month'), findsOneWidget);
+      expect(find.text('7-day free trial'), findsOneWidget);
+      expect(find.text('₹99 / month'), findsOneWidget);
+      // The required wording next to the button, with the trial end date.
+      expect(find.text('Start 7-day free trial'), findsOneWidget);
+      expect(
+          find.text('Free for 7 days, then ₹699/year from 4 Dec 2026. Renews '
+              'every year until you cancel. Cancel anytime in Google Play '
+              'before 4 Dec 2026 and you won\'t be charged.'),
+          findsOneWidget);
+      for (final s in ['Restore purchases', 'Terms', 'Privacy policy']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.text('Continue with a short ad'), findsNothing,
+          reason: 'only when opened because the free uses ran out');
+
+      // Monthly: plain price and renewal wording.
+      await t.tap(find.text('Monthly'));
+      await t.pump();
+      expect(billing.bought, isEmpty, reason: 'choosing is not buying');
+      expect(find.text('Get Monthly for ₹99'), findsOneWidget);
+      expect(
+          find.text('₹99 a month, charged today. Renews every month until you '
+              'cancel. Cancel anytime in Google Play.'),
+          findsOneWidget);
+      await t.tap(find.text('Get Monthly for ₹99'));
+      await t.pump();
+      expect(billing.bought.single.basePlanId, 'monthly');
+    });
+
+    testWidgets('US prices, no trial: 44% badge and a plain yearly button',
+        (t) async {
+      final billing = await pumpPro(t, plans: const [
+        ProPlan(
+            basePlanId: 'monthly',
+            price: r'$2.99',
+            priceMicros: 2990000,
+            currencyCode: 'USD',
+            period: 'P1M',
+            autoRenews: true),
+        ProPlan(
+            basePlanId: 'yearly',
+            price: r'$19.99',
+            priceMicros: 19990000,
+            currencyCode: 'USD',
+            period: 'P1Y',
+            autoRenews: true),
+      ]);
+      expect(find.text('Best value — save 44%'), findsOneWidget);
+      expect(find.text(r'only $1.67/month'), findsOneWidget);
+      expect(find.textContaining('free trial'), findsNothing);
+      await t.tap(find.text(r'Get Yearly for $19.99'));
+      await t.pump();
+      expect(billing.bought.single.basePlanId, 'yearly');
+      expect(
+          find.text(r'$19.99 a year, charged today. Renews every year until '
+              'you cancel. Cancel anytime in Google Play.'),
+          findsOneWidget);
+    });
+
+    testWidgets('a plan marked remotely is the one pre-selected', (t) async {
+      await pumpPro(t, plans: [
+        demoPlans[0],
+        const ProPlan(
+            basePlanId: 'monthly',
+            price: '₹99.00',
+            priceMicros: 99000000,
+            currencyCode: 'INR',
+            period: 'P1M',
+            autoRenews: true,
+            highlight: true),
+      ]);
+      expect(t.getTopLeft(find.text('Monthly')).dy,
+          lessThan(t.getTopLeft(find.text('Yearly')).dy));
+      expect(find.text('Get Monthly for ₹99'), findsOneWidget);
+      expect(find.text('Best value'), findsOneWidget);
+    });
+
+    testWidgets('nothing on sale: says why, still offers restore', (t) async {
+      await pumpPro(t, plans: const []);
+      expect(find.textContaining('can\'t be bought right now'), findsOneWidget);
+      expect(find.text('Restore purchases'), findsOneWidget);
+      expect(find.textContaining('free trial'), findsNothing);
+    });
+
+    testWidgets('already Pro: thanks and a manage link, nothing to buy',
+        (t) async {
+      await pumpPro(t, pro: true);
+      expect(find.text('You have SnapSpec Pro. Thank you!'), findsOneWidget);
+      expect(find.text('Manage or cancel in Google Play'), findsOneWidget);
+      expect(find.text('Choose your plan'), findsNothing);
+      expect(find.text('Start 7-day free trial'), findsNothing);
+    });
   });
 
   // ------------------------------------------- real tool screens, not Pro

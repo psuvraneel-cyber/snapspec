@@ -8,22 +8,35 @@ import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 /// The Google Play subscription that is SnapSpec Pro. Its base plans are set
-/// up in Play Console: `monthly` and `yearly` (auto-renewing) and
-/// `week-pass` (prepaid, 7 days, does not renew).
+/// up in Play Console: `monthly` and `yearly` (auto-renewing). The yearly
+/// plan can carry a free-trial offer.
 const String proProductId = 'snapspec_pro';
 
 /// One way to buy Pro, with the price Google Play shows for this user.
 class ProPlan {
   final String basePlanId;
 
-  /// Google Play's formatted local price, for example "₹99.00".
+  /// Google Play's formatted local price of one renewal, e.g. "₹699.00".
   final String price;
 
-  /// ISO 8601 period of one payment, for example `P1M`, `P1Y`, `P1W`.
+  /// The same price in millionths of [currencyCode] (699000000 = 699.00).
+  final int priceMicros;
+
+  /// ISO 4217 code, e.g. "INR", "USD".
+  final String currencyCode;
+
+  /// ISO 8601 period of one payment, for example `P1M`, `P1Y`.
   final String period;
 
-  /// False for the prepaid week pass.
   final bool autoRenews;
+
+  /// Length of the free trial this user can get on this plan (ISO 8601,
+  /// e.g. `P7D`), or null. Google Play only offers trials to people who
+  /// haven't had one.
+  final String? freeTrialPeriod;
+
+  /// Shown as the recommended plan (RevenueCat can set this remotely).
+  final bool highlight;
 
   /// The store's own product object (null in tests).
   final Object? native;
@@ -33,8 +46,16 @@ class ProPlan {
     required this.price,
     required this.period,
     required this.autoRenews,
+    this.priceMicros = 0,
+    this.currencyCode = '',
+    this.freeTrialPeriod,
+    this.highlight = false,
     this.native,
   });
+
+  bool get isYearly =>
+      period == 'P1Y' || period == 'P12M' || basePlanId == 'yearly';
+  bool get isMonthly => period == 'P1M' || basePlanId == 'monthly';
 }
 
 enum PurchaseState { pending, active, cancelled, failed }
@@ -119,24 +140,41 @@ class PlayBillingService implements BillingService {
     try {
       if (!await _iap.isAvailable()) return const [];
       final r = await _iap.queryProductDetails({proProductId});
-      final out = <ProPlan>[];
+      // Each base plan, and each offer on it, comes as its own entry. Keep
+      // the base plan's price, and a free-trial offer when the user is
+      // eligible for one (Google Play only returns eligible offers).
+      final base = <String, (GooglePlayProductDetails, PricingPhaseWrapper)>{};
+      final trial = <String, (GooglePlayProductDetails, String)>{};
       for (final d in r.productDetails.whereType<GooglePlayProductDetails>()) {
         final i = d.subscriptionIndex;
         final offers = d.productDetails.subscriptionOfferDetails;
         if (i == null || offers == null || i >= offers.length) continue;
         final offer = offers[i];
-        // Base plans only; promotional offers are not used.
-        if (offer.offerId != null || offer.pricingPhases.isEmpty) continue;
-        final phase = offer.pricingPhases.last;
-        out.add(ProPlan(
-          basePlanId: offer.basePlanId,
-          price: phase.formattedPrice,
-          period: phase.billingPeriod,
-          autoRenews: phase.recurrenceMode == RecurrenceMode.infiniteRecurring,
-          native: d,
-        ));
+        if (offer.pricingPhases.isEmpty) continue;
+        if (offer.offerId == null) {
+          base[offer.basePlanId] = (d, offer.pricingPhases.last);
+        } else {
+          final first = offer.pricingPhases.first;
+          if (first.priceAmountMicros == 0 && offer.pricingPhases.length > 1) {
+            trial.putIfAbsent(offer.basePlanId, () => (d, first.billingPeriod));
+          }
+        }
       }
-      return out;
+      return [
+        for (final e in base.entries)
+          ProPlan(
+            basePlanId: e.key,
+            price: e.value.$2.formattedPrice,
+            priceMicros: e.value.$2.priceAmountMicros,
+            currencyCode: e.value.$2.priceCurrencyCode,
+            period: e.value.$2.billingPeriod,
+            autoRenews:
+                e.value.$2.recurrenceMode == RecurrenceMode.infiniteRecurring,
+            freeTrialPeriod: trial[e.key]?.$2,
+            // Buying through the trial offer starts the trial.
+            native: trial[e.key]?.$1 ?? e.value.$1,
+          ),
+      ];
     } catch (_) {
       return const [];
     }
@@ -215,6 +253,44 @@ class FakeBillingService implements BillingService {
 
   @override
   void dispose() => _updates.close();
+}
+
+/// Shows the Pro screen with sample Indian prices on a build that isn't
+/// installed from Google Play (`--dart-define=SNAPSPEC_DEMO_PLANS=true`).
+/// Nothing can be bought.
+const bool kDemoPlans = bool.fromEnvironment('SNAPSPEC_DEMO_PLANS');
+
+const demoPlans = [
+  ProPlan(
+    basePlanId: 'yearly',
+    price: '₹699.00',
+    priceMicros: 699000000,
+    currencyCode: 'INR',
+    period: 'P1Y',
+    autoRenews: true,
+    freeTrialPeriod: 'P7D',
+  ),
+  ProPlan(
+    basePlanId: 'monthly',
+    price: '₹99.00',
+    priceMicros: 99000000,
+    currencyCode: 'INR',
+    period: 'P1M',
+    autoRenews: true,
+  ),
+];
+
+class DemoBillingService extends FakeBillingService {
+  DemoBillingService() : super(active: null, available: demoPlans);
+
+  @override
+  Future<bool> buy(ProPlan plan) async {
+    emit(const PurchaseUpdate(
+        PurchaseState.failed,
+        'this is a demo build. Buying works in the version installed from '
+        'Google Play.'));
+    return true;
+  }
 }
 
 /// No billing at all: never Pro, nothing on sale. The default, so tests and

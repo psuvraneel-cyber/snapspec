@@ -55,7 +55,8 @@ void main() {
       // Real Google Play Billing only in the app itself (tests use the
       // no-op default).
       billingServiceProvider.overrideWith((ref) {
-        final s = PlayBillingService();
+        final BillingService s =
+            kDemoPlans ? DemoBillingService() : PlayBillingService();
         ref.onDispose(s.dispose);
         return s;
       }),

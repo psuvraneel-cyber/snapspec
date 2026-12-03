@@ -10,7 +10,7 @@ import 'allowance.dart' show clockProvider;
 class ProStatus {
   final bool active;
 
-  /// Base plan id of the active purchase (`monthly`, `yearly`, `week-pass`).
+  /// Base plan id of the active purchase (`monthly` or `yearly`).
   final String? plan;
 
   /// When Google Play last confirmed [active].
