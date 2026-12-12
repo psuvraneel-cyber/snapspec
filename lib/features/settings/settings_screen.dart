@@ -260,7 +260,7 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               leading: Icon(Icons.info_outline, color: c.primary),
               title: const Text('Version'),
-              subtitle: const Text('SnapSpec 1.0.0+3 • Offline-first'),
+              subtitle: const Text('SnapSpec 1.0.1+4 • Offline-first'),
             ),
           ]),
         ],

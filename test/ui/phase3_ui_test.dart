@@ -356,8 +356,8 @@ void main() {
       expect(find.text('Saved Vault files'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-          find.text('SnapSpec 1.0.0+3 • Offline-first'), 200);
-      expect(find.text('SnapSpec 1.0.0+3 • Offline-first'), findsOneWidget);
+          find.text('SnapSpec 1.0.1+4 • Offline-first'), 200);
+      expect(find.text('SnapSpec 1.0.1+4 • Offline-first'), findsOneWidget);
     });
   });
 }
