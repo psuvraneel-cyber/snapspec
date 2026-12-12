@@ -24,7 +24,8 @@ const leak = 'LeakyCam';
 Uint8List gpsJpeg() {
   final im = img.Image(width: 400, height: 300);
   img.fill(im, color: img.ColorRgb8(120, 90, 200));
-  img.fillRect(im, x1: 150, y1: 100, x2: 250, y2: 200, color: img.ColorRgb8(20, 160, 40));
+  img.fillRect(im,
+      x1: 150, y1: 100, x2: 250, y2: 200, color: img.ColorRgb8(20, 160, 40));
   im.exif.imageIfd['Make'] = leak;
   im.exif.gpsIfd['GPSLatitudeRef'] = 'N';
   im.exif.gpsIfd['GPSLatitude'] = img.IfdValueRational(51, 1);
@@ -35,7 +36,12 @@ Uint8List gpsJpeg() {
 Uint8List hiddenPng() {
   final im = img.Image(width: 400, height: 300, numChannels: 4);
   img.fill(im, color: img.ColorRgba8(36, 120, 24, 0));
-  img.fillRect(im, x1: 150, y1: 100, x2: 250, y2: 200, color: img.ColorRgba8(200, 0, 0, 255));
+  img.fillRect(im,
+      x1: 150,
+      y1: 100,
+      x2: 250,
+      y2: 200,
+      color: img.ColorRgba8(200, 0, 0, 255));
   return Uint8List.fromList(img.encodePng(im));
 }
 
@@ -59,8 +65,8 @@ void expectWhiteCorner(Uint8List bytes, {int x = 3, int y = 3}) {
       reason: 'corner is (${c.r}, ${c.g}, ${c.b}), expected white');
 }
 
-Future<img.Image> pdfPage(Uint8List pdf) async =>
-    img.decodeJpg((await PdfTools.renderPages(pdf, dpi: 72, pages: [0])).first)!;
+Future<img.Image> pdfPage(Uint8List pdf) async => img
+    .decodeJpg((await PdfTools.renderPages(pdf, dpi: 72, pages: [0])).first)!;
 
 void main() {
   setUpAll(() async {
@@ -73,42 +79,69 @@ void main() {
   final engines = <String, Future<Uint8List> Function(Uint8List input)>{
     'prepareJpeg (Passport, OCR, Remove bg, Straighten input)': (b) async =>
         (await prepareJpeg(b))!.$1,
-    'Convert JPG': (b) async => (await ImageConverter.convert(bytes: b, name: 'x')).bytes,
+    'Convert JPG': (b) async =>
+        (await ImageConverter.convert(bytes: b, name: 'x')).bytes,
     'Convert JPG ≤ 50 KB': (b) async =>
         (await ImageConverter.convert(bytes: b, name: 'x', maxKb: 50)).bytes,
-    'Resize to KB (keepShape)': (b) async => (await ShrinkEngine.shrinkImage(ShrinkRequest(
-            sourceBytes: b, targetWidth: 3000, targetHeight: 3000, minKb: 5, maxKb: 50,
-            fitMode: FitMode.keepShape)))
+    'Resize to KB (keepShape)': (b) async => (await ShrinkEngine.shrinkImage(
+            ShrinkRequest(
+                sourceBytes: b,
+                targetWidth: 3000,
+                targetHeight: 3000,
+                minKb: 5,
+                maxKb: 50,
+                fitMode: FitMode.keepShape)))
         .outputBytes,
-    'Studio photo (cover)': (b) async => (await ShrinkEngine.shrinkImage(ShrinkRequest(
-            sourceBytes: b, targetWidth: 200, targetHeight: 230, minKb: 5, maxKb: 50)))
+    'Studio photo (cover)': (b) async => (await ShrinkEngine.shrinkImage(
+            ShrinkRequest(
+                sourceBytes: b,
+                targetWidth: 200,
+                targetHeight: 230,
+                minKb: 5,
+                maxKb: 50)))
         .outputBytes,
-    'Signature cleaner (contain + clean)': (b) async => (await ShrinkEngine.shrinkImage(
-            ShrinkRequest(sourceBytes: b, targetWidth: 140, targetHeight: 60, minKb: 1,
-                maxKb: 20, cleanWhitePaper: true, fitMode: FitMode.contain)))
-        .outputBytes,
+    'Signature cleaner (contain + clean)': (b) async =>
+        (await ShrinkEngine.shrinkImage(ShrinkRequest(
+                sourceBytes: b,
+                targetWidth: 140,
+                targetHeight: 60,
+                minKb: 1,
+                maxKb: 20,
+                cleanWhitePaper: true,
+                fitMode: FitMode.contain)))
+            .outputBytes,
     'Passport digital photo': (b) async => (await IdPhotoMaker.make(
-            sourceBytes: b, crop: const IdCrop(0, 0, 300, 300), spec: IdPhotoSpecs.byId('us_passport')))
+            sourceBytes: b,
+            crop: const IdCrop(0, 0, 300, 300),
+            spec: IdPhotoSpecs.byId('us_passport')))
         .digitalJpeg,
     'Passport print sheet': (b) async => (await IdPhotoMaker.make(
-            sourceBytes: b, crop: const IdCrop(0, 0, 300, 300), spec: IdPhotoSpecs.byId('us_passport')))
+            sourceBytes: b,
+            crop: const IdCrop(0, 0, 300, 300),
+            spec: IdPhotoSpecs.byId('us_passport')))
         .printSheetJpeg,
-    'Straighten': (b) => Perspective.warp(b, Perspective.defaultCorners(400, 300)),
-    'Straighten + scanner look': (b) async =>
-        cleanPaperJpeg(await Perspective.warp(b, Perspective.defaultCorners(400, 300))),
+    'Straighten': (b) =>
+        Perspective.warp(b, Perspective.defaultCorners(400, 300)),
+    'Straighten + scanner look': (b) async => cleanPaperJpeg(
+        await Perspective.warp(b, Perspective.defaultCorners(400, 300))),
     'Remove background (white)': (b) async => (await Cutout.apply(
-            imageBytes: b, mask: List.filled(16, 1.0), maskWidth: 4, maskHeight: 4,
+            imageBytes: b,
+            mask: List.filled(16, 1.0),
+            maskWidth: 4,
+            maskHeight: 4,
             background: CutoutBackground.white))
         .bytes,
   };
 
   final pdfEngines = <String, Future<Uint8List> Function(Uint8List input)>{
-    'Images to PDF (fit)': (b) => PdfTools.imagesToPdf([b], size: PdfPageSize.fitImage),
+    'Images to PDF (fit)': (b) =>
+        PdfTools.imagesToPdf([b], size: PdfPageSize.fitImage),
     'Searchable PDF (OCR)': (b) =>
         SearchablePdf.build([OcrPage(b, const [])], size: PdfPageSize.fitImage),
-    'Compress PDF / Studio PDF slot': (b) async => (await PdfShrinker.shrinkPagesToPdf(
-            PdfShrinkRequest(pageImagesBytes: [b], minKb: 1, maxKb: 300)))
-        .pdfBytes,
+    'Compress PDF / Studio PDF slot': (b) async =>
+        (await PdfShrinker.shrinkPagesToPdf(
+                PdfShrinkRequest(pageImagesBytes: [b], minKb: 1, maxKb: 300)))
+            .pdfBytes,
   };
 
   group('no EXIF/GPS in any output', () {

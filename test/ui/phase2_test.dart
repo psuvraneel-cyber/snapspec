@@ -117,7 +117,11 @@ void main() {
 
       final screens = <(Widget, String, String?)>[
         (const HomeSearchScreen(), 'Search', null),
-        (PortalScreen(portalName: preset.portalName), 'SSC MTS & Havaldar', null),
+        (
+          PortalScreen(portalName: preset.portalName),
+          'SSC MTS & Havaldar',
+          null
+        ),
         (const VaultHistoryScreen(), 'Your Vault', '0 files on this phone'),
         (const SettingsScreen(), 'Settings', null),
         (

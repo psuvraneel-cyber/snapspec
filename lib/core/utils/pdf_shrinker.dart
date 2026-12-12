@@ -134,33 +134,48 @@ class PdfShrinker {
       final bool grey =
           decodedPages.every((p) => ImageQuality.colourfulness(p) < 8);
 
-      // Fit every page inside the A4 box at [scale] x the target DPI, with
-      // area-average downscaling (cached per scale).
-      final cache = <double, List<img.Image>>{};
-      List<img.Image> pagesAt(double scale) => cache.putIfAbsent(scale, () {
-            return [
-              for (final d in decodedPages)
-                () {
-                  final bool landscape = d.width > d.height;
-                  final int maxW =
-                      ((landscape ? pageH : pageW) * scale).round();
-                  final int maxH =
-                      ((landscape ? pageW : pageH) * scale).round();
-                  var page = d;
-                  if (d.width > maxW || d.height > maxH) {
-                    final double k = (maxW / d.width) < (maxH / d.height)
-                        ? maxW / d.width
-                        : maxH / d.height;
-                    page = ImageQuality.resize(
-                      d,
-                      (d.width * k).round().clamp(1, maxW),
-                      (d.height * k).round().clamp(1, maxH),
-                    );
-                  }
-                  return grey ? ImageQuality.toGrey(page) : page;
-                }(),
-            ];
-          });
+      // Fit pages inside the A4 box at [scale] x the target DPI, resizing
+      // only the sample pages while searching for scale/quality and building
+      // the full page list once for the winning scale.
+      final sampleIdx = <int>{
+        0,
+        decodedPages.length ~/ 2,
+        decodedPages.length - 1,
+      }.toList();
+      final sampleCache = <double, Map<int, img.Image>>{};
+
+      img.Image fitPage(img.Image d, double scale) {
+        final bool landscape = d.width > d.height;
+        final int maxW = ((landscape ? pageH : pageW) * scale).round();
+        final int maxH = ((landscape ? pageW : pageH) * scale).round();
+        var page = d;
+        if (d.width > maxW || d.height > maxH) {
+          final double k = (maxW / d.width) < (maxH / d.height)
+              ? maxW / d.width
+              : maxH / d.height;
+          page = ImageQuality.resize(
+            d,
+            (d.width * k).round().clamp(1, maxW),
+            (d.height * k).round().clamp(1, maxH),
+          );
+        }
+        return grey ? ImageQuality.toGrey(page) : page;
+      }
+
+      Map<int, img.Image> samplesAt(double scale) => sampleCache.putIfAbsent(
+            scale,
+            () =>
+                {for (final i in sampleIdx) i: fitPage(decodedPages[i], scale)},
+          );
+
+      List<img.Image> buildPagesAt(double scale) {
+        final cached = sampleCache.remove(scale);
+        sampleCache.clear();
+        return [
+          for (var i = 0; i < decodedPages.length; i++)
+            cached?[i] ?? fitPage(decodedPages[i], scale),
+        ];
+      }
 
       // PDF wrapper overhead is approximately 1.5KB per page + 1KB header/catalog
       final int estimatedPdfOverhead = (decodedPages.length * 1536) + 1024;
@@ -171,18 +186,18 @@ class PdfShrinker {
       Uint8List jpg(img.Image page, int q) => Uint8List.fromList(
           img.encodeJpg(page, quality: q, chroma: img.JpegChroma.yuv420));
 
-      // Estimate the best quality for a set of pages from up to 3 samples
+      // Estimate the best quality for a given scale from up to 3 samples
       // (first, middle, last), extrapolated to the whole document.
-      int estimateQuality(List<img.Image> pages) {
-        final idx = <int>{0, pages.length ~/ 2, pages.length - 1}.toList();
+      int estimateQuality(double scale) {
+        final samples = samplesAt(scale).values;
         int low = 10, high = 85, best = 10;
         while (low <= high) {
           final int mid = (low + high) >> 1;
           var sample = 0;
-          for (final i in idx) {
-            sample += jpg(pages[i], mid).length;
+          for (final s in samples) {
+            sample += jpg(s, mid).length;
           }
-          final projected = sample * pages.length / idx.length;
+          final projected = sample * decodedPages.length / samples.length;
           if (projected <= targetBytesForImages) {
             best = mid;
             low = mid + 1;
@@ -197,10 +212,10 @@ class PdfShrinker {
       // the DPI with clean JPEG looks far better than full DPI at quality 15.
       const minGoodQuality = 50;
       double scale = 1.0;
-      int bestQuality = estimateQuality(pagesAt(scale));
+      int bestQuality = estimateQuality(scale);
       for (final s in const [0.85, 0.72, 0.6]) {
         if (bestQuality >= minGoodQuality) break;
-        final q = estimateQuality(pagesAt(s));
+        final q = estimateQuality(s);
         if (q > bestQuality) {
           scale = s;
           bestQuality = q;
@@ -229,7 +244,7 @@ class PdfShrinker {
         return await doc.save();
       }
 
-      List<img.Image> currentPages = pagesAt(scale);
+      List<img.Image> currentPages = buildPagesAt(scale);
       Uint8List candidateBytes =
           await buildPdfWithQuality(currentPages, bestQuality);
 

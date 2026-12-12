@@ -32,8 +32,8 @@ Future<List<String>> texts(Uint8List pdf) async {
 }
 
 /// Page [i] as shown (rotation applied), 72 DPI.
-Future<img.Image> render(Uint8List pdf, int i) async =>
-    img.decodeJpg((await PdfTools.renderPages(pdf, dpi: 72, pages: [i])).first)!;
+Future<img.Image> render(Uint8List pdf, int i) async => img
+    .decodeJpg((await PdfTools.renderPages(pdf, dpi: 72, pages: [i])).first)!;
 
 /// Dark pixels (luma < [below]) inside a fractional region.
 List<(int, int)> dark(img.Image im, double x0, double y0, double x1, double y1,
@@ -72,8 +72,8 @@ void main() {
   test('watermark is visible but faint in the middle of the page', () async {
     final src = await textPdf(1);
     final before = await render(src, 0);
-    final after =
-        await render(await PdfTools.watermarkPages(src, watermark: 'DRAFT COPY'), 0);
+    final after = await render(
+        await PdfTools.watermarkPages(src, watermark: 'DRAFT COPY'), 0);
     final grey = dark(after, 0.2, 0.35, 0.8, 0.65, below: 250);
     expect(dark(before, 0.2, 0.35, 0.8, 0.65, below: 250), isEmpty);
     expect(grey.length, greaterThan(200));
@@ -91,9 +91,11 @@ void main() {
     test('page number sits bottom centre ($label)', () async {
       var src = await textPdf(2, format: format);
       if (turns > 0) {
-        src = await PdfTools.organize(src, [PageEdit(0, turns), PageEdit(1, turns)]);
+        src = await PdfTools.organize(
+            src, [PageEdit(0, turns), PageEdit(1, turns)]);
       }
-      final out = await PdfTools.watermarkPages(src, pageNumbers: true, ofTotal: false);
+      final out =
+          await PdfTools.watermarkPages(src, pageNumbers: true, ofTotal: false);
       final before = await render(src, 1);
       final im = await render(out, 1);
       // Only pixels the page number added (the body text can be shown at
@@ -115,7 +117,8 @@ void main() {
     expect(PdfTools.vectorTextSupported('Ελληνικά'), isFalse);
     expect(PdfTools.vectorTextSupported('गोपनीय'), isFalse);
     expect(
-        () async => PdfTools.watermarkPages(await textPdf(1), watermark: 'गोपनीय'),
+        () async =>
+            PdfTools.watermarkPages(await textPdf(1), watermark: 'गोपनीय'),
         throwsArgumentError);
   });
 

@@ -50,8 +50,8 @@ Future<int> outlineCount(Uint8List pdf) async {
   }
 }
 
-Future<img.Image> render(Uint8List pdf, int i) async =>
-    img.decodeJpg((await PdfTools.renderPages(pdf, dpi: 72, pages: [i])).first)!;
+Future<img.Image> render(Uint8List pdf, int i) async => img
+    .decodeJpg((await PdfTools.renderPages(pdf, dpi: 72, pages: [i])).first)!;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -74,17 +74,26 @@ void main() {
             tx[i].contains('CONFIDENTIAL') &&
             tx[i].contains('Page ${i + 1} of 3')
     ];
-    emit({'kind': 'wm_text', 'in_bytes': src.length, 'out_bytes': out.length,
-      'ms': ms, 'pages_ok': ok, 'page1_text': tx[0]});
+    emit({
+      'kind': 'wm_text',
+      'in_bytes': src.length,
+      'out_bytes': out.length,
+      'ms': ms,
+      'pages_ok': ok,
+      'page1_text': tx[0]
+    });
     expect(ok, everyElement(isTrue));
     expect(out.length, lessThan(src.length * 3 + 20000));
   });
 
   testWidgets('watermark is faint and visible', (t) async {
     final src = await textPdf(1);
-    final im = await render(await PdfTools.watermarkPages(src, watermark: 'DRAFT COPY'), 0);
+    final im = await render(
+        await PdfTools.watermarkPages(src, watermark: 'DRAFT COPY'), 0);
     var grey = 0, black = 0;
-    for (var y = (im.height * .35).round(); y < (im.height * .65).round(); y++) {
+    for (var y = (im.height * .35).round();
+        y < (im.height * .65).round();
+        y++) {
       for (var x = (im.width * .2).round(); x < (im.width * .8).round(); x++) {
         final l = img.getLuminance(im.getPixel(x, y));
         if (l < 250) grey++;
@@ -101,17 +110,21 @@ void main() {
     for (final turns in [0, 1, 2, 3]) {
       var src = await textPdf(2);
       if (turns > 0) {
-        src = await PdfTools.organize(src, [PageEdit(0, turns), PageEdit(1, turns)]);
+        src = await PdfTools.organize(
+            src, [PageEdit(0, turns), PageEdit(1, turns)]);
       }
       final before = await render(src, 1);
       final im = await render(
-          await PdfTools.watermarkPages(src, pageNumbers: true, ofTotal: false), 1);
+          await PdfTools.watermarkPages(src, pageNumbers: true, ofTotal: false),
+          1);
       final band = <int>[];
       var elsewhere = 0;
       for (var y = 0; y < im.height; y++) {
         for (var x = 0; x < im.width; x++) {
           if (img.getLuminance(im.getPixel(x, y)) >= 160) continue;
-          if (img.getLuminance(before.getPixel(x, y)) < 160) continue; // body text
+          if (img.getLuminance(before.getPixel(x, y)) < 160) {
+            continue; // body text
+          }
           if (y >= im.height * 0.9) {
             band.add(x);
           } else {
@@ -119,8 +132,14 @@ void main() {
           }
         }
       }
-      final cx = band.isEmpty ? -1.0 : band.reduce((a, b) => a + b) / band.length / im.width;
-      results['rot${turns * 90}'] = {'centre_x': cx, 'band_px': band.length, 'elsewhere_px': elsewhere};
+      final cx = band.isEmpty
+          ? -1.0
+          : band.reduce((a, b) => a + b) / band.length / im.width;
+      results['rot${turns * 90}'] = {
+        'centre_x': cx,
+        'band_px': band.length,
+        'elsewhere_px': elsewhere
+      };
       expect(band, isNotEmpty);
       expect((cx - 0.5).abs(), lessThan(0.03));
       expect(elsewhere, 0);
@@ -128,18 +147,24 @@ void main() {
     emit({'kind': 'wm_rotation', ...results});
   });
 
-  testWidgets('bookmarks survive and pdfrx keeps working afterwards', (t) async {
+  testWidgets('bookmarks survive and pdfrx keeps working afterwards',
+      (t) async {
     final src = await textPdf(3, outline: true);
     final before = await outlineCount(src);
-    final out = await PdfTools.watermarkPages(src, watermark: 'COPY', pageNumbers: true);
+    final out = await PdfTools.watermarkPages(src,
+        watermark: 'COPY', pageNumbers: true);
     final after = await outlineCount(out);
     // Several jobs in a row on the same worker.
     for (var i = 0; i < 5; i++) {
       await PdfTools.watermarkPages(out, watermark: 'AGAIN $i');
     }
     final pages = await PdfTools.renderPages(out, dpi: 50);
-    emit({'kind': 'wm_outline', 'outline_before': before, 'outline_after': after,
-      'render_after_ok': pages.length});
+    emit({
+      'kind': 'wm_outline',
+      'outline_before': before,
+      'outline_after': after,
+      'render_after_ok': pages.length
+    });
     expect(after, before);
     expect(pages, hasLength(3));
   });

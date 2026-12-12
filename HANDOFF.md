@@ -1,10 +1,10 @@
-# SnapSpec – Handoff (21 Nov 2026)
+# SnapSpec – Handoff (5 Dec 2026)
 
-Private PDF & photo tools for Android (Flutter). Every tool runs on the phone and nothing the user opens is uploaded. Also fits photos, signatures and PDFs to exam / ID portal rules (px, KB window, DPI). Monetised with Google AdMob (internet required).
+Private PDF & photo tools for Android (Flutter). Every tool runs on the phone and nothing the user opens is uploaded. Also fits photos, signatures and PDFs to exam / ID portal rules (px, KB window, DPI). Monetised with Google AdMob and SnapSpec Pro (Google Play Billing via RevenueCat).
 
-- **App name:** SnapSpec: Photo & PDF Tools · **Package:** `com.suvraneel.snapspec` (Dart package is still `document_shrinking` – imports use `package:document_shrinking/...`; do not rename) · **Version** 1.0.0+1 · English only.
+- **App name:** SnapSpec: Photo & PDF Tools · **Package:** `com.suvraneel.snapspec` (Dart package is still `document_shrinking` – imports use `package:document_shrinking/...`; do not rename) · **Version** 1.0.0+3 · English only.
 - **Toolchain:** Flutter 3.41.x stable, Dart 3.11, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's Java 25 breaks the Gradle CLI). Windows shows "enable Developer Mode" for plugin symlinks – Android builds work anyway.
-- **Quality gates (21 Nov 2026):** `flutter analyze --fatal-infos` clean · `dart format` clean · `flutter test` = **215 passing** · debug and R8 release APKs build.
+- **Quality gates (5 Dec 2026):** `flutter analyze --fatal-infos` clean · `dart format` clean (145 files) · `flutter test` = **385 passing** (`2` opt-in `SNAPSPEC_BENCH=1` skips, 0 timeouts) · `tool/listing_lengths.dart` PASS · R8 release APK & signed production AAB (`1.0.0+3`) build cleanly with zero missing ProGuard rules.
 - **Git:** `main` on private repo `psuvraneel-cyber/snapspec` (pushed up to `976169d`; `c77eb85` = benchmark prompt, local only). `website/` is its own repo (`psuvraneel-cyber/psuvraneel-cyber.github.io`, GitHub Pages, pushed `86bbe41`). `android/key.properties` and `*.jks` are git-ignored. `.gitattributes` marks binaries (`*.pdf`, `*.png`, …) so fixtures stay byte-exact.
 
 ---
@@ -44,10 +44,11 @@ Private PDF & photo tools for Android (Flutter). Every tool runs on the phone an
 | `core/pdf/` | `pdf_tools.dart` (PDFium via pdfrx 2.4.5: open/merge/split/organize/render/thumbnail/imagesToPdf/stampPages/needsPassword/unlock, `PdfToolException`), `page_ranges.dart`, `searchable_pdf.dart` |
 | `core/photo/` | `id_photo.dart` (specs, `computeCrop`, `checkBackground`, `make`), `image_converter.dart`, `perspective.dart`, `cutout.dart`, `prepare.dart` (`prepareJpeg`: EXIF-free JPEG so ML Kit and pixel code agree), `platform_decode.dart` |
 | `core/utils/` | `binary_kb_compressor.dart` (ShrinkEngine incl. `keepShape`), `image_quality.dart`, `pdf_shrinker.dart`, `pdf_rasterizer.dart`, `compliance_checker.dart`, `dpi_header_patcher.dart`, `formatters.dart`, `temp_files.dart` (`writeForShare`, `writeManyForShare`) |
-| `core/ads/`, `core/database/`, `core/settings_store.dart`, `core/legal.dart`, `core/share_intake.dart`, `core/theme/`, `core/widgets/` | as before (AdMob service/banner/reward gate, Vault store, settings, legal URLs, share-in channel, `AppColors` + tokens, shared widgets) |
+| `core/ads/`, `core/billing/`, `core/monetization/`, `core/database/`, `core/settings_store.dart`, `core/legal.dart`, `core/share_intake.dart`, `core/theme/`, `core/widgets/` | AdMob service/banner/reward gate, RevenueCat/Play Billing controller & offline cache, allowance/entitlement tiers, Vault store, settings, legal URLs, share-in channel, `AppColors` + tokens, shared widgets |
 | `features/tools/` | `tools_screen.dart` (`pdfTools`, `photoTools` lists), one screen per tool, `tool_output_screen.dart`, `ml_services.dart` (`mlKitOcr`, `mlKitSegment` – injectable), `stamp_renderer.dart`, `widgets/tool_common.dart` (`ToolScaffold`, `ToolPickers`, `PickedFile`, `ToolOutput`, `PdfPageThumb`, `ToolLimits`, `formatBytes`) |
-| `features/privacy/privacy_promise_screen.dart` | plain-English promise; must stay true to code and policy (ads use advertising ID; ML Kit may send anonymous stats) |
+| `features/privacy/privacy_promise_screen.dart` | plain-English promise synced with `privacy.html` (ads use advertising ID; ML Kit may send anonymous stats; RevenueCat checks Pro with an anonymous ID) |
 | `features/home/` | shell (4 tabs, share-intake routing), Home + `widgets/` (`home_header`, `popular_tools` incl. `PrivacyCard`, `continue_section`, `popular_grid`, `category_list`, `legal_footer`) |
+| `features/pro/` | `ProScreen`, `JobGate`, `ProcessingScreen`, pricing & offline entitlement UI |
 | `features/` other | `home_search`, `portal`, `studio_editor`, `verification_report`, `vault_history`, `settings` (Privacy first), `quick_tools`, `gate` |
 | `models/` | `portal_preset.dart` (`flexibleSize`, `sourceUrl`, `lastVerified`), `portal_group.dart`, `document_models.dart`, `input_file.dart` |
 
@@ -64,16 +65,20 @@ Verified: Home rebrand, Tools tab, Merge via the system picker (PDFium on Androi
 
 ## 5. Open items
 
-- **Real-phone test** of Scan document, Remove background, Passport photo face guides, and the compression fixes.
-- **Benchmark vs industry tools:** run `TOOLS_BENCHMARK_PROMPT.md` (local reference tools only, no uploads) → `docs/benchmark/BENCHMARK_REPORT.md`.
-- **App size (owner decision):** release APK with arm64 + x86_64 ≈ 77 MB; per-ABI download ≈ 50 MB (ML Kit OCR ~10.6 MB + face ~8 MB + PDFium ~6 MB per ABI). Switching OCR and face detection to Play-services (unbundled) variants saves ~19 MB per ABI but needs a real-phone test.
-- **SnapSpec Pro / Play Billing:** built (branch `feature/pro-and-ads`). Free tools give 3 ad-free uses a month (shared by all of them); after that a short ad plays on a processing screen while each file is made. Premium tools (Remove background, Passport photo, Fill & sign, Redact, Watermark, Unlock, Organise, OCR) need one opt-in rewarded ad per file, watched before the file is made. SnapSpec Pro (Google Play subscription `snapspec_pro`: base plans `monthly` and `yearly`, with a free-trial offer on yearly) removes all ads, unlocks every tool and works offline. Owner must create the subscription and base plans in Play Console, set local prices, and test purchases with licence testers on an internal-testing build.
+- **Real-phone verification before Play production promotion:**
+  - Test **Scan document**, **Remove background**, and **Passport photo face guides** on a physical Android phone with current Google Play services.
+  - Verify live Play Billing test purchase / restore with a licence tester on Closed/Internal Testing (`snapspec_pro`: `monthly` and `yearly` base plans).
+- **App size (resolved for 1.0.0):** Kept bundled ML Kit models (`89,062,458` B release `android-x64` APK; ~50 MB/ABI Play delivery) so OCR and passport guides work 100% offline on first launch.
 - **Not buildable yet:** adding a password to a PDF (no open-source encryption writer for Flutter).
-- **Data:** second pass done (29 Nov 2026): 2 more verified, 5 removed (no such upload), 17 still unverified – see `docs/presets_verification.md`. Other SSC photo slots (MTS, GD, JE, CPO) may also be live-capture now.
-- **Docs:** `DESIGN.md` still describes the pre-tools Home – update it to the privacy-first layout and Tools tab.
-- Audit leftovers: Task 13 three-run cold-start median (one emulator run: 3794 ms).
+- **Data:** second pass done (29 Nov 2026): 151 presets (16 verified — `docs/presets_verification.md`); kept unverified SSC photo slots with clear non-affiliation & catalogue disclaimer.
+- **Completed before production (5 Dec 2026):**
+  - Updated `DESIGN.md` and `README.md` to current architecture & preset counts (`151` presets, `16` verified).
+  - Synced `PrivacyPromiseScreen` with `privacy.html` (RevenueCat disclosure) and guarded `OcrScreen`.
+  - Refreshed Play Store screenshots (`store_assets/screenshots/01_home.png` through `06_settings_dark.png`, 1080×2400) on `Antigravity_Test`.
+  - Performance pass: full-memory PDFium opening (eliminates Windows desktop timeouts), merged `renderPages`/`thumbnail` & `ImageConverter` isolates, sample-only scale selection in `PdfShrinker`, raw-buffer `Cutout`, isolate JSON preset seeding + O(1) lookup, concurrent Vault load, `VersionThumb` future caching + preview `cacheHeight`/`RepaintBoundary`.
+  - Cold-start benchmark (`Antigravity_Test`, `am start -W -S` after `adb install -r`): baseline Run 1 = `4460 ms`, Run 2 = `1552 ms`, Run 3 = `1424 ms` (median `1552 ms`) -> post-opt Run 1 = `3581 ms` (-19.7% first launch), Run 2 = `1593 ms`, Run 3 = `1648 ms` (median `1648 ms`; + post-install settled launch `1491 ms`).
 
-**User-only tasks:** AdMob payment profile + register own phone as test device · back up the keystore off this PC and change its password (then update `key.properties`) · Play Console: Data safety (advertising ID shared with Google for ads; files not collected), content rating, audience 18+, ads declaration, upload listing text (`store_assets/play_listing.md`) and screenshots (`store_assets/screenshots/` – retake to show the new Home/Tools) · build `scripts/build_release.ps1` → Internal testing → Closed testing (≥ 12 testers × 14 days) → production · link the Play listing in AdMob after launch · legal review of privacy/terms.
+**User-only tasks:** AdMob payment profile + register own phone as test device · back up the keystore off this PC and change its password (then update `key.properties`) · upload new `app-release.aab` (`1.0.0+3`) and refreshed `store_assets/screenshots/` to Play Console, confirm Data safety / RevenueCat declarations, verify Play Billing & ML Kit tools on a real phone during Closed Testing, promote to Production · link the Play listing in AdMob after launch · legal review of privacy/terms.
 
 ## 6. Permissions (merged release manifest, 21 Nov 2026)
 

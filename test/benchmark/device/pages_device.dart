@@ -21,7 +21,8 @@ Future<Uint8List> richPdf() {
         build: (_) => pw.Column(children: [
               pw.Outline(name: 'c$i', title: 'Chapter ${i + 1}'),
               pw.Text('Rich page ${i + 1}'),
-              if (i == 0) pw.TextField(name: 'full_name', width: 200, height: 20),
+              if (i == 0)
+                pw.TextField(name: 'full_name', width: 200, height: 20),
             ])));
   }
   return d.save();
@@ -41,14 +42,18 @@ Future<List<String>> firstLines(Uint8List pdf) async {
   try {
     return [
       for (final p in d.pages)
-        ((await p.loadText())?.fullText ?? '').split(RegExp(r'\r?\n')).first.trim()
+        ((await p.loadText())?.fullText ?? '')
+            .split(RegExp(r'\r?\n'))
+            .first
+            .trim()
     ];
   } finally {
     await d.dispose();
   }
 }
 
-bool hasForm(Uint8List pdf) => latin1.decode(pdf, allowInvalid: true).contains('full_name');
+bool hasForm(Uint8List pdf) =>
+    latin1.decode(pdf, allowInvalid: true).contains('full_name');
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -69,7 +74,8 @@ void main() {
       [1, 2]
     ]);
     final partMarks = [for (final p in parts) await bookmarks(p)];
-    final plain = pw.Document()..addPage(pw.Page(build: (_) => pw.Text('Plain page 1')));
+    final plain = pw.Document()
+      ..addPage(pw.Page(build: (_) => pw.Text('Plain page 1')));
     final merged = await PdfTools.merge([rich, await plain.save()]);
     final mergedLines = await firstLines(merged);
     final mergedMarks = await bookmarks(merged);
@@ -91,7 +97,8 @@ void main() {
     expect(partMarks[1]['Chapter 2'], 1);
     expect(partMarks[1]['Chapter 3'], 2);
     expect(hasForm(parts[0]), isTrue);
-    expect(mergedLines, ['Rich page 1', 'Rich page 2', 'Rich page 3', 'Plain page 1']);
+    expect(mergedLines,
+        ['Rich page 1', 'Rich page 2', 'Rich page 3', 'Plain page 1']);
     expect(mergedMarks, {'Chapter 1': 1, 'Chapter 2': 2, 'Chapter 3': 3});
     expect(hasForm(merged), isTrue);
   });

@@ -206,7 +206,16 @@ class _CornerEditor extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned.fill(child: Image.memory(photo, fit: BoxFit.fill)),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: Image.memory(
+                    photo,
+                    fit: BoxFit.fill,
+                    cacheHeight: 1320,
+                    gaplessPlayback: true,
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: CustomPaint(

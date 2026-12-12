@@ -159,7 +159,12 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
               borderRadius: Radii.mdAll,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 320),
-                child: Image.memory(_photo!, fit: BoxFit.contain),
+                child: Image.memory(
+                  _photo!,
+                  fit: BoxFit.contain,
+                  cacheHeight: 960,
+                  gaplessPlayback: true,
+                ),
               ),
             ),
             TextButton.icon(

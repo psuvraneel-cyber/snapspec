@@ -83,9 +83,11 @@ Future<int> linkCount(Uint8List pdf) async {
 bool has(Uint8List pdf, String s) {
   final raw = latin1.decode(pdf, allowInvalid: true);
   if (raw.contains(s)) return true;
-  final utf16 = s.codeUnits.map((c) => '\u0000${String.fromCharCode(c)}').join();
+  final utf16 =
+      s.codeUnits.map((c) => '\u0000${String.fromCharCode(c)}').join();
   if (raw.contains(utf16)) return true;
-  final hex = s.codeUnits.map((c) => '00${c.toRadixString(16).padLeft(2, '0')}').join();
+  final hex =
+      s.codeUnits.map((c) => '00${c.toRadixString(16).padLeft(2, '0')}').join();
   if (raw.toLowerCase().contains(hex)) return true;
   final key = s.startsWith('/') ? s.substring(1) : null;
   bool found(Object? v, int depth) {
@@ -121,7 +123,8 @@ void main() {
   });
 
   test('the fixture has every feature (guards the tests below)', () async {
-    expect(await bookmarks(rich), {'Chapter 1': 1, 'Chapter 2': 2, 'Chapter 3': 3});
+    expect(await bookmarks(rich),
+        {'Chapter 1': 1, 'Chapter 2': 2, 'Chapter 3': 3});
     expect(richLinks, greaterThanOrEqualTo(3));
     expect(has(rich, 'FeatureTitle'), isTrue);
     expect(has(rich, 'full_name'), isTrue);
@@ -133,7 +136,8 @@ void main() {
           rich, const [PageEdit(2), PageEdit(0, 1), PageEdit(1)]);
       expect((await texts(out)).map(firstLine),
           ['Rich page 3', 'Rich page 1', 'Rich page 2']);
-      expect(await bookmarks(out), {'Chapter 1': 2, 'Chapter 2': 3, 'Chapter 3': 1});
+      expect(await bookmarks(out),
+          {'Chapter 1': 2, 'Chapter 2': 3, 'Chapter 3': 1});
       expect(await linkCount(out), richLinks);
       expect(has(out, 'FeatureTitle'), isTrue);
       expect(has(out, 'FeatureAuthor'), isTrue);
@@ -143,7 +147,8 @@ void main() {
 
     test('a deleted page drops out of the page list, others keep theirs',
         () async {
-      final out = await PdfTools.organize(rich, const [PageEdit(2), PageEdit(0)]);
+      final out =
+          await PdfTools.organize(rich, const [PageEdit(2), PageEdit(0)]);
       final b = await bookmarks(out);
       expect(b['Chapter 1'], 2);
       expect(b['Chapter 3'], 1);
@@ -156,7 +161,9 @@ void main() {
       // Page 2 is upside down, so compare its words regardless of order.
       List<String> words(String t) => (firstLine(t).split(' ')..sort());
       final t = await texts(out);
-      expect([for (final p in t) words(p)], [
+      expect([
+        for (final p in t) words(p)
+      ], [
         words('Rich page 1'),
         words('Rich page 1'),
         words('Rich page 2'),
@@ -183,7 +190,8 @@ void main() {
     ]);
     expect(parts, hasLength(2));
     expect(await bookmarks(parts[0]), containsPair('Chapter 1', 1));
-    expect(await bookmarks(parts[1]), allOf(containsPair('Chapter 2', 1), containsPair('Chapter 3', 2)));
+    expect(await bookmarks(parts[1]),
+        allOf(containsPair('Chapter 2', 1), containsPair('Chapter 3', 2)));
     for (final p in parts) {
       expect(has(p, 'FeatureTitle'), isTrue);
     }
@@ -196,9 +204,15 @@ void main() {
       final plain = await plainPdf(2);
       final out = await PdfTools.merge([rich, plain]);
       expect(await PdfTools.pageCount(out), 5);
-      expect((await texts(out)).map(firstLine),
-          ['Rich page 1', 'Rich page 2', 'Rich page 3', 'Plain page 1', 'Plain page 2']);
-      expect(await bookmarks(out), {'Chapter 1': 1, 'Chapter 2': 2, 'Chapter 3': 3});
+      expect((await texts(out)).map(firstLine), [
+        'Rich page 1',
+        'Rich page 2',
+        'Rich page 3',
+        'Plain page 1',
+        'Plain page 2'
+      ]);
+      expect(await bookmarks(out),
+          {'Chapter 1': 1, 'Chapter 2': 2, 'Chapter 3': 3});
       expect(has(out, 'FeatureTitle'), isTrue);
       expect(has(out, 'full_name'), isTrue);
     });

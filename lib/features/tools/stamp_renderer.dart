@@ -23,9 +23,11 @@ class StampRenderer {
     final rec = ui.PictureRecorder();
     final canvas = Canvas(rec, Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()));
     paint(canvas);
-    final image = await rec.endRecording().toImage(w, h);
+    final picture = rec.endRecording();
+    final image = await picture.toImage(w, h);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
+    picture.dispose();
     return StampImage(data!.buffer.asUint8List(), w, h);
   }
 
@@ -40,9 +42,13 @@ class StampRenderer {
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
-    final w = math.max(8, tp.width.ceil() + 16);
-    final h = math.max(8, tp.height.ceil() + 8);
-    return _toPng(w, h, (c) => tp.paint(c, const Offset(8, 4)));
+    try {
+      final w = math.max(8, tp.width.ceil() + 16);
+      final h = math.max(8, tp.height.ceil() + 8);
+      return await _toPng(w, h, (c) => tp.paint(c, const Offset(8, 4)));
+    } finally {
+      tp.dispose();
+    }
   }
 
   /// Tick mark drawn as a path (no font needed).
@@ -111,30 +117,34 @@ class StampRenderer {
   /// Whole-page watermark: [text] diagonally across a page of [pageAspect]
   /// (width / height), grey at [opacity].
   static Future<StampImage> watermark(String text,
-      {required double pageAspect, double opacity = 0.18}) {
+      {required double pageAspect, double opacity = 0.18}) async {
     const w = 1200;
     final h = (w / pageAspect).round().clamp(200, 4000);
-    return _toPng(w, h, (c) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(
-            fontSize: 140,
-            fontWeight: FontWeight.w800,
-            color: Colors.black.withValues(alpha: opacity.clamp(0.05, 0.6)),
-          ),
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: 140,
+          fontWeight: FontWeight.w800,
+          color: Colors.black.withValues(alpha: opacity.clamp(0.05, 0.6)),
         ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-      // Shrink long text to fit the page diagonal.
-      final diag = math.sqrt(w * w + h * h) * 0.8;
-      final k = math.min(1.0, diag / tp.width);
-      c.translate(w / 2, h / 2);
-      c.rotate(-math.atan2(h, w));
-      c.scale(k);
-      tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
-    });
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    try {
+      return await _toPng(w, h, (c) {
+        // Shrink long text to fit the page diagonal.
+        final diag = math.sqrt(w * w + h * h) * 0.8;
+        final k = math.min(1.0, diag / tp.width);
+        c.translate(w / 2, h / 2);
+        c.rotate(-math.atan2(h, w));
+        c.scale(k);
+        tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+      });
+    } finally {
+      tp.dispose();
+    }
   }
 
   /// "3 of 10" style page number.

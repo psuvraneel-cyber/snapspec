@@ -166,16 +166,45 @@ class PortalProgressRing extends StatelessWidget {
   }
 }
 
-class VersionThumb extends StatelessWidget {
+class VersionThumb extends StatefulWidget {
   final DocumentRepository repo;
   final DocumentVersion version;
 
   const VersionThumb({super.key, required this.repo, required this.version});
 
   @override
+  State<VersionThumb> createState() => _VersionThumbState();
+}
+
+class _VersionThumbState extends State<VersionThumb> {
+  Future<Uint8List?>? _future;
+
+  bool get _isPdf => widget.version.outputMimeType == 'application/pdf';
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFuture();
+  }
+
+  @override
+  void didUpdateWidget(VersionThumb old) {
+    super.didUpdateWidget(old);
+    if (old.repo != widget.repo ||
+        old.version.versionId != widget.version.versionId ||
+        old.version.outputLocalUri != widget.version.outputLocalUri ||
+        old.version.outputMimeType != widget.version.outputMimeType) {
+      _syncFuture();
+    }
+  }
+
+  void _syncFuture() {
+    _future = _isPdf ? null : widget.repo.readOutput(widget.version);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final isPdf = version.outputMimeType == 'application/pdf';
     Widget fallback() => Container(
           width: 52,
           height: 52,
@@ -184,13 +213,13 @@ class VersionThumb extends StatelessWidget {
             borderRadius: Radii.mdAll,
           ),
           child: Icon(
-            isPdf ? Icons.picture_as_pdf_outlined : Icons.portrait_outlined,
+            _isPdf ? Icons.picture_as_pdf_outlined : Icons.portrait_outlined,
             color: c.primary,
           ),
         );
-    if (isPdf) return fallback();
+    if (_isPdf) return fallback();
     return FutureBuilder<Uint8List?>(
-      future: repo.readOutput(version),
+      future: _future,
       builder: (context, snap) {
         final bytes = snap.data;
         if (bytes == null) return fallback();
@@ -200,7 +229,9 @@ class VersionThumb extends StatelessWidget {
             bytes,
             width: 52,
             height: 52,
+            cacheWidth: 156,
             fit: BoxFit.cover,
+            gaplessPlayback: true,
             errorBuilder: (_, __, ___) => fallback(),
           ),
         );

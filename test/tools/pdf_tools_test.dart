@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:document_shrinking/core/pdf/page_ranges.dart';
@@ -287,6 +289,31 @@ void main() {
           '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n3 0 obj<</Filter/Standard/V 1/R 2/O(xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)/U(xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)/P -4>>endobj\ntrailer<</Root 1 0 R/Encrypt 3 0 R/ID[<00><00>]>>\n%%EOF'
               .codeUnits);
       expect(() => PdfTools.pageCount(enc), throwsA(isA<PdfToolException>()));
+    });
+
+    test('resolveFlutterTesterPdfiumPath reads flutter-tester manifest', () {
+      final tmp = Directory.systemTemp.createTempSync('snapspec_native_assets');
+      addTearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
+      final sep = Platform.pathSeparator;
+      final libFile = File('${tmp.path}${sep}libpdfium.so')
+        ..writeAsBytesSync(const [0]);
+      final manifest =
+          File('${tmp.path}${sep}build${sep}native_assets${sep}flutter-tester'
+              '${sep}native_assets.json')
+            ..createSync(recursive: true)
+            ..writeAsStringSync(jsonEncode({
+              'format-version': [1, 0, 0],
+              'native-assets': {
+                'linux_x64': {
+                  'package:pdfium_dart/libpdfium': ['absolute', libFile.path],
+                },
+              },
+            }));
+      expect(manifest.existsSync(), isTrue);
+      final nested = Directory('${tmp.path}${sep}sub')..createSync();
+      expect(PdfTools.resolveFlutterTesterPdfiumPath(nested), libFile.path);
     });
   });
 }

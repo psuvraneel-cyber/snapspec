@@ -154,13 +154,15 @@ void main() {
     await tester.pumpWidget(app(StudioEditorScreen(
         preset: tiny, initialFiles: [InputFile(pdf, 'big.pdf')])));
     await tester.pumpAndSettle();
-    expect(find.textContaining('its text, links and bookmarks stay as they are'),
+    expect(
+        find.textContaining('its text, links and bookmarks stay as they are'),
         findsOneWidget);
     expect(find.textContaining('Text in the PDF will not be selectable'),
         findsNothing);
   });
 
-  testWidgets('HONEST-3c: a big PDF is shrunk with its text kept', (tester) async {
+  testWidgets('HONEST-3c: a big PDF is shrunk with its text kept',
+      (tester) async {
     PdfTools.initializer = pdfrxInitialize;
     final pdf = (await tester.runAsync(() async {
       await PdfTools.ensureInitialized();
@@ -176,8 +178,10 @@ void main() {
         d.addPage(pw.Page(
             build: (_) => pw.Column(children: [
                   pw.Text('Marksheet page ${i + 1}'),
-                  pw.Image(pw.MemoryImage(Uint8List.fromList(img.encodePng(photo))),
-                      width: 300, height: 215),
+                  pw.Image(
+                      pw.MemoryImage(Uint8List.fromList(img.encodePng(photo))),
+                      width: 300,
+                      height: 215),
                 ])));
       }
       return d.save();
@@ -195,12 +199,14 @@ void main() {
       maxSizeKb: 300,
     );
     expect(pdf.length, greaterThan(300 * 1024));
-    await tester.pumpWidget(app(
-        StudioEditorScreen(preset: slot, initialFiles: [InputFile(pdf, 'marks.pdf')])));
+    await tester.pumpWidget(app(StudioEditorScreen(
+        preset: slot, initialFiles: [InputFile(pdf, 'marks.pdf')])));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Fit to portal spec'));
-    await pumpUntilFound(tester, find.text('Result'), timeout: const Duration(seconds: 90));
-    expect(find.text('Size, format and pages match the portal rules'), findsOneWidget);
+    await pumpUntilFound(tester, find.text('Result'),
+        timeout: const Duration(seconds: 90));
+    expect(find.text('Size, format and pages match the portal rules'),
+        findsOneWidget);
     final out = tester
         .widget<VerificationReportScreen>(find.byType(VerificationReportScreen))
         .result

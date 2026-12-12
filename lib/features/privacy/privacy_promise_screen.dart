@@ -37,8 +37,9 @@ class PrivacyPromiseScreen extends StatelessWidget {
           'advertising ID and device details to show and measure ads – never '
           'your files. In the EEA and UK you can change your choice in '
           'Settings → Privacy choices. With SnapSpec Pro, Google\'s ad service '
-          'is not started at all. Pro is bought through Google Play; SnapSpec '
-          'never sees your payment details.'
+          'is not started at all. Pro is bought through Google Play, using '
+          'RevenueCat with a random anonymous ID to verify your subscription '
+          'and show prices – SnapSpec never sees your payment details.'
     ),
     (
       Icons.delete_outline,

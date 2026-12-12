@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi' as ffi;
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -72,7 +75,67 @@ class PdfTools {
   static Future<void> Function() initializer = pdfrxInitialize;
   static Future<void>? _init;
 
-  static Future<void> ensureInitialized() => _init ??= initializer();
+  static Future<void> ensureInitialized() => _init ??= _runInitializer();
+
+  static Future<void> _runInitializer() async {
+    _configureTestPdfiumPath();
+    await initializer();
+  }
+
+  /// Under `flutter test`, `flutter_tester` emits
+  /// `build/native_assets/flutter-tester/native_assets.json` rather than
+  /// `.dart_tool/native_assets.yaml`, which `pdfium_dart` 0.2.5 needs on Linux.
+  static void _configureTestPdfiumPath() {
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (Pdfrx.pdfiumModulePath != null) return;
+    final envPath = Platform.environment['PDFIUM_PATH'];
+    if (envPath != null && File(envPath).existsSync()) return;
+    final resolved = resolveFlutterTesterPdfiumPath();
+    if (resolved != null) Pdfrx.pdfiumModulePath = resolved;
+  }
+
+  /// Resolves the `pdfium_dart` shared library from Flutter's
+  /// `flutter-tester` native-assets manifest when present.
+  static String? resolveFlutterTesterPdfiumPath([Directory? startDir]) {
+    try {
+      final manifest = _findFlutterTesterNativeAssets(startDir);
+      if (manifest == null) return null;
+      final decoded = jsonDecode(manifest.readAsStringSync());
+      if (decoded is! Map<String, dynamic>) return null;
+      final nativeAssets = decoded['native-assets'];
+      if (nativeAssets is! Map<String, dynamic>) return null;
+      final match = RegExp(r'"([^_]+)_([^_]+)"').firstMatch(Platform.version);
+      final targetKey = match == null ? null : '${match[1]}_${match[2]}';
+      final target =
+          (targetKey != null && nativeAssets[targetKey] is Map<String, dynamic>)
+              ? nativeAssets[targetKey] as Map<String, dynamic>
+              : (nativeAssets.length == 1 &&
+                      nativeAssets.values.first is Map<String, dynamic>)
+                  ? nativeAssets.values.first as Map<String, dynamic>
+                  : null;
+      final entry = target?['package:pdfium_dart/libpdfium'];
+      if (entry is List && entry.length >= 2 && entry[0] == 'absolute') {
+        final path = entry[1];
+        if (path is String && File(path).existsSync()) return path;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static File? _findFlutterTesterNativeAssets([Directory? startDir]) {
+    var dir = startDir ?? Directory.current;
+    while (true) {
+      final sep = Platform.pathSeparator;
+      final candidate = File(
+        '${dir.path}${sep}build${sep}native_assets${sep}flutter-tester'
+        '${sep}native_assets.json',
+      );
+      if (candidate.existsSync()) return candidate;
+      final parent = dir.parent;
+      if (parent.path == dir.path) return null;
+      dir = parent;
+    }
+  }
 
   /// Largest rendered side, so a poster-sized page can't exhaust memory.
   static const int maxRenderSide = 4000;
@@ -108,14 +171,29 @@ class PdfTools {
   static bool _reallyEncrypted(Uint8List b) =>
       _hasBytes(b, '/Encrypt') && _hasBytes(b, '%%EOF', b.length - 2048);
 
+  static Future<PdfDocument> _openCustom(
+    Uint8List bytes, {
+    String sourceName = 'input.pdf',
+    FutureOr<String?> Function()? passwordProvider,
+  }) =>
+      PdfDocument.openCustom(
+        read: (buf, pos, size) {
+          if (pos >= bytes.length) return 0;
+          final n = math.min(size, bytes.length - pos);
+          buf.setRange(0, n, bytes, pos);
+          return n;
+        },
+        fileSize: bytes.length,
+        sourceName: sourceName,
+        maxSizeToCacheOnMemory: math.max(bytes.length, 1),
+        passwordProvider: passwordProvider,
+      );
+
   static Future<PdfDocument> _open(Uint8List bytes, {String? name}) async {
     await ensureInitialized();
     if (!_isPdf(bytes)) throw _notPdf(name);
     try {
-      return await PdfDocument.openData(
-        Uint8List.fromList(bytes),
-        sourceName: name ?? 'input.pdf',
-      );
+      return await _openCustom(bytes, sourceName: name ?? 'input.pdf');
     } on PdfPasswordException {
       if (!_reallyEncrypted(bytes)) throw _damaged(name);
       throw PdfToolException(
@@ -131,8 +209,7 @@ class PdfTools {
     await ensureInitialized();
     if (!_isPdf(pdf)) throw _notPdf(null);
     try {
-      final d = await PdfDocument.openData(Uint8List.fromList(pdf),
-          passwordProvider: () => null);
+      final d = await _openCustom(pdf, passwordProvider: () => null);
       await d.dispose();
       return false;
     } on PdfPasswordException {
@@ -151,8 +228,8 @@ class PdfTools {
     var asked = false;
     PdfDocument doc;
     try {
-      doc = await PdfDocument.openData(
-        Uint8List.fromList(pdf),
+      doc = await _openCustom(
+        pdf,
         // Answer once: pdfrx keeps asking until the provider returns null.
         passwordProvider: () {
           if (asked) return null;
@@ -262,16 +339,7 @@ class PdfTools {
   /// Opens [b] fully in memory (no streaming read callback, which can stall
   /// on desktop hosts for large files).
   static Future<PdfDocument> _openInMemory(Uint8List b) =>
-      PdfDocument.openCustom(
-        read: (buf, pos, size) {
-          final n = math.max(0, math.min(size, b.length - pos));
-          buf.setRange(0, n, b, pos);
-          return n;
-        },
-        fileSize: b.length,
-        sourceName: 'check.pdf',
-        maxSizeToCacheOnMemory: b.length,
-      );
+      _openCustom(b, sourceName: 'check.pdf');
 
   static String _norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 
@@ -351,6 +419,7 @@ class PdfTools {
       throw const PdfToolException('Pick at least two PDFs to merge.');
     }
     final docs = <PdfDocument>[];
+    late final Uint8List out;
     try {
       for (var i = 0; i < pdfs.length; i++) {
         docs.add(await _open(pdfs[i], name: names?[i]));
@@ -358,31 +427,31 @@ class PdfTools {
       // Import the other files' pages into the first one, so its bookmarks,
       // form, title/author and PDF/A metadata are kept. The clean-up then
       // adds the other files' bookmarks and form fields.
-      final out =
-          await _rearrange(docs.first, [for (final d in docs) ...d.pages]);
-      return await tidy(out, mergedFrom: pdfs);
+      out = await _rearrange(docs.first, [for (final d in docs) ...d.pages]);
     } finally {
       for (final d in docs) {
         await d.dispose();
       }
     }
+    return tidy(out, mergedFrom: pdfs);
   }
 
   /// New PDF with pages picked, reordered and rotated as described by
   /// [edits]. Leaving a page out deletes it.
-  static Future<Uint8List> organize(Uint8List pdf, List<PageEdit> edits) =>
-      _with(pdf, (d) async {
-        for (final e in edits) {
-          if (e.sourceIndex < 0 || e.sourceIndex >= d.pages.length) {
-            throw PdfToolException(
-                'Page ${e.sourceIndex + 1} doesn\'t exist in this PDF.');
-          }
+  static Future<Uint8List> organize(Uint8List pdf, List<PageEdit> edits) async {
+    final out = await _with(pdf, (d) async {
+      for (final e in edits) {
+        if (e.sourceIndex < 0 || e.sourceIndex >= d.pages.length) {
+          throw PdfToolException(
+              'Page ${e.sourceIndex + 1} doesn\'t exist in this PDF.');
         }
-        final out = await _rearrange(d, [
-          for (final e in edits) _turn(d.pages[e.sourceIndex], e.quarterTurns)
-        ]);
-        return tidy(out);
-      });
+      }
+      return _rearrange(d, [
+        for (final e in edits) _turn(d.pages[e.sourceIndex], e.quarterTurns)
+      ]);
+    });
+    return tidy(out);
+  }
 
   /// One PDF per group of 0-based page indexes.
   static Future<List<Uint8List>> split(
@@ -431,16 +500,20 @@ class PdfTools {
           if (i < 0 || i >= d.pages.length) {
             throw PdfToolException('Page ${i + 1} doesn\'t exist in this PDF.');
           }
-          final rgb = await _renderRgb(d.pages[i], dpi);
           // 4:2:0 colour, like pdftoppm and cameras: much smaller files,
           // no visible difference on documents.
-          out.add(await Isolate.run(() => Uint8List.fromList(img.encodeJpg(rgb,
-              quality: jpegQuality, chroma: img.JpegChroma.yuv420))));
+          out.add(await _renderRgbWith(
+            d.pages[i],
+            dpi,
+            (rgb) => Uint8List.fromList(img.encodeJpg(rgb,
+                quality: jpegQuality, chroma: img.JpegChroma.yuv420)),
+          ));
         }
         return out;
       });
 
-  static Future<img.Image> _renderRgb(PdfPage page, int dpi) async {
+  static Future<T> _renderRgbWith<T>(
+      PdfPage page, int dpi, T Function(img.Image rgb) transform) async {
     var w = _pixels(page.width, dpi), h = _pixels(page.height, dpi);
     final k = maxRenderSide / math.max(w, h);
     if (k < 1) {
@@ -468,12 +541,15 @@ class PdfTools {
           numChannels: 4,
           order: img.ChannelOrder.bgra,
         );
-        return rgba.convert(numChannels: 3);
+        return transform(rgba.convert(numChannels: 3));
       });
     } finally {
       r.dispose();
     }
   }
+
+  static Future<img.Image> _renderRgb(PdfPage page, int dpi) =>
+      _renderRgbWith(page, dpi, (rgb) => rgb);
 
   /// Small preview of one page (PNG), for page lists.
   static Future<Uint8List> thumbnail(Uint8List pdf, int page,
@@ -486,8 +562,8 @@ class PdfTools {
         final p = d.pages[page];
         final dpi =
             math.max(12, (maxSide * 72 / math.max(p.width, p.height)).floor());
-        final rgb = await _renderRgb(p, dpi);
-        return Isolate.run(() => Uint8List.fromList(img.encodePng(rgb)));
+        return _renderRgbWith(
+            p, dpi, (rgb) => Uint8List.fromList(img.encodePng(rgb)));
       });
 
   /// Builds a PDF with one image per page. Landscape images get landscape

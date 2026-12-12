@@ -376,6 +376,8 @@ class _Preview extends StatelessWidget {
         child: Image.memory(
           result.outputBytes,
           fit: BoxFit.contain,
+          cacheHeight: 660,
+          gaplessPlayback: true,
           errorBuilder: (_, __, ___) =>
               Icon(Icons.broken_image_outlined, size: 48, color: c.mutedInk),
         ),

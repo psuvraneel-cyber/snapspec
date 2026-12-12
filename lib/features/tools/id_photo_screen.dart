@@ -374,8 +374,14 @@ class _GuideEditor extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: Image.memory(photo,
-                    fit: BoxFit.fill, gaplessPlayback: true),
+                child: RepaintBoundary(
+                  child: Image.memory(
+                    photo,
+                    fit: BoxFit.fill,
+                    cacheHeight: 1260,
+                    gaplessPlayback: true,
+                  ),
+                ),
               ),
               // Crop frame.
               Positioned(

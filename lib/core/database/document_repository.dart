@@ -1,9 +1,24 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../../models/portal_preset.dart';
+import '../../models/portal_group.dart';
 import '../../models/document_models.dart';
 import 'vault_store.dart';
+
+List<PortalPreset> _parsePresets(String rawJson) {
+  final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
+  final seenIds = <String>{};
+  final parsed = <PortalPreset>[];
+  for (final item in decoded) {
+    final preset = PortalPreset.fromJson(item as Map<String, dynamic>);
+    if (seenIds.add(preset.presetId)) {
+      parsed.add(preset);
+    }
+  }
+  return parsed;
+}
 
 /// Local-first Repository managing PortalPresets, Documents, and Versions.
 ///
@@ -18,11 +33,15 @@ class DocumentRepository extends ChangeNotifier {
   bool get vaultLoaded => _vaultLoaded;
 
   final List<PortalPreset> _presets = [];
+  final Map<String, PortalPreset> _presetsById = {};
+  List<PortalGroup>? _groupedPortals;
   final List<DocumentRecord> _documents = [];
   final List<DocumentVersion> _versions = [];
 
   bool get isSeeded => _presets.isNotEmpty;
   List<PortalPreset> get allPresets => List.unmodifiable(_presets);
+  List<PortalGroup> get groupedPortals =>
+      _groupedPortals ??= List.unmodifiable(PortalGroup.fromPresets(_presets));
   List<DocumentVersion> get allVersions => List.unmodifiable(_versions);
 
   /// Seeds the 150+ verified portal presets from bundled JSON asset
@@ -30,19 +49,21 @@ class DocumentRepository extends ChangeNotifier {
     String assetPath = 'assets/presets/portal_specs_v1.json',
   ]) async {
     final String rawJson = await rootBundle.loadString(assetPath);
-    return seedPresetsFromJsonString(rawJson);
+    final parsed = await Isolate.run(() => _parsePresets(rawJson));
+    return _setPresets(parsed);
   }
 
-  int seedPresetsFromJsonString(String rawJson) {
-    final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
-    final seenIds = <String>{};
-    _presets.clear();
-    for (final item in decoded) {
-      final preset = PortalPreset.fromJson(item as Map<String, dynamic>);
-      if (seenIds.add(preset.presetId)) {
-        _presets.add(preset);
-      }
-    }
+  int seedPresetsFromJsonString(String rawJson) =>
+      _setPresets(_parsePresets(rawJson));
+
+  int _setPresets(List<PortalPreset> parsed) {
+    _presets
+      ..clear()
+      ..addAll(parsed);
+    _presetsById
+      ..clear()
+      ..addEntries(parsed.map((p) => MapEntry(p.presetId, p)));
+    _groupedPortals = null;
     return _presets.length;
   }
 
@@ -144,12 +165,7 @@ class DocumentRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  PortalPreset? presetById(String presetId) {
-    for (final p in _presets) {
-      if (p.presetId == presetId) return p;
-    }
-    return null;
-  }
+  PortalPreset? presetById(String presetId) => _presetsById[presetId];
 
   /// A slot counts as done once a compliant output for it is in the vault.
   bool isSlotDone(String presetId) => _versions

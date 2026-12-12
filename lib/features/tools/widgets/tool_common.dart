@@ -447,7 +447,12 @@ class _PdfPageThumbState extends State<PdfPageThumb> {
                     ? Icon(Icons.picture_as_pdf_outlined, color: c.danger)
                     : null,
               )
-            : Image.memory(data, fit: BoxFit.contain);
+            : Image.memory(
+                data,
+                fit: BoxFit.contain,
+                cacheWidth: widget.maxSide,
+                gaplessPlayback: true,
+              );
         return RotatedBox(quarterTurns: widget.quarterTurns, child: child);
       },
     );

@@ -15,7 +15,8 @@ Uint8List load(String name) => File('$corpus/$name').readAsBytesSync();
 /// test host for files over 1 MB).
 Future<PdfDocument> openMem(Uint8List b) => PdfDocument.openCustom(
       read: (buf, pos, size) {
-        final n = (pos + size > b.length ? b.length - pos : size).clamp(0, size);
+        final n =
+            (pos + size > b.length ? b.length - pos : size).clamp(0, size);
         for (var i = 0; i < n; i++) {
           buf[i] = b[pos + i];
         }
@@ -131,13 +132,17 @@ void main() {
       expect(names.toSet(), hasLength(4));
     });
 
-    test('bookmarks of every file are kept and point at their pages',
-        () async {
+    test('bookmarks of every file are kept and point at their pages', () async {
       final out =
           await PdfTools.merge([load('rich_features.pdf'), load('mixed.pdf')]);
       expect(outlineTitles(out), [
-        'Chapter 1', 'Chapter 2', 'Chapter 3',
-        'Mixed 1', 'Mixed 2', 'Mixed 3', 'Mixed 4',
+        'Chapter 1',
+        'Chapter 2',
+        'Chapter 3',
+        'Mixed 1',
+        'Mixed 2',
+        'Mixed 3',
+        'Mixed 4',
       ]);
       // "Mixed 1" points at page 4 of the merged file (after 3 pages).
       final f = PdfFile.parse(out);

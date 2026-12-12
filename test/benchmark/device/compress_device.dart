@@ -72,7 +72,9 @@ Future<List<String>> texts(Uint8List pdf) async {
   try {
     return [
       for (final p in d.pages)
-        ((await p.loadText())?.fullText ?? '').replaceAll(RegExp(r'\s+'), ' ').trim()
+        ((await p.loadText())?.fullText ?? '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim()
     ];
   } finally {
     await d.dispose();
@@ -110,18 +112,28 @@ void main() {
           adServiceProvider.overrideWithValue(NoAdService()),
           connectivityCheckProvider.overrideWithValue(() async => true),
         ],
-        child: MaterialApp(theme: buildAppTheme(highContrast: false), home: home),
+        child:
+            MaterialApp(theme: buildAppTheme(highContrast: false), home: home),
       );
 
-  testWidgets('PdfCompressor on Android keeps text and meets the target', (t) async {
+  testWidgets('PdfCompressor on Android keeps text and meets the target',
+      (t) async {
     final src = await photoPdf(3);
     final sw = Stopwatch()..start();
     final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 400);
     final ms = sw.elapsedMilliseconds;
-    final same = r != null && (await texts(r.bytes)).join('|') == (await texts(src)).join('|');
-    emit({'kind': 'compress', 'in_bytes': src.length, 'out_bytes': r?.bytes.length,
-      'images': r?.imagesRecompressed, 'q': r?.jpegQuality, 'dpi': r?.imageDpi,
-      'text_same': same, 'ms': ms});
+    final same = r != null &&
+        (await texts(r.bytes)).join('|') == (await texts(src)).join('|');
+    emit({
+      'kind': 'compress',
+      'in_bytes': src.length,
+      'out_bytes': r?.bytes.length,
+      'images': r?.imagesRecompressed,
+      'q': r?.jpegQuality,
+      'dpi': r?.imageDpi,
+      'text_same': same,
+      'ms': ms
+    });
     expect(r, isNotNull);
     expect(r!.bytes.length, lessThanOrEqualTo(400 * 1024));
     expect(same, isTrue);
@@ -141,13 +153,21 @@ void main() {
         .result
         .outputBytes;
     final tx = await texts(out);
-    emit({'kind': 'studio_kept', 'out_bytes': out.length, 'pages': tx.length,
-      'passes': find.text('Size, format and pages match the portal rules').evaluate().isNotEmpty});
+    emit({
+      'kind': 'studio_kept',
+      'out_bytes': out.length,
+      'pages': tx.length,
+      'passes': find
+          .text('Size, format and pages match the portal rules')
+          .evaluate()
+          .isNotEmpty
+    });
     expect(out.length, lessThanOrEqualTo(300 * 1024));
     expect(tx, ['Report page 1 with a photo', 'Report page 2 with a photo']);
   });
 
-  testWidgets('Studio: a 25-page PDF that must be rebuilt says so, no silent page loss',
+  testWidgets(
+      'Studio: a 25-page PDF that must be rebuilt says so, no silent page loss',
       (t) async {
     // Vector-only pages can't be shrunk by recompressing pictures, so a
     // tiny limit forces the page-image path, which works up to 20 pages.
@@ -155,25 +175,36 @@ void main() {
     for (var i = 0; i < 25; i++) {
       d.addPage(pw.Page(
           build: (_) => pw.Column(children: [
-                for (var k = 0; k < 40; k++) pw.Text('Page ${i + 1} line $k ' * 3),
+                for (var k = 0; k < 40; k++)
+                  pw.Text('Page ${i + 1} line $k ' * 3),
               ])));
     }
     final pdf = await d.save();
     await t.pumpWidget(app(StudioEditorScreen(
-        preset: slot(1, (pdf.length ~/ 1024) ~/ 2), initialFiles: [InputFile(pdf, 'long.pdf')])));
+        preset: slot(1, (pdf.length ~/ 1024) ~/ 2),
+        initialFiles: [InputFile(pdf, 'long.pdf')])));
     await t.pumpAndSettle();
     await t.tap(find.text('Fit to portal spec'));
     final msg = find.textContaining('works for up to 20 pages');
-    for (var i = 0; i < 600 && msg.evaluate().isEmpty && find.text('Result').evaluate().isEmpty; i++) {
+    for (var i = 0;
+        i < 600 &&
+            msg.evaluate().isEmpty &&
+            find.text('Result').evaluate().isEmpty;
+        i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    emit({'kind': 'studio_25_pages', 'in_bytes': pdf.length,
-      'message_shown': msg.evaluate().isNotEmpty, 'result_shown': find.text('Result').evaluate().isNotEmpty});
+    emit({
+      'kind': 'studio_25_pages',
+      'in_bytes': pdf.length,
+      'message_shown': msg.evaluate().isNotEmpty,
+      'result_shown': find.text('Result').evaluate().isNotEmpty
+    });
     expect(msg, findsOneWidget);
     expect(find.text('Result'), findsNothing);
   });
 
-  testWidgets('pdfrx openData on a large PDF, repeated (stall check)', (t) async {
+  testWidgets('pdfrx openData on a large PDF, repeated (stall check)',
+      (t) async {
     final big = await photoPdf(3); // several MB: pdfrx streams it via callback
     final times = <int>[];
     String outcome = 'ok';
@@ -193,6 +224,11 @@ void main() {
       }
       times.add(sw.elapsedMilliseconds);
     }
-    emit({'kind': 'opendata_stall', 'bytes': big.length, 'outcome': outcome, 'ms': times});
+    emit({
+      'kind': 'opendata_stall',
+      'bytes': big.length,
+      'outcome': outcome,
+      'ms': times
+    });
   });
 }

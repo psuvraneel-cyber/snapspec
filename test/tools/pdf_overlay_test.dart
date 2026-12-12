@@ -17,7 +17,9 @@ Future<List<String>> pageTexts(Uint8List b) async {
   try {
     return [
       for (final p in d.pages)
-        ((await p.loadText())?.fullText ?? '').replaceAll(RegExp(r'\s+'), ' ').trim()
+        ((await p.loadText())?.fullText ?? '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim()
     ];
   } finally {
     await d.dispose();
@@ -54,17 +56,24 @@ void main() {
     final src = File('$corpus/vec_5_a4.pdf').readAsBytesSync();
     final r = await PdfTools.overlayStamps(src, [
       PageStamp(
-          pageIndex: 1, png: redPng(200, 100), left: 0.5, top: 0.5, width: 0.3, height: 0.1),
+          pageIndex: 1,
+          png: redPng(200, 100),
+          left: 0.5,
+          top: 0.5,
+          width: 0.3,
+          height: 0.1),
     ]);
     expect(r.flattened, isFalse);
     expect(await pageTexts(r.bytes), await pageTexts(src));
     // The opaque right half of the stamp is red; the transparent left half
     // shows the page underneath (white here).
     final page = await render(r.bytes, 1, dpi: 72);
-    final px = page.getPixel((0.75 * page.width).round(), (0.55 * page.height).round());
+    final px = page.getPixel(
+        (0.75 * page.width).round(), (0.55 * page.height).round());
     expect(px.r, greaterThan(180));
     expect(px.g, lessThan(80));
-    final left = page.getPixel((0.55 * page.width).round(), (0.55 * page.height).round());
+    final left = page.getPixel(
+        (0.55 * page.width).round(), (0.55 * page.height).round());
     expect(img.getLuminance(left), greaterThan(200));
     // Not bigger than needed: no page was redrawn.
     expect(r.bytes.length, lessThan(src.length + 20000));
@@ -73,12 +82,14 @@ void main() {
   test('a watermark keeps an inline image and the page text', () async {
     final src = inlineImagePdf();
     final before = await render(src, 0, dpi: 72);
-    final inlineArea =
-        meanGrey(before, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842);
-    final out = await PdfTools.watermarkPages(src, watermark: 'COPY', opacity: 0.1);
+    final inlineArea = meanGrey(
+        before, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842);
+    final out =
+        await PdfTools.watermarkPages(src, watermark: 'COPY', opacity: 0.1);
     final after = await render(out, 0, dpi: 72);
     expect(
-        meanGrey(after, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842),
+        meanGrey(
+            after, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842),
         closeTo(inlineArea, 12));
     final t = (await pageTexts(out)).single;
     expect(t, contains('Inline image page'));
@@ -111,7 +122,8 @@ void main() {
     final objs = <List<int>>[
       latin1.encode('<< /Type /Catalog /Pages 2 0 R >>'),
       latin1.encode('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-      latin1.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Rotate 90 '
+      latin1.encode(
+          '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Rotate 90 '
           '/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>'),
       [
         ...latin1.encode('<< /Length ${content.length} >>\nstream\n'),
@@ -156,10 +168,12 @@ void main() {
     ]);
     final page = await render(r.bytes, 0, dpi: 72);
     expect(page.width, greaterThan(page.height), reason: 'shown landscape');
-    final tl = page.getPixel((0.15 * page.width).round(), (0.15 * page.height).round());
+    final tl = page.getPixel(
+        (0.15 * page.width).round(), (0.15 * page.height).round());
     expect(tl.b, greaterThan(150));
     expect(tl.r, lessThan(60));
-    final br = page.getPixel((0.85 * page.width).round(), (0.85 * page.height).round());
+    final br = page.getPixel(
+        (0.85 * page.width).round(), (0.85 * page.height).round());
     expect(img.getLuminance(br), greaterThan(200));
   });
 }

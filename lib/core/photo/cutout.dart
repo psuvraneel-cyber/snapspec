@@ -60,34 +60,57 @@ class Cutout {
         // White behind any transparency already in the photo.
         final src = ImageQuality.rgb8(d);
         final w = src.width, h = src.height;
-        final out = img.Image(
-            width: w,
-            height: h,
-            numChannels: background == CutoutBackground.transparent ? 4 : 3);
+        final transparent = background == CutoutBackground.transparent;
+        final out =
+            img.Image(width: w, height: h, numChannels: transparent ? 4 : 3);
         final bg = switch (background) {
           CutoutBackground.white => (255, 255, 255),
           CutoutBackground.lightGrey => (230, 230, 230),
           CutoutBackground.transparent => (0, 0, 0),
         };
+        final srcBuf = src.toUint8List();
+        final srcStride = src.rowStride;
+        final outBuf = out.toUint8List();
+        final outStride = out.rowStride;
+        final mx = Int32List(w);
+        for (var x = 0; x < w; x++) {
+          mx[x] = math.min(maskWidth - 1, (x * maskWidth / w).floor());
+        }
+        const scaleA = 1.0 / (hi - lo);
         var kept = 0.0;
-        for (var y = 0; y < h; y++) {
-          final my = math.min(maskHeight - 1, (y * maskHeight / h).floor());
-          for (var x = 0; x < w; x++) {
-            final mx = math.min(maskWidth - 1, (x * maskWidth / w).floor());
-            final conf = mask[my * maskWidth + mx];
-            final a = ((conf - lo) / (hi - lo)).clamp(0.0, 1.0);
-            kept += a;
-            final p = src.getPixel(x, y);
-            if (background == CutoutBackground.transparent) {
-              out.setPixelRgba(x, y, p.r, p.g, p.b, (a * 255).round());
-            } else {
-              out.setPixelRgb(
-                x,
-                y,
-                (p.r * a + bg.$1 * (1 - a)).round(),
-                (p.g * a + bg.$2 * (1 - a)).round(),
-                (p.b * a + bg.$3 * (1 - a)).round(),
-              );
+        if (transparent) {
+          for (var y = 0; y < h; y++) {
+            final myOff =
+                math.min(maskHeight - 1, (y * maskHeight / h).floor()) *
+                    maskWidth;
+            var si = y * srcStride;
+            var oi = y * outStride;
+            for (var x = 0; x < w; x++, si += 3, oi += 4) {
+              final conf = mask[myOff + mx[x]];
+              final a = ((conf - lo) * scaleA).clamp(0.0, 1.0);
+              kept += a;
+              outBuf[oi] = srcBuf[si];
+              outBuf[oi + 1] = srcBuf[si + 1];
+              outBuf[oi + 2] = srcBuf[si + 2];
+              outBuf[oi + 3] = (a * 255).round();
+            }
+          }
+        } else {
+          final bgR = bg.$1, bgG = bg.$2, bgB = bg.$3;
+          for (var y = 0; y < h; y++) {
+            final myOff =
+                math.min(maskHeight - 1, (y * maskHeight / h).floor()) *
+                    maskWidth;
+            var si = y * srcStride;
+            var oi = y * outStride;
+            for (var x = 0; x < w; x++, si += 3, oi += 3) {
+              final conf = mask[myOff + mx[x]];
+              final a = ((conf - lo) * scaleA).clamp(0.0, 1.0);
+              kept += a;
+              final inv = 1.0 - a;
+              outBuf[oi] = (srcBuf[si] * a + bgR * inv).round();
+              outBuf[oi + 1] = (srcBuf[si + 1] * a + bgG * inv).round();
+              outBuf[oi + 2] = (srcBuf[si + 2] * a + bgB * inv).round();
             }
           }
         }
@@ -96,7 +119,6 @@ class Cutout {
           throw const CutoutException(
               'No clear subject was found. Try a photo with one person or object in front.');
         }
-        final transparent = background == CutoutBackground.transparent;
         return CutoutResult(
           Uint8List.fromList(transparent
               ? img.encodePng(out)

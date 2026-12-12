@@ -383,8 +383,10 @@ class _PageCanvas extends StatelessWidget {
               Positioned.fill(
                 child: GestureDetector(
                   onTap: () => onSelect(null),
-                  child: Image.memory(render,
-                      fit: BoxFit.fill, gaplessPlayback: true),
+                  child: RepaintBoundary(
+                    child: Image.memory(render,
+                        fit: BoxFit.fill, gaplessPlayback: true),
+                  ),
                 ),
               ),
               for (final s in stamps)
@@ -409,7 +411,8 @@ class _PageCanvas extends StatelessWidget {
                             ? Border.all(color: c.primary, width: 2)
                             : null,
                       ),
-                      child: Image.memory(s.image.png, fit: BoxFit.fill),
+                      child: Image.memory(s.image.png,
+                          fit: BoxFit.fill, gaplessPlayback: true),
                     ),
                   ),
                 ),

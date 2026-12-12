@@ -63,7 +63,9 @@ class SlateRenderer {
       while (fontSize > 6) {
         final fits = lines.every((l) {
           final tp = layout(l, fontSize);
-          return tp.width <= maxWidth && tp.height <= lineBox;
+          final ok = tp.width <= maxWidth && tp.height <= lineBox;
+          tp.dispose();
+          return ok;
         });
         if (fits) break;
         fontSize -= 0.5;
@@ -87,6 +89,7 @@ class SlateRenderer {
         final dx = (widthPx - tp.width) / 2;
         final dy = padding + lineBox * i + (lineBox - tp.height) / 2;
         tp.paint(canvas, Offset(dx, dy));
+        tp.dispose();
       }
     }
 

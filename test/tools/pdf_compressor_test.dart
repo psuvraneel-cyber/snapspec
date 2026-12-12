@@ -34,7 +34,9 @@ Future<Uint8List> photoPdf({int pages = 2}) {
         build: (_) => pw.Column(children: [
               pw.Text('Report page ${i + 1} with a photo'),
               pw.Image(pw.MemoryImage(png), width: 300, height: 225),
-              pw.UrlLink(destination: 'https://example.org/$i', child: pw.Text('link ${i + 1}')),
+              pw.UrlLink(
+                  destination: 'https://example.org/$i',
+                  child: pw.Text('link ${i + 1}')),
             ])));
   }
   return d.save();
@@ -68,7 +70,9 @@ Future<List<String>> texts(Uint8List pdf) async {
   try {
     return [
       for (final p in d.pages)
-        ((await p.loadText())?.fullText ?? '').replaceAll(RegExp(r'\s+'), ' ').trim()
+        ((await p.loadText())?.fullText ?? '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim()
     ];
   } finally {
     await d.dispose();
@@ -81,12 +85,18 @@ Future<img.Image> render(Uint8List pdf, int page, {int dpi = 50}) async {
     final p = d.pages[page];
     final w = (p.width * dpi / 72).round(), h = (p.height * dpi / 72).round();
     final r = (await p.render(
-        width: w, height: h, fullWidth: w.toDouble(), fullHeight: h.toDouble(),
+        width: w,
+        height: h,
+        fullWidth: w.toDouble(),
+        fullHeight: h.toDouble(),
         backgroundColor: 0xFFFFFFFF))!;
     try {
       return img.Image.fromBytes(
-              width: r.width, height: r.height, bytes: Uint8List.fromList(r.pixels).buffer,
-              numChannels: 4, order: img.ChannelOrder.bgra)
+              width: r.width,
+              height: r.height,
+              bytes: Uint8List.fromList(r.pixels).buffer,
+              numChannels: 4,
+              order: img.ChannelOrder.bgra)
           .convert(numChannels: 3);
     } finally {
       r.dispose();
@@ -108,11 +118,13 @@ Uint8List rawPdf(List<List<int>> objects, {int root = 1}) {
       ..add(latin1.encode('\nendobj\n'));
   }
   final xref = out.length;
-  final b = StringBuffer('xref\n0 ${objects.length + 1}\n0000000000 65535 f\r\n');
+  final b =
+      StringBuffer('xref\n0 ${objects.length + 1}\n0000000000 65535 f\r\n');
   for (final o in offsets) {
     b.write('${o.toString().padLeft(10, '0')} 00000 n\r\n');
   }
-  b.write('trailer\n<< /Size ${objects.length + 1} /Root $root 0 R >>\nstartxref\n$xref\n%%EOF\n');
+  b.write(
+      'trailer\n<< /Size ${objects.length + 1} /Root $root 0 R >>\nstartxref\n$xref\n%%EOF\n');
   out.add(latin1.encode(b.toString()));
   return out.toBytes();
 }
@@ -120,7 +132,10 @@ Uint8List rawPdf(List<List<int>> objects, {int root = 1}) {
 /// One page with a big raw RGB picture (about 2 MB, easy to shrink) and a
 /// line of text, optionally rotated or on an offset page box.
 Uint8List bigPicturePdf(
-    {int rotate = 0, String mediaBox = '0 0 595 842', int x = 50, int y = 500}) {
+    {int rotate = 0,
+    String mediaBox = '0 0 595 842',
+    int x = 50,
+    int y = 500}) {
   final r = math.Random(5);
   const bw = 900, bh = 700;
   final big = Uint8List(bw * bh * 3);
@@ -132,10 +147,12 @@ Uint8List bigPicturePdf(
   return rawPdf([
     latin1.encode('<< /Type /Catalog /Pages 2 0 R >>'),
     latin1.encode('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
-    latin1.encode('<< /Type /Page /Parent 2 0 R /MediaBox [$mediaBox] /Rotate $rotate '
+    latin1.encode(
+        '<< /Type /Page /Parent 2 0 R /MediaBox [$mediaBox] /Rotate $rotate '
         '/Resources << /XObject << /Im1 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>'),
     [
-      ...latin1.encode('<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
+      ...latin1.encode(
+          '<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
           '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${big.length} >>\nstream\n'),
       ...big,
       ...latin1.encode('\nendstream'),
@@ -165,7 +182,8 @@ Uint8List inlineImagePdf() {
     ...latin1.encode('q 300 0 0 233 50 500 cm /Im1 Do Q\n'
         'q 120 0 0 90 400 520 cm\nBI /W 40 /H 30 /CS /RGB /BPC 8 ID '),
     ...inline,
-    ...latin1.encode('\nEI Q\nBT /F1 14 Tf 50 300 Td (Inline image page) Tj ET\n'),
+    ...latin1
+        .encode('\nEI Q\nBT /F1 14 Tf 50 300 Td (Inline image page) Tj ET\n'),
   ];
   return rawPdf([
     latin1.encode('<< /Type /Catalog /Pages 2 0 R >>'),
@@ -173,7 +191,8 @@ Uint8List inlineImagePdf() {
     latin1.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
         '/Resources << /XObject << /Im1 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>'),
     [
-      ...latin1.encode('<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
+      ...latin1.encode(
+          '<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
           '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${big.length} >>\nstream\n'),
       ...big,
       ...latin1.encode('\nendstream'),
@@ -223,7 +242,8 @@ void main() {
     expect(await texts(r.bytes), await texts(src));
     expect(await PdfTools.pageCount(r.bytes), 2);
     // The padding is a proper incremental update pointing back with /Prev.
-    final tail = latin1.decode(r.bytes.sublist(r.bytes.length - 400), allowInvalid: true);
+    final tail = latin1.decode(r.bytes.sublist(r.bytes.length - 400),
+        allowInvalid: true);
     expect(tail, contains('/Prev'));
     expect(tail.trimRight(), endsWith('%%EOF'));
   });
@@ -240,7 +260,8 @@ void main() {
     final d = await openMem(r.bytes);
     try {
       expect(d.pages, hasLength(2));
-      expect(await d.pages.first.loadLinks(enableAutoLinkDetection: false), isNotEmpty);
+      expect(await d.pages.first.loadLinks(enableAutoLinkDetection: false),
+          isNotEmpty);
     } finally {
       await d.dispose();
     }
@@ -252,40 +273,55 @@ void main() {
   test('a transparent picture keeps its see-through areas', () async {
     final logo = img.Image(width: 600, height: 600, numChannels: 4);
     img.fill(logo, color: img.ColorRgba8(0, 0, 0, 0));
-    img.fillCircle(logo, x: 300, y: 300, radius: 120, color: img.ColorRgba8(200, 30, 30, 255));
+    img.fillCircle(logo,
+        x: 300, y: 300, radius: 120, color: img.ColorRgba8(200, 30, 30, 255));
     final d = pw.Document()
       ..addPage(pw.Page(
           build: (_) => pw.Column(children: [
                 pw.Text('Logo page'),
-                pw.Image(pw.MemoryImage(Uint8List.fromList(img.encodePng(logo))), width: 300, height: 300),
-                pw.Image(pw.MemoryImage(Uint8List.fromList(img.encodePng(photo(1600, 1200, 9)))),
-                    width: 300, height: 225),
+                pw.Image(
+                    pw.MemoryImage(Uint8List.fromList(img.encodePng(logo))),
+                    width: 300,
+                    height: 300),
+                pw.Image(
+                    pw.MemoryImage(Uint8List.fromList(
+                        img.encodePng(photo(1600, 1200, 9)))),
+                    width: 300,
+                    height: 225),
               ])));
     final src = await d.save();
-    final r = await PdfCompressor.compress(src, minKb: 1, maxKb: (src.length ~/ 1024) ~/ 3);
+    final r = await PdfCompressor.compress(src,
+        minKb: 1, maxKb: (src.length ~/ 1024) ~/ 3);
     expect(r, isNotNull);
-    final before = await render(src, 0, dpi: 72), after = await render(r!.bytes, 0, dpi: 72);
+    final before = await render(src, 0, dpi: 72),
+        after = await render(r!.bytes, 0, dpi: 72);
     // Corner of the logo box: white (transparent) in both, never black.
     final x = (before.width * 0.5).round(), y = (before.height * 0.16).round();
-    final b = img.getLuminance(before.getPixel(x, y)), a = img.getLuminance(after.getPixel(x, y));
+    final b = img.getLuminance(before.getPixel(x, y)),
+        a = img.getLuminance(after.getPixel(x, y));
     expect(b, greaterThan(240));
     expect(a, greaterThan(240));
   });
 
   test('a small shared logo plus photos: no growth, text kept', () async {
-    final shared = pw.MemoryImage(Uint8List.fromList(img.encodePng(photo(500, 200, 3))));
+    final shared =
+        pw.MemoryImage(Uint8List.fromList(img.encodePng(photo(500, 200, 3))));
     final d = pw.Document();
     for (var i = 0; i < 4; i++) {
       d.addPage(pw.Page(
           build: (_) => pw.Column(children: [
                 pw.Image(shared, width: 120, height: 48),
                 pw.Text('Page ${i + 1}'),
-                pw.Image(pw.MemoryImage(Uint8List.fromList(img.encodePng(photo(1200, 900, 20 + i)))),
-                    width: 300, height: 225),
+                pw.Image(
+                    pw.MemoryImage(Uint8List.fromList(
+                        img.encodePng(photo(1200, 900, 20 + i)))),
+                    width: 300,
+                    height: 225),
               ])));
     }
     final src = await d.save();
-    final r = await PdfCompressor.compress(src, minKb: 1, maxKb: (src.length ~/ 1024) ~/ 4);
+    final r = await PdfCompressor.compress(src,
+        minKb: 1, maxKb: (src.length ~/ 1024) ~/ 4);
     expect(r, isNotNull);
     expect(r!.bytes.length, lessThan(src.length ~/ 4 + 1024));
     // The 4 photos, plus the logo (stored once) only if that saved space.
@@ -302,25 +338,36 @@ void main() {
     for (var i = 0; i < big.length; i++) {
       big[i] = (i ~/ 3 % bw * 255 ~/ bw + r0.nextInt(60)) % 256;
     }
-    List<int> page(int n) => latin1.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+    List<int> page(int n) => latin1.encode(
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
         '/Resources << /XObject << /Im1 6 0 R >> /Font << /F1 7 0 R >> >> /Contents ${n + 7} 0 R >>');
     List<int> content(int n) {
       final c = latin1.encode('q 300 0 0 225 60 500 cm /Im1 Do Q\n'
           'BT /F1 14 Tf 60 400 Td (Shared photo page $n) Tj ET\n');
-      return [...latin1.encode('<< /Length ${c.length} >>\nstream\n'), ...c, ...latin1.encode('\nendstream')];
+      return [
+        ...latin1.encode('<< /Length ${c.length} >>\nstream\n'),
+        ...c,
+        ...latin1.encode('\nendstream')
+      ];
     }
+
     final src = rawPdf([
       latin1.encode('<< /Type /Catalog /Pages 2 0 R >>'),
       latin1.encode('<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>'),
-      page(1), page(2), page(3),
+      page(1),
+      page(2),
+      page(3),
       [
-        ...latin1.encode('<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
+        ...latin1.encode(
+            '<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
             '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${big.length} >>\nstream\n'),
         ...big,
         ...latin1.encode('\nendstream'),
       ],
       latin1.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),
-      content(1), content(2), content(3),
+      content(1),
+      content(2),
+      content(3),
     ]);
     expect(src.length, greaterThan(3 * 1024 * 1024));
     final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 400);
@@ -331,7 +378,9 @@ void main() {
         ['Shared photo page 1', 'Shared photo page 2', 'Shared photo page 3']);
     for (final i in [0, 1, 2]) {
       final after = await render(r.bytes, i);
-      expect(meanGrey(after, 60 / 595, (842 - 725) / 842, 360 / 595, (842 - 500) / 842),
+      expect(
+          meanGrey(
+              after, 60 / 595, (842 - 725) / 842, 360 / 595, (842 - 500) / 842),
           lessThan(220)); // the photo is still on every page
     }
   });
@@ -340,7 +389,8 @@ void main() {
       () async {
     // Tiny, already well-compressed picture on 30 pages: 30 JPEG copies
     // would be bigger than the one stored original.
-    final jpg = Uint8List.fromList(img.encodeJpg(photo(300, 200, 4), quality: 30));
+    final jpg =
+        Uint8List.fromList(img.encodeJpg(photo(300, 200, 4), quality: 30));
     final d = pw.Document();
     for (var i = 0; i < 30; i++) {
       d.addPage(pw.Page(
@@ -352,19 +402,22 @@ void main() {
     final src = await d.save();
     // Just over the limit: any result must be smaller than the input and
     // keep the text (replacing the shared picture would only add bytes).
-    final r = await PdfCompressor.compress(src, minKb: 1, maxKb: (src.length ~/ 1024) - 1);
+    final r = await PdfCompressor.compress(src,
+        minKb: 1, maxKb: (src.length ~/ 1024) - 1);
     if (r != null) {
       expect(r.bytes.length, lessThan(src.length));
       expect(await texts(r.bytes), await texts(src));
     }
   });
 
-  test('a page with an inline image: the big picture shrinks, the inline one stays',
+  test(
+      'a page with an inline image: the big picture shrinks, the inline one stays',
       () async {
     final src = inlineImagePdf();
     final before = await render(src, 0, dpi: 72);
     // Inline image area (x 400..520, y 520..610 pt) is dark-ish purple.
-    final inlineArea = meanGrey(before, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842);
+    final inlineArea = meanGrey(
+        before, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842);
     expect(inlineArea, lessThan(200));
     // Pictures are replaced as stored objects; the page content (with the
     // inline image in it) is never rewritten.
@@ -373,7 +426,9 @@ void main() {
     expect(r!.bytes.length, lessThanOrEqualTo(200 * 1024));
     expect(r.imagesRecompressed, 1);
     final after = await render(r.bytes, 0, dpi: 72);
-    expect(meanGrey(after, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842),
+    expect(
+        meanGrey(
+            after, 400 / 595, (842 - 610) / 842, 520 / 595, (842 - 520) / 842),
         closeTo(inlineArea, 3));
     expect(await texts(r.bytes), await texts(src));
   });
@@ -401,7 +456,8 @@ void main() {
         ...latin1.encode('\nendstream'),
       ],
       [
-        ...latin1.encode('<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
+        ...latin1.encode(
+            '<< /Type /XObject /Subtype /Image /Width $bw /Height $bh '
             '/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${big.length} >>\nstream\n'),
         ...big,
         ...latin1.encode('\nendstream'),
@@ -425,14 +481,16 @@ void main() {
   });
 
   for (final rotate in [90, 180, 270]) {
-    test('a page rotated $rotate°: picture shrinks and stays in place', () async {
+    test('a page rotated $rotate°: picture shrinks and stays in place',
+        () async {
       final src = bigPicturePdf(rotate: rotate);
       final r = await PdfCompressor.compress(src, minKb: 1, maxKb: 200);
       expect(r, isNotNull);
       expect(r!.imagesRecompressed, 1);
       final before = await render(src, 0), after = await render(r.bytes, 0);
       expect(after.width, before.width);
-      expect(meanGrey(after, 0, 0, 1, 1), closeTo(meanGrey(before, 0, 0, 1, 1), 6));
+      expect(meanGrey(after, 0, 0, 1, 1),
+          closeTo(meanGrey(before, 0, 0, 1, 1), 6));
       expect(await texts(r.bytes), ['Big picture page']);
     });
   }
@@ -443,7 +501,8 @@ void main() {
     expect(r, isNotNull);
     expect(r!.imagesRecompressed, 1);
     final before = await render(src, 0), after = await render(r.bytes, 0);
-    expect(meanGrey(after, 0, 0, 1, 1), closeTo(meanGrey(before, 0, 0, 1, 1), 6));
+    expect(
+        meanGrey(after, 0, 0, 1, 1), closeTo(meanGrey(before, 0, 0, 1, 1), 6));
     expect(await texts(r.bytes), ['Big picture page']);
   });
 
@@ -481,20 +540,31 @@ void main() {
       }
     }
 
-    test('not a PDF', () => expectMsg(Uint8List.fromList(img.encodeJpg(photo(40, 40, 1))), 'not a PDF'));
+    test(
+        'not a PDF',
+        () => expectMsg(
+            Uint8List.fromList(img.encodeJpg(photo(40, 40, 1))), 'not a PDF'));
     test('empty', () => expectMsg(Uint8List(0), 'not a PDF'));
     test('damaged', () async {
       final good = await photoPdf(pages: 1);
-      await expectMsg(Uint8List.fromList(good.sublist(0, good.length ~/ 3)), 'damaged');
+      await expectMsg(
+          Uint8List.fromList(good.sublist(0, good.length ~/ 3)), 'damaged');
     });
-    test('encrypted', () =>
-        expectMsg(File('test/fixtures/locked_secret.pdf').readAsBytesSync(), 'Unlock PDF'));
+    test(
+        'encrypted',
+        () => expectMsg(
+            File('test/fixtures/locked_secret.pdf').readAsBytesSync(),
+            'Unlock PDF'));
   });
 
   test('padPdf leaves files without a classic trailer alone', () {
-    expect(PdfCompressor.padPdf(Uint8List.fromList(latin1.encode('%PDF-1.5\nno trailer here')), 5000),
+    expect(
+        PdfCompressor.padPdf(
+            Uint8List.fromList(latin1.encode('%PDF-1.5\nno trailer here')),
+            5000),
         isNull);
   });
 
-  test('pdf package sanity', () => expect(pdfw.PdfPageFormat.a4.width, greaterThan(0)));
+  test('pdf package sanity',
+      () => expect(pdfw.PdfPageFormat.a4.width, greaterThan(0)));
 }

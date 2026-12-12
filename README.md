@@ -4,7 +4,7 @@ Private PDF and photo tools for Android (Flutter). Every tool works on the phone
 nothing the user opens is uploaded. The free version shows Google AdMob ads;
 SnapSpec Pro (Google Play subscription) removes them. The app opens offline.
 
-Package: `com.suvraneel.snapspec` · Version 1.0.0 · English only.
+Package: `com.suvraneel.snapspec` · Version 1.0.0+3 (`1.0.0`) · English only.
 
 ## Features
 
@@ -17,7 +17,7 @@ Package: `com.suvraneel.snapspec` · Version 1.0.0 · English only.
     from official pages, see `docs/id_photo_sources.md`), convert & resize images
     (HEIC to JPG, KB/MB limits), remove background (ML Kit subject segmentation),
     straighten a photo, resize photo to KB, signature cleaner.
-- **Forms with exact size rules:** 156 exam/ID portal presets (14 verified against
+- **Forms with exact size rules:** 151 exam/ID portal presets (16 verified against
   official notices, `docs/presets_verification.md`), image and PDF engines that hit
   pixel/KB/DPI windows and re-check the output.
 - **Privacy-first:** Home leads with a privacy card and a plain-English Privacy

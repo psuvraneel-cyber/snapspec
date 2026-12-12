@@ -93,7 +93,8 @@ class ImageConverter {
     if (maxKb != null && maxKb < 5) {
       throw const ConvertException('Choose a size limit of at least 5 KB.');
     }
-    final prepared = await Isolate.run(() {
+    final outName = outputName(name, format);
+    final result = await Isolate.run(() {
       final d = tryDecode(bytes);
       if (d == null) return null;
       // Never carry EXIF (GPS, camera) into the output. Orientation is
@@ -112,62 +113,60 @@ class ImageConverter {
                 height: im.height > im.width ? maxSide : null,
                 interpolation: img.Interpolation.average);
       }
-      return im;
+
+      if (format == OutputFormat.png) {
+        final png = Uint8List.fromList(img.encodePng(im));
+        final warnings = <String>[];
+        if (maxKb != null && png.length > maxKb * 1024) {
+          warnings.add(
+              'PNG can\'t be compressed to ${_kb(maxKb)} without losing detail. Choose JPG to meet the limit.');
+        }
+        return ConvertedImage(
+            name: outName,
+            bytes: png,
+            format: format,
+            width: im.width,
+            height: im.height,
+            warnings: warnings);
+      }
+
+      if (maxKb == null) {
+        final jpg = Uint8List.fromList(img.encodeJpg(im, quality: 90));
+        return ConvertedImage(
+            name: outName,
+            bytes: jpg,
+            format: format,
+            width: im.width,
+            height: im.height);
+      }
+
+      // JPG with a size limit: keep-shape engine directly on the decoded
+      // buffer in the same isolate (no intermediate PNG round-trip).
+      final r = ShrinkEngine.shrinkDecodedSync(
+        im,
+        ShrinkRequest(
+          sourceBytes: Uint8List(0),
+          targetWidth: im.width,
+          targetHeight: im.height,
+          minKb: 1,
+          maxKb: maxKb,
+          targetDpi: 96,
+          fitMode: FitMode.keepShape,
+        ),
+      );
+      return ConvertedImage(
+          name: outName,
+          bytes: r.outputBytes,
+          format: format,
+          width: r.width,
+          height: r.height,
+          warnings: r.qualityWarnings);
     });
-    if (prepared == null) {
+    if (result == null) {
       throw ConvertException(
           '"$name" isn\'t an image SnapSpec can open. Use JPG, PNG, WebP or HEIC.');
     }
-
-    final outName = outputName(name, format);
-    if (format == OutputFormat.png) {
-      final png =
-          await Isolate.run(() => Uint8List.fromList(img.encodePng(prepared)));
-      final warnings = <String>[];
-      if (maxKb != null && png.length > maxKb * 1024) {
-        warnings.add(
-            'PNG can\'t be compressed to ${_kb(maxKb)} without losing detail. Choose JPG to meet the limit.');
-      }
-      return ConvertedImage(
-          name: outName,
-          bytes: png,
-          format: format,
-          width: prepared.width,
-          height: prepared.height,
-          warnings: warnings);
-    }
-
-    if (maxKb == null) {
-      final jpg = await Isolate.run(
-          () => Uint8List.fromList(img.encodeJpg(prepared, quality: 90)));
-      return ConvertedImage(
-          name: outName,
-          bytes: jpg,
-          format: format,
-          width: prepared.width,
-          height: prepared.height);
-    }
-
-    // JPG with a size limit: the keep-shape engine (lowers pixels only if
-    // quality would drop below 60).
-    final png =
-        await Isolate.run(() => Uint8List.fromList(img.encodePng(prepared)));
-    final r = await ShrinkEngine.shrinkImage(ShrinkRequest(
-      sourceBytes: png,
-      targetWidth: prepared.width,
-      targetHeight: prepared.height,
-      minKb: 1,
-      maxKb: maxKb,
-      targetDpi: 96,
-      fitMode: FitMode.keepShape,
-    ));
-    return ConvertedImage(
-        name: outName,
-        bytes: r.outputBytes,
-        format: format,
-        width: r.width,
-        height: r.height,
-        warnings: r.qualityWarnings);
+    return result;
   }
 
   static String _kb(int kb) =>

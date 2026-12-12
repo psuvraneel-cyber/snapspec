@@ -74,12 +74,18 @@ class FileVaultStore implements VaultStore {
       final docs = (decoded['documents'] as List<dynamic>)
           .map((e) => DocumentRecord.fromJson(e as Map<String, dynamic>))
           .toList();
-      final versions = <DocumentVersion>[];
-      for (final e in decoded['versions'] as List<dynamic>) {
-        final v = DocumentVersion.fromJson(e as Map<String, dynamic>);
-        // Drop entries whose file was removed outside the app.
-        if (await File(v.outputLocalUri).exists()) versions.add(v);
-      }
+      final parsedVersions = [
+        for (final e in decoded['versions'] as List<dynamic>)
+          DocumentVersion.fromJson(e as Map<String, dynamic>),
+      ];
+      final exists = await Future.wait([
+        for (final v in parsedVersions) File(v.outputLocalUri).exists(),
+      ]);
+      final versions = <DocumentVersion>[
+        for (var i = 0; i < parsedVersions.length; i++)
+          // Drop entries whose file was removed outside the app.
+          if (exists[i]) parsedVersions[i],
+      ];
       final liveDocIds = versions.map((v) => v.documentId).toSet();
       return VaultSnapshot(
         documents:

@@ -25,8 +25,10 @@ void main() {
     final good = await d.save();
     final cases = <String, Uint8List>{
       'good': good,
-      'truncated': Uint8List.fromList(good.sublist(0, (good.length * 0.55).round())),
-      'jpeg_renamed': Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, ...List.filled(200, 0)]),
+      'truncated':
+          Uint8List.fromList(good.sublist(0, (good.length * 0.55).round())),
+      'jpeg_renamed':
+          Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, ...List.filled(200, 0)]),
       'empty': Uint8List(0),
     };
     final results = <String, String>{};

@@ -93,8 +93,7 @@ void main() {
     expect(ads.initializeCalls, greaterThan(0));
   });
 
-  testWidgets('ADS-1b: a Pro user never starts the ad service',
-      (tester) async {
+  testWidgets('ADS-1b: a Pro user never starts the ad service', (tester) async {
     final ads = NoAdService();
     await tester.pumpWidget(ProviderScope(
       overrides: [

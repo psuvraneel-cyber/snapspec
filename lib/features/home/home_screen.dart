@@ -39,9 +39,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _init() async {
     final repo = ref.read(documentRepositoryProvider);
-    if (!repo.isSeeded) await repo.seedPresetsFromAsset();
     // Vault failures never block the catalogue; they are reported once.
-    await repo.loadVault();
+    await Future.wait([
+      if (!repo.isSeeded) repo.seedPresetsFromAsset(),
+      repo.loadVault(),
+    ]);
     if (mounted) setState(() => _loaded = true);
     _reportVaultError(repo);
   }
@@ -79,9 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) {
-        final groups = _loaded
-            ? PortalGroup.fromPresets(repo.allPresets)
-            : <PortalGroup>[];
+        final groups = _loaded ? repo.groupedPortals : const <PortalGroup>[];
         final byName = {for (final g in groups) g.portalName: g};
         final popular = [
           for (final n in PortalNaming.popular)

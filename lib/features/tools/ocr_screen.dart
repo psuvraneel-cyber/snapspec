@@ -68,6 +68,7 @@ class _OcrScreenState extends State<OcrScreen> {
       if (mounted) setState(() => _busy = false);
       return;
     }
+    assert(!pass.showsProcessingScreen);
     try {
       for (var i = 0; i < images.length; i++) {
         if (mounted) {
@@ -139,6 +140,7 @@ class _OcrScreenState extends State<OcrScreen> {
       if (mounted) setState(() => _busy = false);
       return;
     }
+    assert(!pass.showsProcessingScreen);
     try {
       final pdf = await SearchablePdf.build(_pages, size: defaultPageSize());
       if (!mounted) return;

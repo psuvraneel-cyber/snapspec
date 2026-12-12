@@ -216,7 +216,10 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
                     },
                     child: Stack(children: [
                       Positioned.fill(
-                          child: Image.memory(render, fit: BoxFit.fill)),
+                          child: RepaintBoundary(
+                        child: Image.memory(render,
+                            fit: BoxFit.fill, gaplessPlayback: true),
+                      )),
                       for (final b in onPage)
                         Positioned(
                           left: b.left * w,

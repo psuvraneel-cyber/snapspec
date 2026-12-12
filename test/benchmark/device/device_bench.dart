@@ -20,7 +20,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-
 import 'corpus_data.g.dart';
 
 // ignore: avoid_print
@@ -48,18 +47,27 @@ void main() {
   });
 
   testWidgets('OCR accuracy + timing (ML Kit Latin)', (tester) async {
-    for (final k in deviceCorpus.keys.where((k) => k.startsWith('ocr/') || k.startsWith('scan/'))) {
+    for (final k in deviceCorpus.keys
+        .where((k) => k.startsWith('ocr/') || k.startsWith('scan/'))) {
       final jpeg = b(k);
       try {
         final (lines, ms) = await timed3(() => mlKitOcr(jpeg));
-        emit({'kind': 'ocr', 'input': k, 'ms': ms, 'text': lines.map((l) => l.text).join('\n'),
-          'boxes': [for (final l in lines) [l.left, l.top, l.width, l.height]]});
+        emit({
+          'kind': 'ocr',
+          'input': k,
+          'ms': ms,
+          'text': lines.map((l) => l.text).join('\n'),
+          'boxes': [
+            for (final l in lines) [l.left, l.top, l.width, l.height]
+          ]
+        });
       } catch (e) {
         emit({'kind': 'ocr', 'input': k, 'error': '$e'});
       }
     }
     // 10-page OCR timing: scan pages 1-5 twice.
-    final scans = deviceCorpus.keys.where((k) => k.startsWith('scan/')).toList();
+    final scans =
+        deviceCorpus.keys.where((k) => k.startsWith('scan/')).toList();
     final sw = Stopwatch()..start();
     for (var i = 0; i < 10; i++) {
       await mlKitOcr(b(scans[i % scans.length]));
@@ -69,14 +77,26 @@ void main() {
 
   testWidgets('Face detection guides on synthetic portraits', (tester) async {
     final dir = await getTemporaryDirectory();
-    final det = FaceDetector(options: FaceDetectorOptions(enableContours: true, performanceMode: FaceDetectorMode.accurate));
+    final det = FaceDetector(
+        options: FaceDetectorOptions(
+            enableContours: true, performanceMode: FaceDetectorMode.accurate));
     for (final k in deviceCorpus.keys.where((k) => k.startsWith('portrait/'))) {
       final f = File('${dir.path}/face.jpg')..writeAsBytesSync(b(k));
       try {
         final faces = await det.processImage(InputImage.fromFilePath(f.path));
-        emit({'kind': 'face', 'input': k, 'faces': [
-          for (final x in faces) [x.boundingBox.left, x.boundingBox.top, x.boundingBox.width, x.boundingBox.height]
-        ]});
+        emit({
+          'kind': 'face',
+          'input': k,
+          'faces': [
+            for (final x in faces)
+              [
+                x.boundingBox.left,
+                x.boundingBox.top,
+                x.boundingBox.width,
+                x.boundingBox.height
+              ]
+          ]
+        });
       } catch (e) {
         emit({'kind': 'face', 'input': k, 'error': '$e'});
       }
@@ -90,7 +110,8 @@ void main() {
       final d = img.decodeJpg(jpeg)!;
       try {
         final sw = Stopwatch()..start();
-        final m = await mlKitSegment(jpeg, d.width, d.height).timeout(const Duration(seconds: 60));
+        final m = await mlKitSegment(jpeg, d.width, d.height)
+            .timeout(const Duration(seconds: 60));
         final ms = sw.elapsedMilliseconds;
         if (m == null) {
           emit({'kind': 'seg', 'input': k, 'error': 'null mask', 'ms': ms});
@@ -104,7 +125,14 @@ void main() {
             out[y * w + x] = (m[(y * 4) * d.width + x * 4] * 255).round();
           }
         }
-        emit({'kind': 'seg', 'input': k, 'ms': ms, 'w': w, 'h': h, 'mask_b64': base64Encode(out)});
+        emit({
+          'kind': 'seg',
+          'input': k,
+          'ms': ms,
+          'w': w,
+          'h': h,
+          'mask_b64': base64Encode(out)
+        });
       } catch (e) {
         emit({'kind': 'seg', 'input': k, 'error': '$e'});
       }
@@ -116,19 +144,28 @@ void main() {
     var (_, ms) = await timed3(() => PdfTools.merge([vec5, vec5, vec5, vec5]));
     emit({'kind': 'perf', 'case': 'merge_20pages', 'ms': ms});
     final v100 = b('pdf/vec_100_a4.pdf');
-    (_, ms) = await timed3(() => PdfTools.split(v100, [PageRanges.parse('1-3, 5, 8-', 100)]));
+    (_, ms) = await timed3(
+        () => PdfTools.split(v100, [PageRanges.parse('1-3, 5, 8-', 100)]));
     emit({'kind': 'perf', 'case': 'split_100', 'ms': ms});
     final photo = b('image/photo_12mp_plain.jpg');
-    (_, ms) = await timed3(() => ImageConverter.convert(bytes: photo, name: 'p.jpg'));
+    (_, ms) =
+        await timed3(() => ImageConverter.convert(bytes: photo, name: 'p.jpg'));
     emit({'kind': 'perf', 'case': 'convert_12mp_jpg', 'ms': ms});
     final portrait = b('portrait/p_medium_light.jpg');
     final spec = IdPhotoSpecs.byId('us_passport');
-    final c = IdPhotoMaker.computeCrop(imageWidth: 1200, imageHeight: 1600,
-        head: const HeadPosition(topY: 420, chinY: 940, centerX: 600), spec: spec);
-    (_, ms) = await timed3(() => IdPhotoMaker.make(sourceBytes: portrait, crop: c.crop, spec: spec));
+    final c = IdPhotoMaker.computeCrop(
+        imageWidth: 1200,
+        imageHeight: 1600,
+        head: const HeadPosition(topY: 420, chinY: 940, centerX: 600),
+        spec: spec);
+    (_, ms) = await timed3(() =>
+        IdPhotoMaker.make(sourceBytes: portrait, crop: c.crop, spec: spec));
     emit({'kind': 'perf', 'case': 'passport_us', 'ms': ms});
     final tmp = await getTemporaryDirectory();
-    emit({'kind': 'temp_files', 'after': [for (final e in tmp.listSync(recursive: true)) e.path]});
+    emit({
+      'kind': 'temp_files',
+      'after': [for (final e in tmp.listSync(recursive: true)) e.path]
+    });
   });
 
   // Keep TextRecognitionScript referenced (Latin model is the one bundled).

@@ -26,6 +26,8 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test tool
       - name: Analyze Dart code
         run: flutter analyze --fatal-infos
+      - name: Verify Play listing lengths and native test assets
+        run: dart run tool/listing_lengths.dart
       - name: Run unit, widget and accessibility tests
         run: flutter test --coverage
       # Debug build only: no signing secrets or real AdMob IDs in CI.

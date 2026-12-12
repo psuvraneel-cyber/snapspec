@@ -11,9 +11,7 @@ PricingPhase _phase(String iso, PeriodUnit unit, int value, int micros,
         null, Price(formatted, micros, currency), null);
 
 SubscriptionOption _option(String id, String productId,
-        {required bool base,
-        required PricingPhase full,
-        PricingPhase? free}) =>
+        {required bool base, required PricingPhase full, PricingPhase? free}) =>
     SubscriptionOption(
         id,
         productId,
@@ -31,8 +29,8 @@ SubscriptionOption _option(String id, String productId,
 
 Package _package(String id, PackageType type, String productId,
     {required PricingPhase full, PricingPhase? trial}) {
-  final base = _option(productId.split(':').last, productId,
-      base: true, full: full);
+  final base =
+      _option(productId.split(':').last, productId, base: true, full: full);
   final offer = trial == null
       ? null
       : _option('${productId.split(':').last}:yearly-trial', productId,
@@ -40,8 +38,12 @@ Package _package(String id, PackageType type, String productId,
   return Package(
       id,
       type,
-      StoreProduct(productId, 'SnapSpec Pro', 'SnapSpec Pro',
-          full.price.amountMicros / 1000000, full.price.formatted,
+      StoreProduct(
+          productId,
+          'SnapSpec Pro',
+          'SnapSpec Pro',
+          full.price.amountMicros / 1000000,
+          full.price.formatted,
           full.price.currencyCode,
           defaultOption: offer ?? base,
           subscriptionOptions: [base, if (offer != null) offer],
@@ -98,12 +100,11 @@ void main() {
   });
 
   test('highlight can name the package or the plan', () {
-    final pkg = _package(r'$rc_monthly', PackageType.monthly,
-        'snapspec_pro:monthly',
+    final pkg = _package(
+        r'$rc_monthly', PackageType.monthly, 'snapspec_pro:monthly',
         full: monthlyFull);
     expect(
-        RevenueCatBillingService.planFrom(pkg, highlight: 'Monthly')!
-            .highlight,
+        RevenueCatBillingService.planFrom(pkg, highlight: 'Monthly')!.highlight,
         isTrue);
     expect(
         RevenueCatBillingService.planFrom(pkg, highlight: r'$rc_monthly')!

@@ -356,8 +356,7 @@ void main() {
         greaterThanOrEqualTo(0));
   });
 
-  testWidgets('Output screen: Save and Share never ask for an ad',
-      (t) async {
+  testWidgets('Output screen: Save and Share never ask for an ad', (t) async {
     phone(t);
     final pdf = await textPdf('X', 1);
     // A free user: any ad already played before the file was made.

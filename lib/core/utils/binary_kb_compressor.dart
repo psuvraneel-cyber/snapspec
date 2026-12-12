@@ -132,216 +132,7 @@ class ShrinkEngine {
         );
       }
 
-      // 0. Transparent PNG / RGBA Alpha Compositing
-      // Transparent signatures must be composited onto a pure white (#FFFFFF) background
-      // before resizing and JPEG encoding to prevent rendering as a solid black box.
-      img.Image sourceImage = decoded;
-      if (decoded.hasAlpha) {
-        final whiteBg = img.Image(
-          width: decoded.width,
-          height: decoded.height,
-          numChannels: 3,
-        );
-        img.fill(whiteBg, color: img.ColorRgb8(255, 255, 255));
-        img.compositeImage(whiteBg, decoded);
-        sourceImage = whiteBg;
-      }
-
-      final warnings = <String>[];
-
-      // 1. Reserve the bottom 18% for the Name & DOP slate (if any) so the
-      //    slate sits BELOW the photo instead of painting over the chin.
-      final bool keepShape = req.fitMode == FitMode.keepShape;
-      final int slateH = req.hasSlate && !keepShape
-          ? ShrinkEngine.slateHeightFor(req.targetHeight)
-          : 0;
-      final int photoH = req.targetHeight - slateH;
-
-      // 2. Paper clean-up (signatures, thumb impressions, declarations):
-      //    flatten shadows and whiten the paper at a working resolution, then
-      //    crop to the ink so a whole-page photo doesn't end up as a tiny
-      //    signature in the middle of a white box.
-      if (req.cleanWhitePaper) {
-        final longTarget = req.targetWidth > photoH ? req.targetWidth : photoH;
-        final workSide = (longTarget * 3).clamp(1200, 2000);
-        var work = ImageQuality.limitLongSide(sourceImage, workSide);
-        work = ImageQuality.cleanDocument(work);
-        if (req.fitMode == FitMode.contain) {
-          final b = ImageQuality.inkBounds(work);
-          if (b != null) {
-            work = img.copyCrop(work, x: b.x, y: b.y, width: b.w, height: b.h);
-          }
-        }
-        sourceImage = work;
-      }
-
-      // 3. Aspect-preserving fit into the photo box (no stretching).
-      img.Image canvas;
-      if (keepShape) {
-        canvas = _scaleDownInto(sourceImage, req.targetWidth, req.targetHeight);
-      } else {
-        final fitted = _fitInto(
-          sourceImage,
-          req.targetWidth,
-          photoH,
-          req.fitMode,
-        );
-        if (fitted.fill < 0.45) {
-          warnings.add(
-              'Your image fills only ${(fitted.fill * 100).round()}% of the box. '
-              'Crop it closer to the subject before uploading it here.');
-        }
-        canvas = img.Image(
-          width: req.targetWidth,
-          height: req.targetHeight,
-          numChannels: 3,
-        );
-        img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
-        img.compositeImage(canvas, fitted.image, dstX: 0, dstY: 0);
-
-        // 4. Name & Date slate in the reserved bottom strip
-        if (slateH > 0) {
-          _drawSlate(canvas, req, photoH, slateH);
-        }
-      }
-
-      // 5. 7-Step Binary Search on JPEG Quality (1..98)
-      // Safety margin: subtract 32 bytes from ceiling to guarantee that JFIF APP0
-      // injection (+18 B) and marker padding never push the file over maxKb * 1024.
-      final int maxBytes = req.maxKb * 1024;
-      final int minBytes = req.minKb * 1024;
-      final int maxSearchBytes = maxBytes > 32 ? (maxBytes - 32) : maxBytes;
-      ({int q, Uint8List? bytes}) search(
-          img.Image image, img.JpegChroma chroma) {
-        int low = 1;
-        int high = 98;
-        int q = 1;
-        Uint8List? best;
-        while (low <= high) {
-          final int mid = (low + high) >> 1;
-          final Uint8List candidate = Uint8List.fromList(
-            img.encodeJpg(image, quality: mid, chroma: chroma),
-          );
-          if (candidate.lengthInBytes <= maxSearchBytes) {
-            best = candidate;
-            q = mid;
-            low = mid + 1;
-          } else {
-            high = mid - 1;
-          }
-        }
-        return (q: q, bytes: best);
-      }
-
-      // Full-colour detail first; when the size limit is tight, 4:2:0 colour
-      // sampling frees bytes for a much higher quality setting.
-      ({int q, Uint8List? bytes}) bestFor(img.Image image) {
-        var found = search(image, img.JpegChroma.yuv444);
-        if (found.bytes == null || found.q < 75) {
-          final sub = search(image, img.JpegChroma.yuv420);
-          if (sub.bytes != null &&
-              (found.bytes == null || sub.q >= found.q + 5)) {
-            found = sub;
-          }
-        }
-        return found;
-      }
-
-      if (keepShape) {
-        // One probe encode at good quality: JPEG size grows roughly with the
-        // pixel count, so jump straight to about the right size instead of
-        // searching every step (keeps big phone photos fast).
-        final probe =
-            img.encodeJpg(canvas, quality: 60, chroma: img.JpegChroma.yuv420);
-        if (probe.length > maxSearchBytes) {
-          final k = math.sqrt(maxSearchBytes / probe.length) * 0.95;
-          if (k < 1) {
-            canvas = ImageQuality.resize(
-              canvas,
-              math.max(1, (canvas.width * k).round()),
-              math.max(1, (canvas.height * k).round()),
-            );
-          }
-        }
-      }
-      var found = bestFor(canvas);
-      if (keepShape) {
-        // Prefer fewer pixels over ugly compression: step the size down until
-        // the photo fits the KB limit at a quality that still looks clean.
-        const goodQuality = 60;
-        var current = canvas;
-        while ((found.bytes == null || found.q < goodQuality) &&
-            (current.width > 320 || current.height > 320)) {
-          final next = ImageQuality.resize(
-            current,
-            (current.width * 0.85).round().clamp(1, current.width),
-            (current.height * 0.85).round().clamp(1, current.height),
-          );
-          final trial = bestFor(next);
-          current = next;
-          if (trial.bytes != null &&
-              (found.bytes == null || trial.q >= found.q)) {
-            found = trial;
-            canvas = next;
-          }
-        }
-      }
-      final int bestQuality = found.q;
-      Uint8List? bestCandidate = found.bytes;
-
-      bool usedFallback = false;
-      if (bestCandidate == null) {
-        bestCandidate = Uint8List.fromList(
-            img.encodeJpg(canvas, quality: 1, chroma: img.JpegChroma.yuv420));
-        usedFallback = bestCandidate.lengthInBytes > maxBytes;
-      }
-      if (bestQuality < 40) {
-        warnings.add('The size limit forced heavy compression '
-            '(JPEG quality $bestQuality), so fine detail may look blocky. '
-            'A plainer background or a closer crop compresses better.');
-      }
-
-      // 6. Patch JFIF Header with exact 200 or 300 DPI
-      Uint8List dpiPatched = DpiAndPaddingPatcher.patchJfifDpiHeader(
-        bestCandidate,
-        req.targetDpi,
-      );
-
-      // 7. Upward Lossless JPEG Comment (0xFFFE) Byte Padding if < minBytes
-      int paddedBytes = 0;
-      if (dpiPatched.lengthInBytes < minBytes) {
-        final int targetFloorBytes = minBytes + ((maxBytes - minBytes) ~/ 4);
-        int needed = targetFloorBytes - dpiPatched.lengthInBytes;
-        if (needed < 4) needed = 4;
-        if (dpiPatched.lengthInBytes + needed <= maxBytes) {
-          dpiPatched = DpiAndPaddingPatcher.injectJpegCommentPadding(
-            dpiPatched,
-            needed,
-          );
-          paddedBytes = needed;
-        } else {
-          final int fallbackNeeded = maxBytes - dpiPatched.lengthInBytes;
-          if (fallbackNeeded >= 4) {
-            dpiPatched = DpiAndPaddingPatcher.injectJpegCommentPadding(
-              dpiPatched,
-              fallbackNeeded,
-            );
-            paddedBytes = fallbackNeeded;
-          }
-        }
-      }
-
-      return ShrinkResult(
-        outputBytes: dpiPatched,
-        appliedQuality: bestQuality,
-        paddedBytesCount: paddedBytes,
-        width: canvas.width,
-        height: canvas.height,
-        dpi: req.targetDpi,
-        durationMs: 0,
-        usedFallback: usedFallback,
-        qualityWarnings: warnings,
-      );
+      return shrinkDecodedSync(decoded, req);
     });
 
     sw.stop();
@@ -355,6 +146,227 @@ class ShrinkEngine {
       durationMs: sw.elapsedMilliseconds,
       usedFallback: result.usedFallback,
       qualityWarnings: result.qualityWarnings,
+    );
+  }
+
+  /// Synchronous pipeline operating on an already-decoded [decoded] image so
+  /// callers inside a worker isolate can avoid an intermediate PNG round-trip.
+  static ShrinkResult shrinkDecodedSync(img.Image decoded, ShrinkRequest req) {
+    if (req.targetWidth <= 0 || req.targetHeight <= 0) {
+      throw const ShrinkException(
+        ShrinkErrorCode.decodeCorrupt,
+        'Target dimensions must be greater than zero.',
+      );
+    }
+
+    // 0. Transparent PNG / RGBA Alpha Compositing
+    // Transparent signatures must be composited onto a pure white (#FFFFFF) background
+    // before resizing and JPEG encoding to prevent rendering as a solid black box.
+    img.Image sourceImage = decoded;
+    if (decoded.hasAlpha) {
+      final whiteBg = img.Image(
+        width: decoded.width,
+        height: decoded.height,
+        numChannels: 3,
+      );
+      img.fill(whiteBg, color: img.ColorRgb8(255, 255, 255));
+      img.compositeImage(whiteBg, decoded);
+      sourceImage = whiteBg;
+    }
+
+    final warnings = <String>[];
+
+    // 1. Reserve the bottom 18% for the Name & DOP slate (if any) so the
+    //    slate sits BELOW the photo instead of painting over the chin.
+    final bool keepShape = req.fitMode == FitMode.keepShape;
+    final int slateH = req.hasSlate && !keepShape
+        ? ShrinkEngine.slateHeightFor(req.targetHeight)
+        : 0;
+    final int photoH = req.targetHeight - slateH;
+
+    // 2. Paper clean-up (signatures, thumb impressions, declarations):
+    //    flatten shadows and whiten the paper at a working resolution, then
+    //    crop to the ink so a whole-page photo doesn't end up as a tiny
+    //    signature in the middle of a white box.
+    if (req.cleanWhitePaper) {
+      final longTarget = req.targetWidth > photoH ? req.targetWidth : photoH;
+      final workSide = (longTarget * 3).clamp(1200, 2000);
+      var work = ImageQuality.limitLongSide(sourceImage, workSide);
+      work = ImageQuality.cleanDocument(work);
+      if (req.fitMode == FitMode.contain) {
+        final b = ImageQuality.inkBounds(work);
+        if (b != null) {
+          work = img.copyCrop(work, x: b.x, y: b.y, width: b.w, height: b.h);
+        }
+      }
+      sourceImage = work;
+    }
+
+    // 3. Aspect-preserving fit into the photo box (no stretching).
+    img.Image canvas;
+    if (keepShape) {
+      canvas = _scaleDownInto(sourceImage, req.targetWidth, req.targetHeight);
+    } else {
+      final fitted = _fitInto(
+        sourceImage,
+        req.targetWidth,
+        photoH,
+        req.fitMode,
+      );
+      if (fitted.fill < 0.45) {
+        warnings.add(
+            'Your image fills only ${(fitted.fill * 100).round()}% of the box. '
+            'Crop it closer to the subject before uploading it here.');
+      }
+      canvas = img.Image(
+        width: req.targetWidth,
+        height: req.targetHeight,
+        numChannels: 3,
+      );
+      img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+      img.compositeImage(canvas, fitted.image, dstX: 0, dstY: 0);
+
+      // 4. Name & Date slate in the reserved bottom strip
+      if (slateH > 0) {
+        _drawSlate(canvas, req, photoH, slateH);
+      }
+    }
+
+    // 5. 7-Step Binary Search on JPEG Quality (1..98)
+    // Safety margin: subtract 32 bytes from ceiling to guarantee that JFIF APP0
+    // injection (+18 B) and marker padding never push the file over maxKb * 1024.
+    final int maxBytes = req.maxKb * 1024;
+    final int minBytes = req.minKb * 1024;
+    final int maxSearchBytes = maxBytes > 32 ? (maxBytes - 32) : maxBytes;
+    ({int q, Uint8List? bytes}) search(img.Image image, img.JpegChroma chroma) {
+      int low = 1;
+      int high = 98;
+      int q = 1;
+      Uint8List? best;
+      while (low <= high) {
+        final int mid = (low + high) >> 1;
+        final Uint8List candidate = Uint8List.fromList(
+          img.encodeJpg(image, quality: mid, chroma: chroma),
+        );
+        if (candidate.lengthInBytes <= maxSearchBytes) {
+          best = candidate;
+          q = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+      return (q: q, bytes: best);
+    }
+
+    // Full-colour detail first; when the size limit is tight, 4:2:0 colour
+    // sampling frees bytes for a much higher quality setting.
+    ({int q, Uint8List? bytes}) bestFor(img.Image image) {
+      var found = search(image, img.JpegChroma.yuv444);
+      if (found.bytes == null || found.q < 75) {
+        final sub = search(image, img.JpegChroma.yuv420);
+        if (sub.bytes != null &&
+            (found.bytes == null || sub.q >= found.q + 5)) {
+          found = sub;
+        }
+      }
+      return found;
+    }
+
+    if (keepShape) {
+      // One probe encode at good quality: JPEG size grows roughly with the
+      // pixel count, so jump straight to about the right size instead of
+      // searching every step (keeps big phone photos fast).
+      final probe =
+          img.encodeJpg(canvas, quality: 60, chroma: img.JpegChroma.yuv420);
+      if (probe.length > maxSearchBytes) {
+        final k = math.sqrt(maxSearchBytes / probe.length) * 0.95;
+        if (k < 1) {
+          canvas = ImageQuality.resize(
+            canvas,
+            math.max(1, (canvas.width * k).round()),
+            math.max(1, (canvas.height * k).round()),
+          );
+        }
+      }
+    }
+    var found = bestFor(canvas);
+    if (keepShape) {
+      // Prefer fewer pixels over ugly compression: step the size down until
+      // the photo fits the KB limit at a quality that still looks clean.
+      const goodQuality = 60;
+      var current = canvas;
+      while ((found.bytes == null || found.q < goodQuality) &&
+          (current.width > 320 || current.height > 320)) {
+        final next = ImageQuality.resize(
+          current,
+          (current.width * 0.85).round().clamp(1, current.width),
+          (current.height * 0.85).round().clamp(1, current.height),
+        );
+        final trial = bestFor(next);
+        current = next;
+        if (trial.bytes != null &&
+            (found.bytes == null || trial.q >= found.q)) {
+          found = trial;
+          canvas = next;
+        }
+      }
+    }
+    final int bestQuality = found.q;
+    Uint8List? bestCandidate = found.bytes;
+
+    bool usedFallback = false;
+    if (bestCandidate == null) {
+      bestCandidate = Uint8List.fromList(
+          img.encodeJpg(canvas, quality: 1, chroma: img.JpegChroma.yuv420));
+      usedFallback = bestCandidate.lengthInBytes > maxBytes;
+    }
+    if (bestQuality < 40) {
+      warnings.add('The size limit forced heavy compression '
+          '(JPEG quality $bestQuality), so fine detail may look blocky. '
+          'A plainer background or a closer crop compresses better.');
+    }
+
+    // 6. Patch JFIF Header with exact 200 or 300 DPI
+    Uint8List dpiPatched = DpiAndPaddingPatcher.patchJfifDpiHeader(
+      bestCandidate,
+      req.targetDpi,
+    );
+
+    // 7. Upward Lossless JPEG Comment (0xFFFE) Byte Padding if < minBytes
+    int paddedBytes = 0;
+    if (dpiPatched.lengthInBytes < minBytes) {
+      final int targetFloorBytes = minBytes + ((maxBytes - minBytes) ~/ 4);
+      int needed = targetFloorBytes - dpiPatched.lengthInBytes;
+      if (needed < 4) needed = 4;
+      if (dpiPatched.lengthInBytes + needed <= maxBytes) {
+        dpiPatched = DpiAndPaddingPatcher.injectJpegCommentPadding(
+          dpiPatched,
+          needed,
+        );
+        paddedBytes = needed;
+      } else {
+        final int fallbackNeeded = maxBytes - dpiPatched.lengthInBytes;
+        if (fallbackNeeded >= 4) {
+          dpiPatched = DpiAndPaddingPatcher.injectJpegCommentPadding(
+            dpiPatched,
+            fallbackNeeded,
+          );
+          paddedBytes = fallbackNeeded;
+        }
+      }
+    }
+
+    return ShrinkResult(
+      outputBytes: dpiPatched,
+      appliedQuality: bestQuality,
+      paddedBytesCount: paddedBytes,
+      width: canvas.width,
+      height: canvas.height,
+      dpi: req.targetDpi,
+      durationMs: 0,
+      usedFallback: usedFallback,
+      qualityWarnings: warnings,
     );
   }
 

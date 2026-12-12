@@ -48,8 +48,12 @@ hex values in widgets.
 - `SkeletonBox` / `HomeSkeleton` / `ListSkeleton` – loading placeholders.
 - `Pressable` – press-scale feedback on tiles.
 - `BootScreen` – continues the Android 12+ splash, then cross-fades into the app.
-- Home: `HomeHeader`, `ContinueSection` (progress ring), `PopularGrid`,
-  `QuickToolsRail`, `CategoryList`, `LegalFooter` (`lib/features/home/widgets/`).
+- Home: `HomeHeader` (search button), `PrivacyCard`, `ContinueSection` (progress ring),
+  `PopularTools` (grid of top on-device tools), `AdBannerSlot`, `PopularGrid`
+  (popular exam/ID portals), `CategoryList`, `LegalFooter`
+  (`lib/features/home/widgets/`).
+- Tools: `ToolsScreen` (`pdfTools`, `photoTools` on-device tools list,
+  `lib/features/tools/`).
 - Studio: `SpecCard`, `SourceButton`, `UploadList`, `OptionCard`
   (`lib/features/studio_editor/widgets/`), step labels while processing.
 - Result: `_ResultHero` (animated badge, "3.0 MB → 22.0 KB · 413 × 531 px"),
@@ -57,19 +61,26 @@ hex values in widgets.
 
 ## 4. Screens
 
-1. **Home** – gradient header with search, Continue card, popular portals, inline
-   banner, quick tools, categories, legal footer.
-2. **Portal** – checklist of slots with progress and the non-affiliation note.
-3. **Studio** – spec card, Camera / Gallery / Files, page list for PDF slots,
+Shell navigation has four bottom tabs: **Home · Tools · Vault · Settings**.
+
+1. **Home** – header ("SnapSpec · Private PDF & photo tools") with search,
+   Privacy card (links to **Privacy promise**), Continue card, Popular tools,
+   inline banner (hidden for Pro), Forms with exact size rules (popular portals +
+   category list), legal footer.
+2. **Tools** – full on-device PDF and Photo toolkit (13+ offline tools).
+3. **Portal** – checklist of slots with progress and the non-affiliation note.
+4. **Studio** – spec card, Camera / Gallery / Files, page list for PDF slots,
    options (name/date strip, paper clean-up, scanner look), one primary button.
    No ads on this screen.
-4. **Processing** (free users past the 3 monthly free uses) – the user's file,
+5. **Processing** (free users past the 3 monthly free uses) – the user's file,
    the current step and a short ad (interstitial, then a banner); the result
    waits at least 5 s only when an ad was shown; with no full-screen ad it
-   waits up to 5 s for the banner.
-5. **Result** – verdict, measured stats, preview, checks, Save / Share (free),
-   Keep in Vault.
-6. **Vault, Settings (SnapSpec Pro card first), Search, Quick tools, Pro.**
+   waits up to 5 s for the banner. Skipped entirely for SnapSpec Pro and
+   rewarded-ad tools (`JobGate`).
+6. **Result** – verdict, measured stats, preview, checks, Save / Share (free),
+   Keep in Vault (`VerificationReportScreen` / `ToolOutputScreen`).
+7. **Vault, Settings (SnapSpec Pro card first, Privacy choices / Privacy promise,
+   Appearance, Storage), Search, Quick tools, Pro (`ProScreen`).**
 
 ## 5. Rules
 
