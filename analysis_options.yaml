@@ -5,6 +5,7 @@ analyzer:
     todo: ignore
   exclude:
     - "**/*.g.dart"
+    - "test/benchmark/device/device_bench.dart" # imports git-ignored corpus_data.g.dart
 
 linter:
   rules:

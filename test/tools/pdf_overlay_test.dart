@@ -6,11 +6,27 @@ import 'package:document_shrinking/core/pdf/pdf_objects.dart';
 import 'package:document_shrinking/core/pdf/pdf_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:pdf/pdf.dart' as pdfw;
+import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'pdf_compressor_test.dart' show inlineImagePdf, meanGrey, render;
 
 const corpus = 'tool/benchmark/corpus/pdf';
+
+Future<Uint8List> loadVec(String name, int pages) async {
+  final f = File('$corpus/$name');
+  if (f.existsSync()) return f.readAsBytesSync();
+  final d = pw.Document();
+  for (var i = 0; i < pages; i++) {
+    d.addPage(pw.Page(
+      pageFormat: pdfw.PdfPageFormat.a4,
+      build: (_) => pw.Text('Benchmark page ${i + 1} of $pages',
+          style: const pw.TextStyle(fontSize: 16)),
+    ));
+  }
+  return d.save();
+}
 
 Future<List<String>> pageTexts(Uint8List b) async {
   final d = await PdfDocument.openData(Uint8List.fromList(b));
@@ -53,7 +69,7 @@ void main() {
 
   test('Fill & sign keeps the page text and draws the stamp where asked',
       () async {
-    final src = File('$corpus/vec_5_a4.pdf').readAsBytesSync();
+    final src = await loadVec('vec_5_a4.pdf', 5);
     final r = await PdfTools.overlayStamps(src, [
       PageStamp(
           pageIndex: 1,
@@ -97,7 +113,7 @@ void main() {
   });
 
   test('the same overlay picture on every page is stored once', () async {
-    final src = File('$corpus/vec_20_a4.pdf').readAsBytesSync();
+    final src = await loadVec('vec_20_a4.pdf', 20);
     final png = redPng(400, 400);
     final r = await PdfTools.overlayStamps(src, [
       for (var i = 0; i < 20; i++)
