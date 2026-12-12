@@ -275,8 +275,8 @@ class ToolScaffold extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primary,
                   foregroundColor: c.onPrimary,
-                  disabledBackgroundColor: c.primaryWash,
-                  disabledForegroundColor: c.mutedInk,
+                  disabledBackgroundColor: busy ? c.primary : c.primaryWash,
+                  disabledForegroundColor: busy ? c.onPrimary : c.mutedInk,
                   minimumSize: const Size.fromHeight(54),
                   shape:
                       const RoundedRectangleBorder(borderRadius: Radii.mdAll),
@@ -289,7 +289,7 @@ class ToolScaffold extends StatelessWidget {
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: c.mutedInk),
+                                strokeWidth: 2, color: c.onPrimary),
                           ),
                           const SizedBox(width: Space.md),
                           Flexible(
@@ -386,12 +386,49 @@ class AddFilesButton extends StatelessWidget {
 }
 
 void showToolSnack(BuildContext context, String text, {bool error = false}) {
+  if (!context.mounted) return;
   final c = AppColors.of(context);
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(text, style: error ? TextStyle(color: c.onPrimary) : null),
     backgroundColor: error ? c.danger : null,
     behavior: SnackBarBehavior.floating,
   ));
+}
+
+/// Bounded in-memory thumbnail cache shared across PDF screens.
+class PdfThumbCache {
+  PdfThumbCache._();
+  static const int _maxEntries = 48;
+  static final Map<String, Uint8List> _entries = <String, Uint8List>{};
+
+  static String _fingerprint(Uint8List b) {
+    var h = b.length;
+    if (b.isNotEmpty) {
+      final step = (b.length / 16).ceil();
+      for (var i = 0; i < b.length; i += step) {
+        h = (h * 31 + b[i]) & 0x7fffffff;
+      }
+      h = (h * 31 + b.last) & 0x7fffffff;
+    }
+    return '${b.length}_$h';
+  }
+
+  static String keyFor(Uint8List pdf, int page, int maxSide) =>
+      '${_fingerprint(pdf)}:$page:$maxSide';
+
+  static Uint8List? get(String key) {
+    final val = _entries.remove(key);
+    if (val != null) _entries[key] = val;
+    return val;
+  }
+
+  static void put(String key, Uint8List bytes) {
+    _entries.remove(key);
+    _entries[key] = bytes;
+    while (_entries.length > _maxEntries) {
+      _entries.remove(_entries.keys.first);
+    }
+  }
 }
 
 /// Rendered preview of one PDF page (rendered once, then cached).
@@ -413,12 +450,18 @@ class PdfPageThumb extends StatefulWidget {
 }
 
 class _PdfPageThumbState extends State<PdfPageThumb> {
+  late String _cacheKey =
+      PdfThumbCache.keyFor(widget.pdf, widget.page, widget.maxSide);
   late Future<Uint8List?> _future = _load();
 
   Future<Uint8List?> _load() async {
+    final hit = PdfThumbCache.get(_cacheKey);
+    if (hit != null) return hit;
     try {
-      return await PdfTools.thumbnail(widget.pdf, widget.page,
+      final png = await PdfTools.thumbnail(widget.pdf, widget.page,
           maxSide: widget.maxSide);
+      PdfThumbCache.put(_cacheKey, png);
+      return png;
     } catch (_) {
       return null;
     }
@@ -427,7 +470,10 @@ class _PdfPageThumbState extends State<PdfPageThumb> {
   @override
   void didUpdateWidget(PdfPageThumb old) {
     super.didUpdateWidget(old);
-    if (old.pdf != widget.pdf || old.page != widget.page) {
+    final nextKey =
+        PdfThumbCache.keyFor(widget.pdf, widget.page, widget.maxSide);
+    if (nextKey != _cacheKey) {
+      _cacheKey = nextKey;
       _future = _load();
     }
   }

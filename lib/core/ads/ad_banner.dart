@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -38,11 +40,20 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
   bool _loaded = false;
   AdSize? _shownSize;
   int? _requestedWidth;
+  int? _loadingWidth;
+  int _failures = 0;
+  Timer? _retryTimer;
 
   Future<void> _load(int width) async {
     final ads = ref.read(adServiceProvider);
-    if (!ads.canShowAds || _requestedWidth == width) return;
-    _requestedWidth = width;
+    if (width <= 0 ||
+        !ads.canShowAds ||
+        _requestedWidth == width ||
+        _loadingWidth == width) {
+      return;
+    }
+    _retryTimer?.cancel();
+    _loadingWidth = width;
     _ad?.dispose();
     _loaded = false;
 
@@ -54,6 +65,8 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
           AdSize.banner;
     }
     if (!mounted) return;
+    _requestedWidth = width;
+    _loadingWidth = null;
 
     final ad = BannerAd(
       adUnitId: ads.bannerUnitId,
@@ -61,6 +74,7 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (loaded) async {
+          _failures = 0;
           final platform = await (loaded as BannerAd).getPlatformAdSize();
           if (mounted) {
             setState(() {
@@ -72,7 +86,20 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
         },
         onAdFailedToLoad: (ad, _) {
           ad.dispose();
-          if (mounted) setState(() => _ad = null);
+          if (!mounted) return;
+          setState(() {
+            _ad = null;
+            _requestedWidth = null;
+            _loadingWidth = null;
+          });
+          if (_failures < 3) {
+            final delay = Duration(seconds: 10 * (_failures + 1));
+            _failures++;
+            _retryTimer?.cancel();
+            _retryTimer = Timer(delay, () {
+              if (mounted) _load(width);
+            });
+          }
         },
       ),
     );
@@ -82,6 +109,7 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     _ad?.dispose();
     super.dispose();
   }

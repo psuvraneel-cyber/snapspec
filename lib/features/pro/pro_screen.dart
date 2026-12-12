@@ -67,6 +67,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
   }
 
   Future<void> _load() async {
+    if (mounted) setState(() => _plans = null);
     final all = await _pro.plans();
     if (!mounted) return;
     setState(() {
@@ -234,11 +235,22 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_shown.isEmpty)
-              Text(
-                'SnapSpec Pro can\'t be bought right now. Make sure you are '
-                'online and the Google Play Store is installed and signed in, '
-                'then open this page again.',
-                style: AppText.body.copyWith(color: c.mutedInk),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'SnapSpec Pro can\'t be bought right now. Make sure you are '
+                    'online and the Google Play Store is installed and signed in, '
+                    'then try again.',
+                    style: AppText.body.copyWith(color: c.mutedInk),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  OutlinedButton.icon(
+                    onPressed: _working ? null : _load,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Try again'),
+                  ),
+                ],
               )
             else
               for (final p in _shown)

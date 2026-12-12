@@ -122,8 +122,11 @@ class FileInputValidator {
       ext = cleaned.substring(lastDot);
     }
 
-    // 4. Guard against Windows / Android device handles (CON, PRN, AUX, NUL, COM1-9, LPT1-9)
-    if (_windowsReservedNames.contains(stem.toUpperCase())) {
+    // 4. Guard against Windows / Android device handles (CON, PRN, AUX, NUL, COM1-9, LPT1-9),
+    // including stems with trailing dots/spaces (e.g., "CON..pdf", "aux .jpg").
+    final normalizedStem =
+        stem.replaceAll(RegExp(r'[.\s]+$'), '').toUpperCase();
+    if (_windowsReservedNames.contains(normalizedStem)) {
       stem = 'doc_$stem';
     }
 

@@ -160,19 +160,10 @@ class ShrinkEngine {
     }
 
     // 0. Transparent PNG / RGBA Alpha Compositing
-    // Transparent signatures must be composited onto a pure white (#FFFFFF) background
-    // before resizing and JPEG encoding to prevent rendering as a solid black box.
-    img.Image sourceImage = decoded;
-    if (decoded.hasAlpha) {
-      final whiteBg = img.Image(
-        width: decoded.width,
-        height: decoded.height,
-        numChannels: 3,
-      );
-      img.fill(whiteBg, color: img.ColorRgb8(255, 255, 255));
-      img.compositeImage(whiteBg, decoded);
-      sourceImage = whiteBg;
-    }
+    // Flatten onto pure white (#FFFFFF) using ImageQuality so 8-bit and 16-bit
+    // alpha images both render cleanly instead of black boxes.
+    img.Image sourceImage =
+        decoded.hasAlpha ? ImageQuality.flattenOnWhite(decoded) : decoded;
 
     final warnings = <String>[];
 
@@ -292,8 +283,8 @@ class ShrinkEngine {
     }
     var found = bestFor(canvas);
     if (keepShape) {
-      // Prefer fewer pixels over ugly compression: step the size down until
-      // the photo fits the KB limit at a quality that still looks clean.
+      // Prefer fewer pixels over ugly compression: step down cleanly while
+      // skipping full binary searches on scales that can't fit even at q=10.
       const goodQuality = 60;
       var current = canvas;
       while ((found.bytes == null || found.q < goodQuality) &&
@@ -303,8 +294,13 @@ class ShrinkEngine {
           (current.width * 0.85).round().clamp(1, current.width),
           (current.height * 0.85).round().clamp(1, current.height),
         );
-        final trial = bestFor(next);
         current = next;
+        final floorTrial =
+            img.encodeJpg(next, quality: 10, chroma: img.JpegChroma.yuv420);
+        if (floorTrial.length > maxSearchBytes && found.bytes != null) {
+          continue;
+        }
+        final trial = bestFor(next);
         if (trial.bytes != null &&
             (found.bytes == null || trial.q >= found.q)) {
           found = trial;

@@ -22,6 +22,17 @@ Future<Uint8List> cleanPaperJpeg(Uint8List jpg) => Isolate.run(() {
       return Uint8List.fromList(img.encodeJpg(clean, quality: 90));
     });
 
+Future<(Uint8List, int, int)?> _rotateJpeg90(Uint8List jpg) => Isolate.run(() {
+      final d = img.decodeJpg(jpg);
+      if (d == null) return null;
+      final rot = img.copyRotate(d, angle: 90);
+      return (
+        Uint8List.fromList(img.encodeJpg(rot, quality: 92)),
+        rot.width,
+        rot.height
+      );
+    });
+
 /// Mark the four corners of a photographed page; get it back flat.
 class StraightenScreen extends StatefulWidget {
   final PickedFile? initialPhoto;
@@ -38,6 +49,7 @@ class _StraightenScreenState extends State<StraightenScreen> {
   List<Pt> _corners = [];
   bool _clean = true;
   bool _busy = false;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -50,8 +62,16 @@ class _StraightenScreenState extends State<StraightenScreen> {
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
-  Future<void> _pick() async =>
-      _load(await ToolPickers.images(context, multiple: false, onError: _err));
+  Future<void> _pick() async {
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      await _load(
+          await ToolPickers.images(context, multiple: false, onError: _err));
+    } finally {
+      _picking = false;
+    }
+  }
 
   Future<void> _load(List<PickedFile> picked) async {
     if (!mounted || picked.isEmpty) return;
@@ -62,13 +82,48 @@ class _StraightenScreenState extends State<StraightenScreen> {
       return;
     }
     final (bytes, w, h) = prepared;
+    final detected = await Perspective.detectCornersFromBytes(bytes);
+    if (!mounted) return;
     setState(() {
       _photo = bytes;
       _name = picked.first.name;
       _w = w;
       _h = h;
-      _corners = Perspective.defaultCorners(w, h);
+      _corners = detected ?? Perspective.defaultCorners(w, h);
     });
+  }
+
+  Future<void> _autoDetect() async {
+    final p = _photo;
+    if (p == null || _busy) return;
+    final detected = await Perspective.detectCornersFromBytes(p);
+    if (!mounted) return;
+    if (detected == null) {
+      showToolSnack(context, 'Could not find clearer edges; adjust by hand.');
+      return;
+    }
+    setState(() => _corners = detected);
+  }
+
+  Future<void> _rotate90() async {
+    final p = _photo;
+    if (p == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final rot = await _rotateJpeg90(p);
+      if (rot == null || !mounted) return;
+      final (bytes, w, h) = rot;
+      final detected = await Perspective.detectCornersFromBytes(bytes);
+      if (!mounted) return;
+      setState(() {
+        _photo = bytes;
+        _w = w;
+        _h = h;
+        _corners = detected ?? Perspective.defaultCorners(w, h);
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   String? get _problem =>
@@ -150,6 +205,31 @@ class _StraightenScreenState extends State<StraightenScreen> {
                 corners: _corners,
                 onChanged: (c) => setState(() => _corners = c),
               ),
+              const SizedBox(height: Space.sm),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.auto_fix_high, size: 18),
+                    label: const Text('Auto-detect'),
+                    onPressed: _busy ? null : _autoDetect,
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.rotate_right, size: 18),
+                    label: const Text('Rotate 90°'),
+                    onPressed: _busy ? null : _rotate90,
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.restart_alt, size: 18),
+                    label: const Text('Reset corners'),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() =>
+                            _corners = Perspective.defaultCorners(_w, _h)),
+                  ),
+                ],
+              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Scanner look'),
@@ -172,7 +252,7 @@ class _StraightenScreenState extends State<StraightenScreen> {
   }
 }
 
-class _CornerEditor extends StatelessWidget {
+class _CornerEditor extends StatefulWidget {
   final Uint8List photo;
   final int imageWidth, imageHeight;
   final List<Pt> corners;
@@ -186,6 +266,11 @@ class _CornerEditor extends StatelessWidget {
     required this.onChanged,
   });
 
+  @override
+  State<_CornerEditor> createState() => _CornerEditorState();
+}
+
+class _CornerEditorState extends State<_CornerEditor> {
   static const _labels = [
     'Top left',
     'Top right',
@@ -193,12 +278,18 @@ class _CornerEditor extends StatelessWidget {
     'Bottom left'
   ];
 
+  int? _activeCorner;
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return LayoutBuilder(builder: (context, box) {
-      final scale = math.min(box.maxWidth / imageWidth, 440 / imageHeight);
-      final w = imageWidth * scale, h = imageHeight * scale;
+      final scale =
+          math.min(box.maxWidth / widget.imageWidth, 440 / widget.imageHeight);
+      final w = widget.imageWidth * scale, h = widget.imageHeight * scale;
+      final activePt =
+          _activeCorner == null ? null : widget.corners[_activeCorner!];
+      final loupeOnRight = activePt != null && activePt.x * scale < w * 0.5;
       return Center(
         child: SizedBox(
           width: w,
@@ -209,7 +300,7 @@ class _CornerEditor extends StatelessWidget {
               Positioned.fill(
                 child: RepaintBoundary(
                   child: Image.memory(
-                    photo,
+                    widget.photo,
                     fit: BoxFit.fill,
                     cacheHeight: 1320,
                     gaplessPlayback: true,
@@ -220,30 +311,78 @@ class _CornerEditor extends StatelessWidget {
                 child: IgnorePointer(
                   child: CustomPaint(
                     painter: _QuadPainter([
-                      for (final p in corners) Offset(p.x * scale, p.y * scale)
+                      for (final p in widget.corners)
+                        Offset(p.x * scale, p.y * scale)
                     ], c.primary),
                   ),
                 ),
               ),
+              if (activePt != null)
+                Positioned(
+                  top: 8,
+                  left: loupeOnRight ? null : 8,
+                  right: loupeOnRight ? 8 : null,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: c.surface,
+                        border: Border.all(color: c.primary, width: 2.5),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 36 - activePt.x * scale * 2.0,
+                            top: 36 - activePt.y * scale * 2.0,
+                            width: w * 2.0,
+                            height: h * 2.0,
+                            child: Image.memory(
+                              widget.photo,
+                              fit: BoxFit.fill,
+                              gaplessPlayback: true,
+                            ),
+                          ),
+                          Center(
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: c.primary, width: 1.5),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               for (var i = 0; i < 4; i++)
                 Positioned(
-                  left: corners[i].x * scale - 24,
-                  top: corners[i].y * scale - 24,
+                  left: widget.corners[i].x * scale - 24,
+                  top: widget.corners[i].y * scale - 24,
                   width: 48,
                   height: 48,
                   child: Semantics(
                     label: '${_labels[i]} corner',
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
+                      onPanStart: (_) => setState(() => _activeCorner = i),
+                      onPanEnd: (_) => setState(() => _activeCorner = null),
+                      onPanCancel: () => setState(() => _activeCorner = null),
                       onPanUpdate: (d) {
-                        final next = [...corners];
+                        final next = [...widget.corners];
                         next[i] = Pt(
-                          (corners[i].x + d.delta.dx / scale)
-                              .clamp(0.0, imageWidth.toDouble()),
-                          (corners[i].y + d.delta.dy / scale)
-                              .clamp(0.0, imageHeight.toDouble()),
+                          (widget.corners[i].x + d.delta.dx / scale)
+                              .clamp(0.0, widget.imageWidth.toDouble()),
+                          (widget.corners[i].y + d.delta.dy / scale)
+                              .clamp(0.0, widget.imageHeight.toDouble()),
                         );
-                        onChanged(next);
+                        widget.onChanged(next);
                       },
                       child: Center(
                         child: Container(
@@ -252,7 +391,7 @@ class _CornerEditor extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: c.primary.withValues(alpha: 0.85),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                            border: Border.all(color: c.onPrimary, width: 2),
                           ),
                         ),
                       ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../models/portal_preset.dart';
+import '../pdf/pdf_objects.dart';
 import 'dpi_header_patcher.dart';
 
 /// One row of the compliance report. [passed] is null for information only.
@@ -149,6 +150,13 @@ class ComplianceChecker {
     final tail = latin1.decode(b.sublist(tailStart));
     final valid = head == '%PDF-' && tail.contains('%%EOF');
     if (!valid) return (valid: false, pageCount: null);
+    try {
+      final parsed = PdfFile.parse(b);
+      final pages = parsed.pageRefs();
+      if (pages.isNotEmpty) return (valid: true, pageCount: pages.length);
+    } catch (_) {
+      // Encrypted or malformed xref: fall back to uncompressed /Type /Page scan.
+    }
     final text = latin1.decode(b);
     final count = RegExp(r'/Type\s*/Page(?![a-zA-Z])').allMatches(text).length;
     return (valid: true, pageCount: count > 0 ? count : null);

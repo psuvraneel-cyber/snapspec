@@ -261,7 +261,8 @@ void main() {
           createTestApp(repo: localRepo, home: const VaultHistoryScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Your Vault'), findsOneWidget);
-      expect(find.text('Preset: ${preset.presetId}'), findsOneWidget);
+      expect(find.text(preset.slotName), findsOneWidget);
+      expect(find.textContaining('Preset:'), findsNothing);
     });
 
     testWidgets(

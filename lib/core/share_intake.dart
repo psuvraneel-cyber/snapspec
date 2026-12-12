@@ -34,21 +34,26 @@ class ShareIntake {
   static Future<List<InputFile>> _read(List<dynamic>? raw) async {
     if (raw == null) return const [];
     final out = <InputFile>[];
+    Directory? batchDir;
     for (final item in raw) {
-      final map = Map<String, dynamic>.from(item as Map);
-      final file = File(map['path'] as String);
-      if (await file.exists()) {
-        out.add(InputFile(await file.readAsBytes(), map['name'] as String));
-        await deleteQuietly(file);
+      try {
+        final map = Map<String, dynamic>.from(item as Map);
+        final file = File(map['path'] as String);
+        batchDir ??= file.parent;
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          out.add(InputFile(bytes, map['name'] as String));
+          await deleteQuietly(file);
+        }
+      } catch (_) {
+        // Ignore a single vanished cache entry so other shared files survive.
       }
     }
-    // Remove the native copy folder once it is empty.
-    if (raw.isNotEmpty) {
-      final first = Map<String, dynamic>.from(raw.first as Map);
-      final dir = File(first['path'] as String).parent;
+    // Remove the native copy batch folder once it is empty.
+    if (batchDir != null) {
       try {
-        if (await dir.exists() && await dir.list().isEmpty) {
-          await dir.delete();
+        if (await batchDir.exists() && await batchDir.list().isEmpty) {
+          await batchDir.delete();
         }
       } catch (_) {
         // Cache folder cleanup is best-effort; Android clears cache anyway.

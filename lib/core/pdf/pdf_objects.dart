@@ -11,7 +11,7 @@
 // `List<Object?>` (array), `Map<String, Object?>` (dictionary, keys without
 // the slash) and [PdfStream].
 
-import 'dart:convert' show latin1;
+import 'dart:convert' show latin1, utf8;
 import 'dart:io' show ZLibDecoder, ZLibEncoder;
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -64,6 +64,9 @@ class PdfString {
         codes.add((b[i] << 8) | b[i + 1]);
       }
       return String.fromCharCodes(codes);
+    }
+    if (b.length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) {
+      return utf8.decode(b.sublist(3), allowMalformed: true);
     }
     return latin1.decode(b, allowInvalid: true);
   }
@@ -547,12 +550,101 @@ Uint8List _asciiHexDecode(Uint8List data) {
 Uint8List deflate(Uint8List data, {int level = 9}) =>
     Uint8List.fromList(ZLibEncoder(level: level).convert(data));
 
+Uint8List _lzwDecode(Uint8List data, Map<String, Object?>? parms) {
+  final early = (parms?['EarlyChange'] as int?) == 0 ? 0 : 1;
+  final out = BytesBuilder(copy: false);
+  final table = <Uint8List>[
+    for (var i = 0; i < 256; i++) Uint8List.fromList([i]),
+    Uint8List(0), // 256: Clear
+    Uint8List(0), // 257: EOD
+  ];
+  var codeBits = 9;
+  Uint8List? prev;
+  var pos = 0, bitBuf = 0, bitCount = 0;
+
+  int? nextCode() {
+    while (bitCount < codeBits) {
+      if (pos >= data.length) return null;
+      bitBuf = (bitBuf << 8) | data[pos++];
+      bitCount += 8;
+    }
+    bitCount -= codeBits;
+    final code = (bitBuf >> bitCount) & ((1 << codeBits) - 1);
+    bitBuf &= (1 << bitCount) - 1;
+    return code;
+  }
+
+  while (true) {
+    final code = nextCode();
+    if (code == null || code == 257) break;
+    if (code == 256) {
+      table.length = 258;
+      codeBits = 9;
+      prev = null;
+      continue;
+    }
+    final Uint8List entry;
+    if (code < table.length) {
+      entry = table[code];
+    } else if (code == table.length && prev != null) {
+      entry = Uint8List.fromList([...prev, prev[0]]);
+    } else {
+      break;
+    }
+    out.add(entry);
+    if (prev != null && table.length < 4096) {
+      table.add(Uint8List.fromList([...prev, entry[0]]));
+      if (table.length + early >= (1 << codeBits) && codeBits < 12) {
+        codeBits++;
+      }
+    }
+    prev = entry;
+  }
+  return out.takeBytes();
+}
+
+Uint8List _runLengthDecode(Uint8List data) {
+  final out = BytesBuilder(copy: false);
+  var i = 0;
+  while (i < data.length) {
+    final len = data[i++];
+    if (len == 128) break;
+    if (len < 128) {
+      final count = math.min(len + 1, data.length - i);
+      out.add(Uint8List.sublistView(data, i, i + count));
+      i += count;
+    } else {
+      if (i >= data.length) break;
+      final b = data[i++];
+      final count = 257 - len;
+      out.add(Uint8List(count)..fillRange(0, count, b));
+    }
+  }
+  return out.takeBytes();
+}
+
 Uint8List _unpredict(Uint8List data, Map<String, Object?>? parms) {
   final predictor = parms?['Predictor'];
-  if (predictor is! int || predictor < 10) return data;
+  if (predictor is! int) return data;
   final colors = (parms?['Colors'] as int?) ?? 1;
   final bpc = (parms?['BitsPerComponent'] as int?) ?? 8;
   final columns = (parms?['Columns'] as int?) ?? 1;
+  if (predictor == 2) {
+    if (bpc != 8) return data;
+    final rowLen = colors * columns;
+    if (rowLen <= 0) return data;
+    final out = Uint8List.fromList(data);
+    for (var rowStart = 0;
+        rowStart + rowLen <= out.length;
+        rowStart += rowLen) {
+      for (var i = colors; i < rowLen; i++) {
+        out[rowStart + i] =
+            (out[rowStart + i] + out[rowStart + i - colors]) & 0xFF;
+      }
+    }
+    return out;
+  }
+  if (predictor < 10) return data;
   final bpp = math.max(1, (colors * bpc + 7) ~/ 8);
   final rowLen = (colors * bpc * columns + 7) ~/ 8;
   final out = BytesBuilder(copy: false);
@@ -874,8 +966,8 @@ class PdfFile {
     return r is List<Object?> ? r : null;
   }
 
-  /// Decoded bytes of [s]. Only Flate (with PNG predictors) is supported;
-  /// anything else throws.
+  /// Decoded bytes of [s] (Flate/LZW with predictors, ASCII85, ASCIIHex,
+  /// RunLength). Throws [PdfObjectsException] for unsupported filters.
   Uint8List decodeStream(PdfStream s) => decodePdfStream(s, resolve);
 
   /// Page objects in order, as references.
@@ -921,6 +1013,11 @@ Uint8List decodePdfStream(PdfStream s, [Object? Function(Object?)? resolve]) {
     if (name.value == 'FlateDecode' || name.value == 'Fl') {
       data = _unpredict(
           _inflate(data), parm is Map<String, Object?> ? parm : null);
+    } else if (name.value == 'LZWDecode' || name.value == 'LZW') {
+      final pMap = parm is Map<String, Object?> ? parm : null;
+      data = _unpredict(_lzwDecode(data, pMap), pMap);
+    } else if (name.value == 'RunLengthDecode' || name.value == 'RL') {
+      data = _runLengthDecode(data);
     } else if (name.value == 'ASCII85Decode' || name.value == 'A85') {
       data = ascii85Decode(data);
     } else if (name.value == 'ASCIIHexDecode' || name.value == 'AHx') {
@@ -1356,9 +1453,23 @@ List<InlineImage> findInlineImages(Uint8List content) {
       } else {
         final eiAt = _findEI(content, dataStart, dict);
         if (eiAt < 0) break;
-        dataEnd = eiAt;
-        while (dataEnd > dataStart && _isWhite(content[dataEnd - 1])) {
-          dataEnd--;
+        final expected = _inlineExpectedRawBytes(dict);
+        if (expected != null &&
+            dataStart + expected <= eiAt &&
+            eiAt - (dataStart + expected) <= 2) {
+          dataEnd = dataStart + expected;
+        } else {
+          // Strip at most a single EOL delimiter before EI, never NUL (0x00)
+          // or arbitrary image payload bytes.
+          dataEnd = eiAt;
+          if (dataEnd - 2 >= dataStart &&
+              content[dataEnd - 2] == 0x0D &&
+              content[dataEnd - 1] == 0x0A) {
+            dataEnd -= 2;
+          } else if (dataEnd > dataStart &&
+              const {0x09, 0x0A, 0x0D, 0x20}.contains(content[dataEnd - 1])) {
+            dataEnd -= 1;
+          }
         }
         p.pos = eiAt + 2;
       }
@@ -1371,8 +1482,67 @@ List<InlineImage> findInlineImages(Uint8List content) {
   return out;
 }
 
+int? _inlineExpectedRawBytes(Map<String, Object?> dict) {
+  final f = dict['F'] ?? dict['Filter'];
+  if (f != null && (f is! List || f.isNotEmpty)) return null;
+  final w = dict['W'] ?? dict['Width'];
+  final h = dict['H'] ?? dict['Height'];
+  if (w is! int || h is! int || w <= 0 || h <= 0) return null;
+  final isMask = dict['IM'] == true || dict['ImageMask'] == true;
+  final bpcRaw = dict['BPC'] ?? dict['BitsPerComponent'];
+  final bpc = bpcRaw is int ? bpcRaw : (isMask ? 1 : 8);
+  int components = 1;
+  if (!isMask) {
+    final cs = dict['CS'] ?? dict['ColorSpace'];
+    final name = cs is PdfName ? cs.value : null;
+    components = switch (name) {
+      'DeviceRGB' || 'RGB' => 3,
+      'DeviceCMYK' || 'CMYK' => 4,
+      'DeviceGray' || 'G' || 'Indexed' || 'I' => 1,
+      _ => 0,
+    };
+    if (components == 0) return null;
+  }
+  final rowBytes = (w * components * bpc + 7) ~/ 8;
+  return rowBytes * h;
+}
+
+bool _looksLikeContentAfterEI(Uint8List c, int afterEi) {
+  var k = afterEi;
+  while (k < c.length && _isWhite(c[k])) {
+    k++;
+  }
+  if (k >= c.length) return true;
+  // Require printable ASCII PDF content syntax up to the next newline/operator
+  // or up to 24 bytes (stopping before any subsequent ID/stream payload).
+  final limit = math.min(c.length, k + 24);
+  for (var j = k; j < limit; j++) {
+    final b = c[j];
+    if (b < 0x09 || (b > 0x0D && b < 0x20) || b > 0x7E) return false;
+    // If another inline image starts cleanly right after `Q BI ...`, stop
+    // before its binary ID stream.
+    if (j >= k + 2 && c[j - 2] == 0x49 && c[j - 1] == 0x44 && _isWhite(b)) {
+      return true;
+    }
+  }
+  return true;
+}
+
 /// Position of the EI operator ending inline image data at [from].
 int _findEI(Uint8List c, int from, Map<String, Object?> dict) {
+  final expected = _inlineExpectedRawBytes(dict);
+  if (expected != null && from + expected + 2 <= c.length) {
+    for (var d = 0; d <= 2; d++) {
+      final p = from + expected + d;
+      if (p + 1 < c.length &&
+          c[p] == 0x45 &&
+          c[p + 1] == 0x49 &&
+          (p + 2 >= c.length || _isWhite(c[p + 2]))) {
+        return p;
+      }
+    }
+  }
+
   var start = from;
   final f = dict['F'] ?? dict['Filter'];
   final first = f is List ? (f.isEmpty ? null : f.first) : f;
@@ -1385,21 +1555,20 @@ int _findEI(Uint8List c, int from, Map<String, Object?> dict) {
         break;
       }
     }
+  } else if (first is PdfName &&
+      (first.value == 'AHx' || first.value == 'ASCIIHexDecode')) {
+    for (var i = from; i < c.length; i++) {
+      if (c[i] == 0x3E) {
+        start = i + 1;
+        break;
+      }
+    }
   }
   for (var i = start; i + 1 < c.length; i++) {
     if (c[i] != 0x45 || c[i + 1] != 0x49) continue; // "EI"
     if (i > from && !_isWhite(c[i - 1])) continue;
     if (i + 2 < c.length && !_isWhite(c[i + 2])) continue;
-    // What follows must look like content (operators), not binary data.
-    var ok = true;
-    for (var k = i + 2; k < c.length && k < i + 34; k++) {
-      final b = c[k];
-      if (b < 0x09 || (b > 0x0D && b < 0x20) || b > 0x7E) {
-        ok = false;
-        break;
-      }
-    }
-    if (ok) return i;
+    if (_looksLikeContentAfterEI(c, i + 2)) return i;
   }
   return -1;
 }

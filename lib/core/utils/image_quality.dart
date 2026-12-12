@@ -42,9 +42,11 @@ class ImageQuality {
     return bg;
   }
 
-  /// Removes EXIF metadata from [im] in place.
+  /// Removes EXIF, ICC profile, and embedded text chunks from [im] in place.
   static void stripMetadata(img.Image im) {
     if (im.hasExif) im.exif = img.ExifData();
+    im.iccProfile = null;
+    im.textData = null;
   }
 
   /// High-quality resize to exactly [w] x [h].
@@ -71,7 +73,8 @@ class ImageQuality {
     return out;
   }
 
-  /// Area-average downscale on raw bytes (exact fractional coverage).
+  /// Area-average downscale on raw bytes, streaming row-by-row with integer
+  /// weights so 12+ MP phone photos downscale in tens of kilobytes of RAM.
   static img.Image _boxDownscale(img.Image s, int w, int h) {
     final sw = s.width, sh = s.height;
     final src = s.toUint8List();
@@ -80,53 +83,81 @@ class ImageQuality {
     final dst = out.toUint8List();
     final dstStride = out.rowStride;
 
-    final sx = sw / w, sy = sh / h;
-    // Horizontal pass into a float buffer (h rows of source height sh).
-    final tmp = Float32List(w * 3 * sh);
-    for (var y = 0; y < sh; y++) {
-      final row = y * srcStride;
-      final trow = y * w * 3;
+    final fx = sw / w, fy = sh / h;
+    final c0 = Int32List(w),
+        cn = Int32List(w),
+        cwf = Int32List(w),
+        cwl = Int32List(w),
+        cwSum = Int32List(w);
+    for (var x = 0; x < w; x++) {
+      final a = x * fx;
+      final b = math.min(sw.toDouble(), (x + 1) * fx);
+      final s0 = a.floor().clamp(0, sw - 1);
+      final s1 = math.max(s0 + 1, math.min(sw, b.ceil()));
+      final n = s1 - s0;
+      final wf = math.max(1, ((math.min(b, s0 + 1.0) - a) * 256).round());
+      final wl = n > 1
+          ? math.max(1, ((math.min(b, s1.toDouble()) - (s1 - 1)) * 256).round())
+          : wf;
+      c0[x] = s0;
+      cn[x] = n;
+      cwf[x] = wf;
+      cwl[x] = wl;
+      cwSum[x] = n == 1 ? wf : wf + wl + (n - 2) * 256;
+    }
+
+    final row = Int32List(w * 3);
+    final acc = Int32List(w * 3);
+    var cached = -1;
+    void reduceRow(int r) {
+      if (r == cached) return;
+      cached = r;
+      final base = r * srcStride;
       for (var x = 0; x < w; x++) {
-        final x0 = x * sx, x1 = x0 + sx;
-        var r = 0.0, g = 0.0, b = 0.0;
-        var ix = x0.floor();
-        while (ix < x1 && ix < sw) {
-          final left = math.max(x0, ix.toDouble());
-          final right = math.min(x1, ix + 1.0);
-          final wgt = right - left;
-          final p = row + ix * 3;
-          r += src[p] * wgt;
-          g += src[p + 1] * wgt;
-          b += src[p + 2] * wgt;
-          ix++;
+        final n = cn[x];
+        var p = base + c0[x] * 3;
+        var sr = 0, sg = 0, sb = 0;
+        for (var k = 0; k < n; k++, p += 3) {
+          final wgt = k == 0 ? cwf[x] : (k == n - 1 ? cwl[x] : 256);
+          sr += src[p] * wgt;
+          sg += src[p + 1] * wgt;
+          sb += src[p + 2] * wgt;
         }
-        final t = trow + x * 3;
-        tmp[t] = r / sx;
-        tmp[t + 1] = g / sx;
-        tmp[t + 2] = b / sx;
+        final o = x * 3;
+        row[o] = sr;
+        row[o + 1] = sg;
+        row[o + 2] = sb;
       }
     }
-    // Vertical pass.
+
     for (var y = 0; y < h; y++) {
-      final y0 = y * sy, y1 = y0 + sy;
-      final drow = y * dstStride;
-      for (var x = 0; x < w; x++) {
-        var r = 0.0, g = 0.0, b = 0.0;
-        var iy = y0.floor();
-        while (iy < y1 && iy < sh) {
-          final top = math.max(y0, iy.toDouble());
-          final bottom = math.min(y1, iy + 1.0);
-          final wgt = bottom - top;
-          final t = iy * w * 3 + x * 3;
-          r += tmp[t] * wgt;
-          g += tmp[t + 1] * wgt;
-          b += tmp[t + 2] * wgt;
-          iy++;
+      final a = y * fy;
+      final b = math.min(sh.toDouble(), (y + 1) * fy);
+      final r0 = a.floor().clamp(0, sh - 1);
+      final r1 = math.max(r0 + 1, math.min(sh, b.ceil()));
+      final n = r1 - r0;
+      final wf = math.max(1, ((math.min(b, r0 + 1.0) - a) * 256).round());
+      final wl = n > 1
+          ? math.max(1, ((math.min(b, r1.toDouble()) - (r1 - 1)) * 256).round())
+          : wf;
+      final wySum = n == 1 ? wf : wf + wl + (n - 2) * 256;
+      acc.fillRange(0, acc.length, 0);
+      for (var k = 0; k < n; k++) {
+        reduceRow(math.min(sh - 1, r0 + k));
+        final wgt = k == 0 ? wf : (k == n - 1 ? wl : 256);
+        for (var i = 0; i < acc.length; i++) {
+          acc[i] += row[i] * wgt;
         }
-        final d = drow + x * 3;
-        dst[d] = (r / sy).round().clamp(0, 255);
-        dst[d + 1] = (g / sy).round().clamp(0, 255);
-        dst[d + 2] = (b / sy).round().clamp(0, 255);
+      }
+      final dstRow = y * dstStride;
+      for (var x = 0; x < w; x++) {
+        final norm = cwSum[x] * wySum;
+        final half = norm >> 1;
+        final ai = x * 3;
+        final di = dstRow + x * 3;
+        dst[di] = ((acc[ai] + half) ~/ norm).clamp(0, 255);
+        dst[di + 1] = ((acc[ai + 1] + half) ~/ norm).clamp(0, 255);
+        dst[di + 2] = ((acc[ai + 2] + half) ~/ norm).clamp(0, 255);
       }
     }
     return out;
@@ -192,35 +223,48 @@ class ImageQuality {
     final px = im.toUint8List();
     final stride = im.rowStride;
 
-    // --- 1. Paper level per block: the 90th-percentile luminance. ----------
+    // --- 1. Per-channel paper level per block (90th percentile): fixes both
+    // uneven shadows and warm/cool lighting casts so paper becomes neutral white.
     final block = math.max(8, (math.max(w, h) / 40).round());
     final bw = (w / block).ceil(), bh = (h / block).ceil();
-    final grid = Float64List(bw * bh);
-    final hist = Int32List(256);
+    final rGrid = Float64List(bw * bh);
+    final gGrid = Float64List(bw * bh);
+    final bGrid = Float64List(bw * bh);
+    final rHist = Int32List(256),
+        gHist = Int32List(256),
+        bHist = Int32List(256);
+
+    int percentile90(Int32List hist, int n) {
+      final target = (n * 0.9).floor();
+      var acc = 0;
+      for (var v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc > target) return v;
+      }
+      return 255;
+    }
+
     for (var by = 0; by < bh; by++) {
       for (var bx = 0; bx < bw; bx++) {
-        hist.fillRange(0, 256, 0);
+        rHist.fillRange(0, 256, 0);
+        gHist.fillRange(0, 256, 0);
+        bHist.fillRange(0, 256, 0);
         var n = 0;
         final yEnd = math.min(h, (by + 1) * block);
         final xEnd = math.min(w, (bx + 1) * block);
         for (var y = by * block; y < yEnd; y += 2) {
           for (var x = bx * block; x < xEnd; x += 2) {
             final i = y * stride + x * 3;
-            final l = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) ~/ 1000;
-            hist[l]++;
+            rHist[px[i]]++;
+            gHist[px[i + 1]]++;
+            bHist[px[i + 2]]++;
             n++;
           }
         }
-        final target = (n * 0.9).floor();
-        var acc = 0, level = 255;
-        for (var v = 0; v < 256; v++) {
-          acc += hist[v];
-          if (acc > target) {
-            level = v;
-            break;
-          }
-        }
-        grid[by * bw + bx] = level.toDouble();
+        final idx = by * bw + bx;
+        rGrid[idx] = percentile90(rHist, n).toDouble();
+        gGrid[idx] = percentile90(gHist, n).toDouble();
+        bGrid[idx] = percentile90(bHist, n).toDouble();
       }
     }
 
@@ -251,12 +295,18 @@ class ImageQuality {
       return out;
     }
 
-    var bg = pass(grid, true);
-    bg = pass(bg, false);
-    bg = pass(bg, false);
+    final rBg = pass(pass(pass(rGrid, true), false), false);
+    final gBg = pass(pass(pass(gGrid, true), false), false);
+    final bBg = pass(pass(pass(bGrid, true), false), false);
 
-    // --- 2 + 3. Normalise by local paper level and apply the tone curve. ---
-    // Lookup table: normalised value (0..255) -> output.
+    double sampleBg(
+        Float64List bg, int y0, int y1, double fy, int x0, int x1, double fx) {
+      final top = bg[y0 * bw + x0] * (1 - fx) + bg[y0 * bw + x1] * fx;
+      final bot = bg[y1 * bw + x0] * (1 - fx) + bg[y1 * bw + x1] * fx;
+      return top * (1 - fy) + bot * fy;
+    }
+
+    // --- 2 + 3. Normalise per channel by local paper level and apply LUT. ---
     const black = 0.10, white = 0.80, gamma = 1.25;
     final lut = Uint8List(256);
     for (var v = 0; v < 256; v++) {
@@ -267,7 +317,6 @@ class ImageQuality {
     }
 
     for (var y = 0; y < h; y++) {
-      // Bilinear position in the block grid (block centres).
       final gy = ((y + 0.5) / block - 0.5).clamp(0.0, bh - 1.0);
       final y0 = gy.floor(), y1 = math.min(bh - 1, y0 + 1);
       final fy = gy - y0;
@@ -275,15 +324,19 @@ class ImageQuality {
         final gx = ((x + 0.5) / block - 0.5).clamp(0.0, bw - 1.0);
         final x0 = gx.floor(), x1 = math.min(bw - 1, x0 + 1);
         final fx = gx - x0;
-        final top = bg[y0 * bw + x0] * (1 - fx) + bg[y0 * bw + x1] * fx;
-        final bot = bg[y1 * bw + x0] * (1 - fx) + bg[y1 * bw + x1] * fx;
-        final paper = math.max(40.0, top * (1 - fy) + bot * fy);
-        final scale = 255.0 / paper;
+        final pr = sampleBg(rBg, y0, y1, fy, x0, x1, fx);
+        final pg = sampleBg(gBg, y0, y1, fy, x0, x1, fx);
+        final pb = sampleBg(bBg, y0, y1, fy, x0, x1, fx);
+        final meanPaper = math.max(40.0, (pr + pg + pb) / 3.0);
+        final lo = math.max(40.0, meanPaper * 0.65);
+        final hi = math.max(lo, meanPaper * 1.35);
+        final sR = 255.0 / pr.clamp(lo, hi);
+        final sG = 255.0 / pg.clamp(lo, hi);
+        final sB = 255.0 / pb.clamp(lo, hi);
         final i = y * stride + x * 3;
-        for (var c = 0; c < 3; c++) {
-          final v = (px[i + c] * scale).round().clamp(0, 255);
-          px[i + c] = lut[v];
-        }
+        px[i] = lut[(px[i] * sR).round().clamp(0, 255)];
+        px[i + 1] = lut[(px[i + 1] * sG).round().clamp(0, 255)];
+        px[i + 2] = lut[(px[i + 2] * sB).round().clamp(0, 255)];
       }
     }
     return im;
@@ -354,10 +407,63 @@ class ImageQuality {
       }
     }
 
-    final top = first(rows, rowMin, rowMax),
-        bottom = last(rows, rowMin, rowMax);
-    final left = first(cols, colMin, colMax),
-        right = last(cols, colMin, colMax);
+    (int, int) trimmedSpan(Int32List a, int min, int max) {
+      var start = first(a, min, max);
+      var end = last(a, min, max);
+      if (start < 0 || end <= start) return (start, end);
+      var total = 0;
+      for (var i = start; i <= end; i++) {
+        if (isInk(a[i], min, max)) total += a[i];
+      }
+      if (total == 0) return (start, end);
+      final gapMin = math.max(12, (a.length * 0.12).round());
+      final speckCap = total * 0.02;
+
+      // Trim small isolated dust specks separated from the main ink by a wide gap.
+      while (start < end) {
+        var islandEnd = start;
+        var islandInk = 0;
+        while (islandEnd <= end && isInk(a[islandEnd], min, max)) {
+          islandInk += a[islandEnd];
+          islandEnd++;
+        }
+        var nextStart = islandEnd;
+        while (nextStart <= end && !isInk(a[nextStart], min, max)) {
+          nextStart++;
+        }
+        if (nextStart <= end &&
+            nextStart - islandEnd >= gapMin &&
+            islandInk < speckCap) {
+          start = nextStart;
+        } else {
+          break;
+        }
+      }
+
+      while (end > start) {
+        var islandStart = end;
+        var islandInk = 0;
+        while (islandStart >= start && isInk(a[islandStart], min, max)) {
+          islandInk += a[islandStart];
+          islandStart--;
+        }
+        var prevEnd = islandStart;
+        while (prevEnd >= start && !isInk(a[prevEnd], min, max)) {
+          prevEnd--;
+        }
+        if (prevEnd >= start &&
+            islandStart - prevEnd >= gapMin &&
+            islandInk < speckCap) {
+          end = prevEnd;
+        } else {
+          break;
+        }
+      }
+      return (start, end);
+    }
+
+    final (top, bottom) = trimmedSpan(rows, rowMin, rowMax);
+    final (left, right) = trimmedSpan(cols, colMin, colMax);
     if (top < 0 || left < 0 || bottom <= top || right <= left) return null;
 
     final bwid = right - left + 1, bhgt = bottom - top + 1;

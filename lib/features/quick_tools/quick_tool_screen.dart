@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
+import '../../models/input_file.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
 
@@ -19,14 +20,28 @@ enum QuickToolMode {
 /// Custom size for portals that are not in the catalogue.
 class QuickToolScreen extends StatefulWidget {
   final QuickToolMode mode;
+  final List<InputFile> initialFiles;
 
-  const QuickToolScreen({super.key, required this.mode});
+  const QuickToolScreen({
+    super.key,
+    required this.mode,
+    this.initialFiles = const [],
+  });
 
   @override
   State<QuickToolScreen> createState() => _QuickToolScreenState();
 }
 
 class _QuickToolScreenState extends State<QuickToolScreen> {
+  static const _quickKbPresets = [
+    (kb: 50, label: '50 KB'),
+    (kb: 100, label: '100 KB'),
+    (kb: 200, label: '200 KB'),
+    (kb: 500, label: '500 KB'),
+    (kb: 1024, label: '1 MB'),
+    (kb: 2048, label: '2 MB'),
+  ];
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _w;
   late final TextEditingController _h;
@@ -51,7 +66,7 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
     final sig = widget.mode == QuickToolMode.signature;
     _w = TextEditingController(text: sig ? '140' : '200');
     _h = TextEditingController(text: sig ? '60' : '230');
-    _minKb = TextEditingController(text: _isPdf ? '50' : '10');
+    _minKb = TextEditingController(text: '1');
     _maxKb = TextEditingController(text: _isPdf ? '300' : (sig ? '20' : '50'));
     if (_isPdf) _dpi = 150;
   }
@@ -100,17 +115,21 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
       requiresWhiteBgClean: widget.mode == QuickToolMode.signature,
     );
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => StudioEditorScreen(preset: preset),
+      builder: (_) => StudioEditorScreen(
+        preset: preset,
+        initialFiles: widget.initialFiles,
+      ),
     ));
   }
 
-  Widget _numberField(TextEditingController c, String label,
-      {String? suffix, int max = 10000}) {
+  Widget _numberField(TextEditingController ctrl, String label,
+      {String? suffix, int max = 10000, VoidCallback? onChanged}) {
     return TextFormField(
-      controller: c,
+      controller: ctrl,
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       style: AppType.numbers,
+      onChanged: onChanged == null ? null : (_) => onChanged(),
       decoration: InputDecoration(
         labelText: label,
         suffixText: suffix,
@@ -156,9 +175,13 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
             if (_showPixels) ...[
               Row(
                 children: [
-                  Expanded(child: _numberField(_w, 'Width', suffix: 'px')),
+                  Expanded(
+                      child:
+                          _numberField(_w, 'Width', suffix: 'px', max: 8000)),
                   const SizedBox(width: Space.md),
-                  Expanded(child: _numberField(_h, 'Height', suffix: 'px')),
+                  Expanded(
+                      child:
+                          _numberField(_h, 'Height', suffix: 'px', max: 8000)),
                 ],
               ),
               const SizedBox(height: Space.md),
@@ -170,8 +193,48 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
                         suffix: 'KB', max: 20000)),
                 const SizedBox(width: Space.md),
                 Expanded(
-                    child: _numberField(_maxKb, 'Max size',
-                        suffix: 'KB', max: 20000)),
+                    child: _numberField(
+                  _maxKb,
+                  'Max size',
+                  suffix: 'KB',
+                  max: 20000,
+                  onChanged: () => setState(() {}),
+                )),
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final p in _quickKbPresets)
+                  ChoiceChip(
+                    label: Text(
+                      p.label,
+                      style: AppText.caption.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: int.tryParse(_maxKb.text) == p.kb
+                            ? c.primary
+                            : c.ink,
+                      ),
+                    ),
+                    selected: int.tryParse(_maxKb.text) == p.kb,
+                    selectedColor: c.primaryWash,
+                    backgroundColor: c.surface,
+                    side: BorderSide(
+                      color: int.tryParse(_maxKb.text) == p.kb
+                          ? c.primary
+                          : c.border,
+                      width: c.borderWidth,
+                    ),
+                    onSelected: (_) => setState(() {
+                      _maxKb.text = '${p.kb}';
+                      final minVal = int.tryParse(_minKb.text) ?? 0;
+                      if (minVal <= 0 || minVal >= p.kb) {
+                        _minKb.text = '1';
+                      }
+                    }),
+                  ),
               ],
             ),
             const SizedBox(height: Space.md),

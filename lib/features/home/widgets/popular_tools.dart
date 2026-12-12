@@ -94,8 +94,14 @@ class PrivacyCard extends StatelessWidget {
         borderRadius: Radii.lgAll,
         onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const PrivacyPromiseScreen())),
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.all(Space.md),
+          decoration: BoxDecoration(
+            borderRadius: Radii.lgAll,
+            border: c.highContrast
+                ? c.cardBorder(c.verified)
+                : c.cardBorder(c.border),
+          ),
           child: Row(
             children: [
               Icon(Icons.verified_user_outlined, color: c.verified, size: 28),

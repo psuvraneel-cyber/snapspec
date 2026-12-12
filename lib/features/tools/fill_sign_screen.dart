@@ -1,11 +1,14 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/image_quality.dart';
 import 'stamp_renderer.dart';
 import 'tool_output_screen.dart';
 import '../../core/monetization/tool_tier.dart';
@@ -44,13 +47,19 @@ class FillSignScreen extends StatefulWidget {
 }
 
 class _FillSignScreenState extends State<FillSignScreen> {
+  static List<List<Offset>>? _lastSavedStrokes;
+
   PickedFile? _file;
   List<({double width, double height})> _sizes = [];
   int _page = 0;
   final Map<int, Uint8List> _renders = {};
   final List<PlacedStamp> _stamps = [];
+  final List<PlacedStamp> _redoStamps = [];
   PlacedStamp? _selected;
+  Color _ink = StampRenderer.ink;
+  bool _zoomMode = false;
   bool _busy = false;
+  bool _picking = false;
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
@@ -64,8 +73,14 @@ class _FillSignScreenState extends State<FillSignScreen> {
   }
 
   Future<void> _pick() async {
-    final picked = await ToolPickers.pdfs(context, onError: _err);
-    await _load(picked);
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked = await ToolPickers.pdfs(context, onError: _err);
+      await _load(picked);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _load(List<PickedFile> picked) async {
@@ -101,26 +116,71 @@ class _FillSignScreenState extends State<FillSignScreen> {
   double get _pageAspect =>
       _sizes.isEmpty ? 1 : _sizes[_page].width / _sizes[_page].height;
 
-  void _place(StampImage img, {double width = 0.35}) {
-    final s = PlacedStamp(_page, img, width: width);
+  void _place(StampImage image, {double width = 0.35}) {
+    final s = PlacedStamp(_page, image, width: width);
     // Keep it on the page.
     s.top = (0.45 - s.heightFor(_pageAspect) / 2).clamp(0.0, 1.0);
     setState(() {
+      _redoStamps.clear();
       _stamps.add(s);
       _selected = s;
     });
   }
 
   Future<void> _addSignature() async {
-    final strokes = await showDialog<List<List<Offset>>>(
-        context: context, builder: (_) => const _SignaturePad());
-    if (strokes == null) return;
-    final img = await StampRenderer.signature(strokes);
-    if (img == null) {
+    final res = await showDialog<({List<List<Offset>> strokes, Color ink})>(
+        context: context, builder: (_) => _SignaturePad(initialInk: _ink));
+    if (res == null) return;
+    final sigImg = await StampRenderer.signature(res.strokes, color: res.ink);
+    if (sigImg == null) {
       _err('Draw your signature first.');
       return;
     }
-    _place(img, width: 0.32);
+    _ink = res.ink;
+    _lastSavedStrokes = [
+      for (final s in res.strokes) [...s]
+    ];
+    _place(sigImg, width: 0.32);
+  }
+
+  Future<void> _reuseLastSignature() async {
+    final saved = _lastSavedStrokes;
+    if (saved == null) return;
+    final sigImg = await StampRenderer.signature(saved, color: _ink);
+    if (sigImg != null) _place(sigImg, width: 0.32);
+  }
+
+  Future<void> _addImageSignature() async {
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked =
+          await ToolPickers.images(context, multiple: false, onError: _err);
+      if (picked.isEmpty || !mounted) return;
+      final decoded = img.decodeImage(picked.first.bytes);
+      if (decoded == null) {
+        _err('This image could not be read.');
+        return;
+      }
+      final cleaned = ImageQuality.cleanDocument(decoded);
+      final rgba = img.Image(
+          width: cleaned.width, height: cleaned.height, numChannels: 4);
+      for (var y = 0; y < cleaned.height; y++) {
+        for (var x = 0; x < cleaned.width; x++) {
+          final p = cleaned.getPixel(x, y);
+          final lum = (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
+          if (lum > 225) {
+            rgba.setPixelRgba(x, y, 0, 0, 0, 0);
+          } else {
+            rgba.setPixelRgba(x, y, p.r.round(), p.g.round(), p.b.round(), 255);
+          }
+        }
+      }
+      final png = Uint8List.fromList(img.encodePng(rgba));
+      _place(StampImage(png, rgba.width, rgba.height), width: 0.32);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _addText() async {
@@ -148,16 +208,39 @@ class _FillSignScreenState extends State<FillSignScreen> {
     );
     ctrl.dispose();
     if (text == null || text.isEmpty) return;
-    _place(await StampRenderer.text(text), width: 0.3);
+    _place(await StampRenderer.text(text, color: _ink), width: 0.3);
   }
 
   Future<void> _addDate() async {
     final locale = ui.PlatformDispatcher.instance.locale;
-    _place(await StampRenderer.text(StampRenderer.today(locale)), width: 0.22);
+    _place(await StampRenderer.text(StampRenderer.today(locale), color: _ink),
+        width: 0.22);
   }
 
   Future<void> _addCheck() async =>
-      _place(await StampRenderer.check(), width: 0.05);
+      _place(await StampRenderer.check(color: _ink), width: 0.05);
+
+  void _undo() {
+    if (_stamps.isEmpty) return;
+    setState(() {
+      final last = _stamps.removeLast();
+      _redoStamps.add(last);
+      if (identical(_selected, last)) _selected = null;
+    });
+  }
+
+  void _redo() {
+    if (_redoStamps.isEmpty) return;
+    setState(() {
+      final item = _redoStamps.removeLast();
+      _stamps.add(item);
+      _selected = item;
+      if (item.page != _page) {
+        _page = item.page;
+        _render(_page);
+      }
+    });
+  }
 
   Future<void> _save() async {
     final f = _file;
@@ -247,6 +330,15 @@ class _FillSignScreenState extends State<FillSignScreen> {
                   avatar: const Icon(Icons.gesture, size: 18),
                   label: const Text('Signature'),
                   onPressed: _addSignature),
+              if (_lastSavedStrokes != null)
+                ActionChip(
+                    avatar: const Icon(Icons.replay, size: 18),
+                    label: const Text('Reuse last'),
+                    onPressed: _reuseLastSignature),
+              ActionChip(
+                  avatar: const Icon(Icons.image_outlined, size: 18),
+                  label: const Text('Sign photo'),
+                  onPressed: _addImageSignature),
               ActionChip(
                   avatar: const Icon(Icons.text_fields, size: 18),
                   label: const Text('Text'),
@@ -259,13 +351,61 @@ class _FillSignScreenState extends State<FillSignScreen> {
                   avatar: const Icon(Icons.check, size: 18),
                   label: const Text('Tick'),
                   onPressed: _addCheck),
+              FilterChip(
+                avatar: const Icon(Icons.zoom_in, size: 18),
+                label: Text(_zoomMode ? 'Done zoom' : 'Zoom'),
+                selected: _zoomMode,
+                onSelected: (v) => setState(() => _zoomMode = v),
+              ),
             ],
           ),
-          const SizedBox(height: Space.md),
+          if (_stamps.isNotEmpty || _redoStamps.isNotEmpty) ...[
+            const SizedBox(height: Space.xs),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Undo stamp',
+                  onPressed: _stamps.isNotEmpty ? _undo : null,
+                  icon: const Icon(Icons.undo),
+                ),
+                IconButton(
+                  tooltip: 'Redo stamp',
+                  onPressed: _redoStamps.isNotEmpty ? _redo : null,
+                  icon: const Icon(Icons.redo),
+                ),
+                const SizedBox(width: Space.xs),
+                Expanded(
+                  child: Text(
+                    _zoomMode
+                        ? 'Pinch to zoom, drag to pan page'
+                        : '${_stamps.length} item${_stamps.length == 1 ? '' : 's'} placed',
+                    style: AppText.caption.copyWith(color: c.mutedInk),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: Space.sm),
           if (render == null)
             const Padding(
               padding: EdgeInsets.all(Space.xxl),
               child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_zoomMode)
+            InteractiveViewer(
+              minScale: 1.0,
+              maxScale: 4.0,
+              child: _PageCanvas(
+                render: render,
+                pageAspect: _pageAspect,
+                stamps: [
+                  for (final s in _stamps)
+                    if (s.page == _page) s
+                ],
+                selected: _selected,
+                onSelect: (s) => setState(() => _selected = s),
+                onChanged: () => setState(() {}),
+              ),
             )
           else
             _PageCanvas(
@@ -393,9 +533,10 @@ class _PageCanvas extends StatelessWidget {
                 Positioned(
                   left: s.left * w,
                   top: s.top * h,
-                  width: s.width * w,
-                  height: s.heightFor(pageAspect) * h,
+                  width: math.max(48.0, s.width * w),
+                  height: math.max(48.0, s.heightFor(pageAspect) * h),
                   child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
                     onTap: () => onSelect(s),
                     onPanStart: (_) => onSelect(s),
                     onPanUpdate: (d) {
@@ -405,14 +546,21 @@ class _PageCanvas extends StatelessWidget {
                           0.0, (1 - s.heightFor(pageAspect)).clamp(0.0, 1.0));
                       onChanged();
                     },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: identical(s, selected)
-                            ? Border.all(color: c.primary, width: 2)
-                            : null,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(
+                        width: s.width * w,
+                        height: s.heightFor(pageAspect) * h,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: identical(s, selected)
+                                ? Border.all(color: c.primary, width: 2)
+                                : null,
+                          ),
+                          child: Image.memory(s.image.png,
+                              fit: BoxFit.fill, gaplessPlayback: true),
+                        ),
                       ),
-                      child: Image.memory(s.image.png,
-                          fit: BoxFit.fill, gaplessPlayback: true),
                     ),
                   ),
                 ),
@@ -426,7 +574,8 @@ class _PageCanvas extends StatelessWidget {
 
 /// Draw-with-your-finger signature pad.
 class _SignaturePad extends StatefulWidget {
-  const _SignaturePad();
+  final Color initialInk;
+  const _SignaturePad({this.initialInk = StampRenderer.ink});
 
   @override
   State<_SignaturePad> createState() => _SignaturePadState();
@@ -434,6 +583,7 @@ class _SignaturePad extends StatefulWidget {
 
 class _SignaturePadState extends State<_SignaturePad> {
   final List<List<Offset>> _strokes = [];
+  late Color _ink = widget.initialInk;
 
   @override
   Widget build(BuildContext context) {
@@ -442,25 +592,52 @@ class _SignaturePadState extends State<_SignaturePad> {
       title: const Text('Draw your signature'),
       contentPadding:
           const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.lg, 0),
-      content: SizedBox(
-        width: 340,
-        height: 180,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: c.border),
-            borderRadius: Radii.mdAll,
-          ),
-          child: GestureDetector(
-            onPanStart: (d) => setState(() => _strokes.add([d.localPosition])),
-            onPanUpdate: (d) =>
-                setState(() => _strokes.last.add(d.localPosition)),
-            child: CustomPaint(
-              painter: _PadPainter(_strokes),
-              size: Size.infinite,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 340,
+            height: 180,
+            child: ClipRRect(
+              borderRadius: Radii.mdAll,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: c.border),
+                  borderRadius: Radii.mdAll,
+                ),
+                child: ClipRect(
+                  child: GestureDetector(
+                    onPanStart: (d) =>
+                        setState(() => _strokes.add([d.localPosition])),
+                    onPanUpdate: (d) =>
+                        setState(() => _strokes.last.add(d.localPosition)),
+                    child: CustomPaint(
+                      painter: _PadPainter(_strokes, _ink),
+                      size: Size.infinite,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.sm,
+            children: [
+              ChoiceChip(
+                label: const Text('Blue ink'),
+                selected: _ink == StampRenderer.ink,
+                onSelected: (_) => setState(() => _ink = StampRenderer.ink),
+              ),
+              ChoiceChip(
+                label: const Text('Black ink'),
+                selected: _ink == Colors.black,
+                onSelected: (_) => setState(() => _ink = Colors.black),
+              ),
+            ],
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -472,7 +649,7 @@ class _SignaturePadState extends State<_SignaturePad> {
         FilledButton(
             onPressed: _strokes.isEmpty
                 ? null
-                : () => Navigator.pop(context, _strokes),
+                : () => Navigator.pop(context, (strokes: _strokes, ink: _ink)),
             child: const Text('Use')),
       ],
     );
@@ -481,12 +658,13 @@ class _SignaturePadState extends State<_SignaturePad> {
 
 class _PadPainter extends CustomPainter {
   final List<List<Offset>> strokes;
-  _PadPainter(this.strokes);
+  final Color ink;
+  _PadPainter(this.strokes, this.ink);
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = StampRenderer.ink
+      ..color = ink
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;

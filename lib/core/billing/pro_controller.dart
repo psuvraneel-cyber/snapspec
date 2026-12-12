@@ -49,7 +49,7 @@ class ProController {
     final current = _ref.read(entitlementProvider);
     _ref.read(entitlementProvider.notifier).confirmed(
           active: active,
-          plan: active ? current.plan : null,
+          plan: active ? (current.plan ?? _buying) : null,
         );
   }
 
@@ -64,11 +64,18 @@ class ProController {
   }
 
   void _onUpdate(PurchaseUpdate u) {
+    // Reset to null first so repeated identical outcomes (for example cancelling
+    // two attempts in a row) always notify listeners.
+    if (lastUpdate.value == u) lastUpdate.value = null;
     lastUpdate.value = u;
     if (u.state == PurchaseState.active) {
       _ref
           .read(entitlementProvider.notifier)
           .confirmed(active: true, plan: _buying);
+      _buying = null;
+    } else if (u.state == PurchaseState.cancelled ||
+        u.state == PurchaseState.failed) {
+      _buying = null;
     }
   }
 

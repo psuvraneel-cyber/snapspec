@@ -37,15 +37,31 @@ class SettingsStore implements SettingsStoreBase {
   Future<File> _file() async =>
       File('${(await _dir()).path}${Platform.pathSeparator}settings.json');
 
-  @override
-  Future<Map<String, dynamic>> load() async {
+  Map<String, dynamic>? _cached;
+
+  Future<Map<String, dynamic>?> _readJsonFile(File f) async {
     try {
-      final f = await _file();
-      if (!await f.exists()) return {};
+      if (!await f.exists()) return null;
       return jsonDecode(await f.readAsString()) as Map<String, dynamic>;
     } catch (_) {
-      return {};
+      return null;
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> load() async {
+    final f = await _file();
+    final primary = await _readJsonFile(f);
+    if (primary != null) {
+      _cached = Map<String, dynamic>.of(primary);
+      return primary;
+    }
+    final backup = await _readJsonFile(File('${f.path}.bak'));
+    if (backup != null) {
+      _cached = Map<String, dynamic>.of(backup);
+      return backup;
+    }
+    return _cached != null ? Map<String, dynamic>.of(_cached!) : {};
   }
 
   /// Saves run one after another, so two quick saves (for example the theme
@@ -59,12 +75,17 @@ class SettingsStore implements SettingsStoreBase {
   Future<void> _write(Map<String, dynamic> values) async {
     try {
       final f = await _file();
-      final current = await load();
+      final current = Map<String, dynamic>.of(_cached ?? await load());
       current.addAll(values);
+      _cached = Map<String, dynamic>.of(current);
+      final encoded = jsonEncode(current);
+      // Keep a backup copy so a transient read failure never wipes settings.
+      final bak = File('${f.path}.bak');
+      await bak.writeAsString(encoded, flush: true);
       // Write a temporary file and rename it, so a crash mid-write never
       // leaves a half-written settings file.
       final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(jsonEncode(current), flush: true);
+      await tmp.writeAsString(encoded, flush: true);
       await tmp.rename(f.path);
     } catch (_) {
       // Settings are a convenience; never crash on write failure.

@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../core/pdf/page_ranges.dart';
 import '../../core/pdf/pdf_tools.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import 'tool_output_screen.dart';
 import '../../core/monetization/tool_tier.dart';
 import '../pro/job_gate.dart';
 import 'widgets/tool_common.dart';
 
-/// Turns PDF pages into JPG images.
+/// Turns PDF pages into JPG or PNG images.
 class PdfToImagesScreen extends StatefulWidget {
   /// Starts with this PDF loaded (share intake and tests).
   final PickedFile? initialFile;
@@ -22,9 +23,11 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
   PickedFile? _file;
   int _pages = 0;
   int _dpi = 150;
+  bool _png = false;
   final _ranges = TextEditingController();
   String? _error;
   bool _busy = false;
+  bool _picking = false;
   String _stage = '';
 
   /// Converting more pages than this at once would use too much memory.
@@ -48,8 +51,14 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
   }
 
   Future<void> _pick() async {
-    final picked = await ToolPickers.pdfs(context, onError: _err);
-    await _load(picked);
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked = await ToolPickers.pdfs(context, onError: _err);
+      await _load(picked);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _load(List<PickedFile> picked) async {
@@ -103,23 +112,35 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       return;
     }
     try {
-      final jpgs = await PdfTools.renderPages(f.bytes, dpi: _dpi, pages: pages);
       final base = (f.name.toLowerCase().endsWith('.pdf')
               ? f.name.substring(0, f.name.length - 4)
               : f.name)
           .replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
+      final outs = <ToolOutput>[];
+      if (_png) {
+        final maxSide = (_dpi * 12).clamp(900, 3600);
+        for (var i = 0; i < pages.length; i++) {
+          final pngBytes =
+              await PdfTools.thumbnail(f.bytes, pages[i], maxSide: maxSide);
+          outs.add(ToolOutput(
+              '${base}_page_${pages[i] + 1}.png', pngBytes, 'image/png'));
+        }
+      } else {
+        final jpgs =
+            await PdfTools.renderPages(f.bytes, dpi: _dpi, pages: pages);
+        for (var i = 0; i < jpgs.length; i++) {
+          outs.add(ToolOutput(
+              '${base}_page_${pages[i] + 1}.jpg', jpgs[i], 'image/jpeg'));
+        }
+      }
       if (!mounted) return;
       await pass.deliver(
         context,
         (_) => ToolOutputScreen(
           title: 'Images',
           summary:
-              '${jpgs.length} page${jpgs.length == 1 ? '' : 's'} as JPG ($_dpi DPI)',
-          outputs: [
-            for (var i = 0; i < jpgs.length; i++)
-              ToolOutput(
-                  '${base}_page_${pages[i] + 1}.jpg', jpgs[i], 'image/jpeg'),
-          ],
+              '${outs.length} page${outs.length == 1 ? '' : 's'} as ${_png ? 'PNG' : 'JPG'} ($_dpi DPI)',
+          outputs: outs,
         ),
       );
     } on PdfToolException catch (e) {
@@ -132,12 +153,36 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
     }
   }
 
+  Set<int> _selectedPages() {
+    if (_pages <= 0) return {};
+    try {
+      return PageRanges.parse(_ranges.text, _pages).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  void _togglePage(int zeroBased) {
+    final selected = _selectedPages();
+    if (selected.contains(zeroBased)) {
+      selected.remove(zeroBased);
+    } else {
+      selected.add(zeroBased);
+    }
+    final sorted = selected.toList()..sort();
+    setState(() {
+      _ranges.text = PageRanges.label(sorted);
+      _error = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final f = _file;
     return ToolScaffold(
       title: 'PDF to images',
-      primaryLabel: 'Convert to JPG',
+      primaryLabel: 'Convert to ${_png ? 'PNG' : 'JPG'}',
       onPrimary: f == null ? null : _run,
       busy: _busy,
       busyLabel: _stage,
@@ -147,7 +192,7 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
           AddFilesButton(
             icon: Icons.image_outlined,
             label: 'Pick a PDF',
-            caption: 'Each page becomes a JPG image.',
+            caption: 'Each page becomes a JPG or PNG image.',
             onTap: _pick,
           )
         else ...[
@@ -179,13 +224,49 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
                 ),
                 onChanged: (_) => setState(() => _error = null),
               ),
+              if (_pages > 1 && _pages <= 20) ...[
+                const SizedBox(height: Space.sm),
+                Text('Tap pages to toggle:',
+                    style: AppText.caption.copyWith(color: c.mutedInk)),
+                const SizedBox(height: Space.xs),
+                Wrap(
+                  spacing: Space.xs,
+                  runSpacing: Space.xs,
+                  children: [
+                    for (var p = 0; p < _pages; p++)
+                      FilterChip(
+                        label: Text('${p + 1}'),
+                        selected: _selectedPages().contains(p),
+                        onSelected: (_) => _togglePage(p),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
           ToolCard(
-            title: 'Quality',
+            title: 'Format & quality',
             children: [
               Wrap(
                 spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  ChoiceChip(
+                    label: const Text('JPG (smaller)'),
+                    selected: !_png,
+                    onSelected: (_) => setState(() => _png = false),
+                  ),
+                  ChoiceChip(
+                    label: const Text('PNG (crisp text)'),
+                    selected: _png,
+                    onSelected: (_) => setState(() => _png = true),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
                 children: [
                   for (final (dpi, label) in const [
                     (100, 'Small (100 DPI)'),

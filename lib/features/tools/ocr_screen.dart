@@ -33,6 +33,9 @@ class OcrScreen extends StatefulWidget {
 
 class _OcrScreenState extends State<OcrScreen> {
   final List<OcrPage> _pages = [];
+  final TextEditingController _editCtrl = TextEditingController();
+  bool _editMode = false;
+  String? _editedText;
   bool _busy = false;
   String _stage = '';
 
@@ -48,9 +51,16 @@ class _OcrScreenState extends State<OcrScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _editCtrl.dispose();
+    super.dispose();
+  }
+
   void _err(String m) => showToolSnack(context, m, error: true);
 
-  String get _text => SearchablePdf.plainText(_pages);
+  String get _rawText => SearchablePdf.plainText(_pages);
+  String get _text => _editMode ? _editCtrl.text : (_editedText ?? _rawText);
 
   Future<void> _read(List<PickedFile> images) async {
     if (images.isEmpty || !mounted) return;
@@ -94,6 +104,7 @@ class _OcrScreenState extends State<OcrScreen> {
   }
 
   Future<void> _addFrom(String source) async {
+    if (_busy) return;
     List<PickedFile> images;
     if (source == 'scan') {
       images = await ToolPickers.scan(onError: _err);
@@ -102,6 +113,12 @@ class _OcrScreenState extends State<OcrScreen> {
     } else {
       final pdfs = await ToolPickers.pdfs(context, onError: _err);
       if (pdfs.isEmpty) return;
+      if (mounted) {
+        setState(() {
+          _busy = true;
+          _stage = 'Reading PDF pages…';
+        });
+      }
       try {
         final n =
             await PdfTools.pageCount(pdfs.first.bytes, name: pdfs.first.name);
@@ -116,7 +133,13 @@ class _OcrScreenState extends State<OcrScreen> {
       } on PdfToolException catch (e) {
         _err(e.message);
         return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
       }
+    }
+    if (images.isNotEmpty) {
+      _editMode = false;
+      _editedText = null;
     }
     await _read(images);
   }
@@ -212,30 +235,101 @@ class _OcrScreenState extends State<OcrScreen> {
           Text(
               'Works best with printed text in English and other Latin-alphabet languages.',
               style: AppText.caption.copyWith(color: c.mutedInk)),
-        ] else
+        ] else ...[
           ToolCard(
             title:
                 'Text found (${_pages.length} page${_pages.length == 1 ? '' : 's'})',
             children: [
-              Container(
-                constraints: const BoxConstraints(maxHeight: 360),
-                width: double.infinity,
-                padding: const EdgeInsets.all(Space.md),
-                decoration: BoxDecoration(
-                    color: c.canvas,
-                    borderRadius: Radii.mdAll,
-                    border: c.cardBorder()),
-                child: SingleChildScrollView(
-                  child: SelectableText(
-                    text.trim().isEmpty ? 'No text found.' : text,
-                    style: AppText.body.copyWith(color: c.ink),
+              SizedBox(
+                height: 82,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _pages.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: Space.sm),
+                  itemBuilder: (context, i) => Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: Radii.smAll,
+                        child: Image.memory(
+                          _pages[i].imageBytes,
+                          width: 58,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          cacheWidth: 160,
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: InkWell(
+                          onTap: () => setState(() {
+                            _pages.removeAt(i);
+                            _editedText = null;
+                            if (_editMode) _editCtrl.text = _rawText;
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              borderRadius: Radii.smAll,
+                            ),
+                            child: Icon(Icons.close, size: 14, color: c.danger),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(height: Space.sm),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
+              if (SearchablePdf.countUnsupportedRunes(_pages) > 0) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: Space.sm),
+                  padding: const EdgeInsets.all(Space.sm),
+                  decoration: BoxDecoration(
+                    color: c.warningWash,
+                    borderRadius: Radii.smAll,
+                    border: c.cardBorder(c.warning),
+                  ),
+                  child: Text(
+                    'Some characters aren\'t Latin-1 and will become "?" in the searchable PDF text layer. Copy or share the .txt file above to keep every character.',
+                    style: AppText.caption.copyWith(color: c.ink),
+                  ),
+                ),
+              ],
+              if (_editMode)
+                TextField(
+                  controller: _editCtrl,
+                  maxLines: 10,
+                  minLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Edit extracted text',
+                    border: OutlineInputBorder(),
+                  ),
+                )
+              else
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 360),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(Space.md),
+                  decoration: BoxDecoration(
+                      color: c.canvas,
+                      borderRadius: Radii.mdAll,
+                      border: c.cardBorder()),
+                  child: SingleChildScrollView(
+                    child: SelectableText(
+                      text.trim().isEmpty ? 'No text found.' : text,
+                      style: AppText.body.copyWith(color: c.ink),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: Space.sm),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  OutlinedButton.icon(
                     onPressed: text.trim().isEmpty
                         ? null
                         : () async {
@@ -245,24 +339,44 @@ class _OcrScreenState extends State<OcrScreen> {
                             }
                           },
                     style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48)),
+                        minimumSize: const Size(120, 48)),
                     icon: const Icon(Icons.copy),
                     label: const Text('Copy text'),
                   ),
-                ),
-                const SizedBox(width: Space.sm),
-                Expanded(
-                  child: OutlinedButton.icon(
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() {
+                      if (_editMode) {
+                        _editedText = _editCtrl.text;
+                        _editMode = false;
+                      } else {
+                        _editCtrl.text = _editedText ?? _rawText;
+                        _editMode = true;
+                      }
+                    }),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(110, 48)),
+                    icon: Icon(_editMode ? Icons.check : Icons.edit_outlined),
+                    label: Text(_editMode ? 'Done edit' : 'Edit text'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _addFrom('photos'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(120, 48)),
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const Text('Add photos'),
+                  ),
+                  OutlinedButton.icon(
                     onPressed: () => _addFrom('scan'),
                     style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48)),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add pages'),
+                        minimumSize: const Size(120, 48)),
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: const Text('Add scan'),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ],
           ),
+        ],
       ],
     );
   }

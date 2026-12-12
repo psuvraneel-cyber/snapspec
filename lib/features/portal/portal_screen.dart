@@ -1,21 +1,197 @@
 import 'package:flutter/material.dart';
-import '../../core/ads/ad_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../core/ads/ad_banner.dart';
+import '../../core/database/document_repository.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/temp_files.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
+import '../../models/document_models.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
+import '../tools/widgets/tool_common.dart';
 
 /// One portal as a checklist: every required document with its status.
 class PortalScreen extends ConsumerWidget {
   final String portalName;
 
   const PortalScreen({super.key, required this.portalName});
+
+  Future<void> _sharePortalPack(
+    BuildContext context,
+    DocumentRepository repo,
+    List<PortalPreset> slots,
+  ) async {
+    final c = AppColors.of(context);
+    final files = <(String, List<int>)>[];
+    final mimes = <String>[];
+    for (final s in slots) {
+      final v = _latestForSlot(repo, s.presetId);
+      if (v == null) continue;
+      final bytes = await repo.readOutput(v);
+      if (bytes == null) continue;
+      final ext = v.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
+      final safe = s.presetId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      files.add(('${safe}_snapspec.$ext', bytes));
+      mimes.add(v.outputMimeType);
+    }
+    if (files.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No fitted files are available to share yet.'),
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+      return;
+    }
+    try {
+      final written = await TempFiles.writeManyForShare(files);
+      await Share.shareXFiles([
+        for (var i = 0; i < written.length; i++)
+          XFile(written[i].path, mimeType: mimes[i]),
+      ], text: '$portalName documents');
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            'Could not share pack: $e',
+            style: TextStyle(color: c.onPrimary),
+          ),
+          backgroundColor: c.danger,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    }
+  }
+
+  static DocumentVersion? _latestForSlot(
+      DocumentRepository repo, String presetId) {
+    for (final v in repo.allVersions) {
+      if (v.presetId == presetId) return v;
+    }
+    return null;
+  }
+
+  Future<void> _openSlotActions(
+    BuildContext context,
+    DocumentRepository repo,
+    PortalPreset slot,
+    DocumentVersion version,
+  ) async {
+    final c = AppColors.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: c.surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.visibility_outlined, color: c.primary),
+              title: const Text('View saved file'),
+              subtitle: Text(
+                  '${version.outputSizeKb.toStringAsFixed(1)} KB · ${version.complianceStatus == 'PASSED' ? 'Passed' : 'Needs check'}'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final bytes = await repo.readOutput(version);
+                if (!context.mounted) return;
+                if (bytes == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Saved file is no longer on this device.'),
+                    behavior: SnackBarBehavior.floating,
+                  ));
+                  return;
+                }
+                showDialog<void>(
+                  context: context,
+                  builder: (dctx) => Dialog(
+                    backgroundColor: c.surface,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                              Space.lg, Space.md, Space.sm, Space.xs),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  slot.slotName,
+                                  style:
+                                      AppText.bodyStrong.copyWith(color: c.ink),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Close',
+                                icon: const Icon(Icons.close),
+                                onPressed: () => Navigator.pop(dctx),
+                              ),
+                            ],
+                          ),
+                        ),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                              maxHeight: 420, maxWidth: 360),
+                          child: Padding(
+                            padding: const EdgeInsets.all(Space.md),
+                            child: version.outputMimeType == 'application/pdf'
+                                ? PdfPageThumb(
+                                    pdf: bytes, page: 0, maxSide: 520)
+                                : InteractiveViewer(
+                                    minScale: 1,
+                                    maxScale: 4,
+                                    child: Image.memory(bytes,
+                                        fit: BoxFit.contain),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.share_outlined, color: c.primary),
+              title: const Text('Share saved file'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final bytes = await repo.readOutput(version);
+                if (bytes == null || !context.mounted) return;
+                final ext =
+                    version.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
+                final file = await TempFiles.writeForShare(
+                    '${slot.presetId}.$ext', bytes);
+                await Share.shareXFiles(
+                  [XFile(file.path, mimeType: version.outputMimeType)],
+                  text: '${slot.portalName} - ${slot.slotName}',
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.tune, color: c.primary),
+              title: const Text('Redo in Studio'),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => StudioEditorScreen(preset: slot),
+                ));
+              },
+            ),
+            const SizedBox(height: Space.sm),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,7 +209,11 @@ class PortalScreen extends ConsumerWidget {
           slots: slots,
         );
         final done = slots.where((s) => repo.isSlotDone(s.presetId)).length;
+        final savedCount =
+            slots.where((s) => _latestForSlot(repo, s.presetId) != null).length;
         final tint = c.tint(group.tintKey);
+        final isSscLivePhoto =
+            portalName.contains('SSC CGL') || portalName.contains('SSC CHSL');
 
         return Scaffold(
           backgroundColor: c.canvas,
@@ -61,6 +241,9 @@ class PortalScreen extends ConsumerWidget {
                             decoration: BoxDecoration(
                               color: tint.wash,
                               borderRadius: Radii.mdAll,
+                              border: c.highContrast
+                                  ? c.cardBorder(tint.ink)
+                                  : null,
                             ),
                             child: FittedBox(
                               child: Padding(
@@ -108,21 +291,68 @@ class PortalScreen extends ConsumerWidget {
                             child: LinearProgressIndicator(
                               value: slots.isEmpty ? 0 : done / slots.length,
                               minHeight: 8,
-                              backgroundColor: c.primaryWash,
+                              backgroundColor: c.trackMuted,
                               color: c.primary,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    if (savedCount >= 2) ...[
+                      const SizedBox(height: Space.md),
+                      OutlinedButton.icon(
+                        onPressed: () => _sharePortalPack(context, repo, slots),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          side: BorderSide(
+                              color: c.primary, width: c.borderWidth),
+                        ),
+                        icon: const Icon(Icons.folder_zip_outlined),
+                        label: Text('Share portal pack ($savedCount files)'),
+                      ),
+                    ],
                     const SizedBox(height: Space.xl),
                     for (final slot in slots)
-                      _SlotCard(
-                        slot: slot,
-                        done: repo.isSlotDone(slot.presetId),
+                      Builder(
+                        builder: (context) {
+                          final latest = _latestForSlot(repo, slot.presetId);
+                          final isWarn = latest != null &&
+                              latest.complianceStatus != 'PASSED';
+                          return _SlotCard(
+                            slot: slot,
+                            done: repo.isSlotDone(slot.presetId),
+                            hasWarning: isWarn,
+                            onTap: latest == null
+                                ? () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                        builder: (_) =>
+                                            StudioEditorScreen(preset: slot)))
+                                : () => _openSlotActions(
+                                    context, repo, slot, latest),
+                          );
+                        },
                       ),
+                    if (isSscLivePhoto) ...[
+                      const SizedBox(height: Space.xs),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.camera_front_outlined,
+                              size: 16, color: c.mutedInk),
+                          const SizedBox(width: Space.sm),
+                          Expanded(
+                            child: Text(
+                              'Note: Official SSC CGL & CHSL portals capture your photograph live on their website/app, so only your signature and documents need resizing.',
+                              style:
+                                  AppText.caption.copyWith(color: c.mutedInk),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: Space.sm),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.info_outline, size: 16, color: c.mutedInk),
                         const SizedBox(width: Space.sm),
@@ -146,8 +376,15 @@ class PortalScreen extends ConsumerWidget {
 class _SlotCard extends StatelessWidget {
   final PortalPreset slot;
   final bool done;
+  final bool hasWarning;
+  final VoidCallback onTap;
 
-  const _SlotCard({required this.slot, required this.done});
+  const _SlotCard({
+    required this.slot,
+    required this.done,
+    required this.hasWarning,
+    required this.onTap,
+  });
 
   IconData get _icon {
     final n = slot.slotName.toLowerCase();
@@ -174,15 +411,13 @@ class _SlotCard extends StatelessWidget {
         borderRadius: Radii.lgAll,
         child: InkWell(
           borderRadius: Radii.lgAll,
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => StudioEditorScreen(preset: slot),
-          )),
+          onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(Space.md),
             decoration: BoxDecoration(
               borderRadius: Radii.lgAll,
-              border: Border.all(
-                color: done ? c.verified.withValues(alpha: 0.4) : c.border,
+              border: c.cardBorder(
+                done ? c.verified : (hasWarning ? c.warning : null),
               ),
             ),
             child: Row(
@@ -193,14 +428,18 @@ class _SlotCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: done
                         ? c.tint(TintKey.emerald).wash
-                        : c.tint(TintKey.blue).wash,
+                        : (hasWarning
+                            ? c.warningWash
+                            : c.tint(TintKey.blue).wash),
                     borderRadius: Radii.mdAll,
                   ),
                   child: Icon(
-                    done ? Icons.check_rounded : _icon,
+                    done
+                        ? Icons.check_rounded
+                        : (hasWarning ? Icons.warning_amber_rounded : _icon),
                     color: done
                         ? c.tint(TintKey.emerald).ink
-                        : c.tint(TintKey.blue).ink,
+                        : (hasWarning ? c.warning : c.tint(TintKey.blue).ink),
                   ),
                 ),
                 const SizedBox(width: Space.md),
@@ -225,10 +464,12 @@ class _SlotCard extends StatelessWidget {
                 ),
                 const SizedBox(width: Space.sm),
                 Text(
-                  done ? 'Redo' : 'Start',
+                  done ? 'Redo' : (hasWarning ? 'Check' : 'Start'),
                   style: AppText.bodyStrong.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: done ? c.mutedInk : c.primary,
+                    color: done
+                        ? c.mutedInk
+                        : (hasWarning ? c.warning : c.primary),
                   ),
                 ),
               ],

@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -11,7 +12,9 @@ class PlatformDecode {
   PlatformDecode._();
 
   static Future<Uint8List?> toReadable(Uint8List bytes) async {
-    if (ImageConverter.tryDecode(bytes) != null) return bytes;
+    if (await Isolate.run(() => ImageConverter.tryDecode(bytes) != null)) {
+      return bytes;
+    }
     try {
       final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();

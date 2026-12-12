@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -25,11 +26,20 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
   List<({double width, double height})> _sizes = [];
   final _text = TextEditingController(text: 'COPY');
   bool _watermark = true;
+  bool _tiled = false;
+  Color _wmColor = Colors.black;
   bool _numbers = false;
   bool _ofTotal = true;
   double _opacity = 0.18;
   bool _busy = false;
+  bool _picking = false;
   String _stage = '';
+
+  static const _wmColors = [
+    (color: Colors.black, label: 'Grey'),
+    (color: Color(0xFF0F4C81), label: 'Blue'),
+    (color: Color(0xFFB3261E), label: 'Red'),
+  ];
 
   @override
   void initState() {
@@ -48,8 +58,15 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
-  Future<void> _pick() async =>
-      _load(await ToolPickers.pdfs(context, onError: _err));
+  Future<void> _pick() async {
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      await _load(await ToolPickers.pdfs(context, onError: _err));
+    } finally {
+      _picking = false;
+    }
+  }
 
   Future<void> _load(List<PickedFile> picked) async {
     if (!mounted || picked.isEmpty) return;
@@ -76,8 +93,13 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
     for (var i = 0; i < total; i++) {
       final aspect = _sizes[i].width / _sizes[i].height;
       if (text.isNotEmpty) {
-        final wm = await StampRenderer.watermark(text,
-            pageAspect: aspect, opacity: _opacity);
+        final wm = await StampRenderer.watermark(
+          text,
+          pageAspect: aspect,
+          opacity: _opacity,
+          color: _wmColor,
+          tiled: _tiled,
+        );
         stamps.add(PageStamp(
             pageIndex: i, png: wm.png, left: 0, top: 0, width: 1, height: 1));
       }
@@ -121,10 +143,12 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
     }
     try {
       final text = _watermark ? _text.text.trim() : '';
-      // Latin text is added as real text on top of each page. Other
-      // scripts need the phone's fonts, so the watermark is drawn as a
-      // picture and laid on top; the pages themselves stay unchanged.
-      final vector = PdfTools.vectorTextSupported(text);
+      // Latin diagonal grey text stays lightweight vector text; other
+      // styles/scripts render clean transparent PNG overlays without
+      // flattening the original text.
+      final vector = !_tiled &&
+          _wmColor == Colors.black &&
+          PdfTools.vectorTextSupported(text);
       var flattened = false;
       final Uint8List out;
       if (vector) {
@@ -208,6 +232,61 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
               trailing:
                   TextButton(onPressed: _pick, child: const Text('Change')),
             ),
+            if (_sizes.isNotEmpty && _ready) ...[
+              const SizedBox(height: Space.sm),
+              Container(
+                height: 156,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: c.canvas,
+                  borderRadius: Radii.mdAll,
+                  border: Border.all(color: c.border, width: c.borderWidth),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(
+                      child: SizedBox(
+                        width: 112,
+                        height: 148,
+                        child:
+                            PdfPageThumb(pdf: f.bytes, page: 0, maxSide: 280),
+                      ),
+                    ),
+                    if (_watermark && _text.text.trim().isNotEmpty)
+                      Center(
+                        child: Transform.rotate(
+                          angle: -math.pi / 5,
+                          child: Text(
+                            _tiled
+                                ? '${_text.text.trim()}  •  ${_text.text.trim()}'
+                                : _text.text.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              fontSize: _tiled ? 16 : 22,
+                              fontWeight: FontWeight.w800,
+                              color: _wmColor.withValues(alpha: _opacity),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_numbers)
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            _ofTotal ? 'Page 1 of ${_sizes.length}' : '1',
+                            style: AppText.caption.copyWith(color: c.ink),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ]),
           ToolCard(children: [
             SwitchListTile(
@@ -238,6 +317,28 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
                   ),
                 ),
               ]),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Single diagonal'),
+                    selected: !_tiled,
+                    onSelected: (_) => setState(() => _tiled = false),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Tiled grid'),
+                    selected: _tiled,
+                    onSelected: (_) => setState(() => _tiled = true),
+                  ),
+                  for (final col in _wmColors)
+                    ChoiceChip(
+                      label: Text(col.label),
+                      selected: _wmColor == col.color,
+                      onSelected: (_) => setState(() => _wmColor = col.color),
+                    ),
+                ],
+              ),
             ],
           ]),
           ToolCard(children: [

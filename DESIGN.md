@@ -54,10 +54,9 @@ hex values in widgets.
   (`lib/features/home/widgets/`).
 - Tools: `ToolsScreen` (`pdfTools`, `photoTools` on-device tools list,
   `lib/features/tools/`).
-- Studio: `SpecCard`, `SourceButton`, `UploadList`, `OptionCard`
-  (`lib/features/studio_editor/widgets/`), step labels while processing.
-- Result: `_ResultHero` (animated badge, "3.0 MB → 22.0 KB · 413 × 531 px"),
-  check rows (measured from the output file plus quality warnings).
+- Studio: `SpecCard`, `SourceButton`, `UploadList` (reorder + crop/rotate), `OptionCard` (`lib/features/studio_editor/widgets/`), live name/DOP strip preview, step labels while processing.
+- Result: `_ResultHero` (animated badge, "3.0 MB → 22.0 KB · 413 × 531 px"), interactive preview (fullscreen Before/After image zoom, multi-page PDF page preview + inspection, "Adjust in Studio" recovery when checks fail), check rows (measured from the output file plus quality warnings).
+- Tools: `ToolsScreen` (live search filter + active-tab ad gating), `ToolScaffold`, `PdfThumbCache`, interactive tool screens (`ToolOutputScreen` fullscreen preview, inline rename, Keep in Vault).
 
 ## 4. Screens
 
@@ -69,18 +68,18 @@ Shell navigation has four bottom tabs: **Home · Tools · Vault · Settings**.
    category list), legal footer.
 2. **Tools** – full on-device PDF and Photo toolkit (13+ offline tools).
 3. **Portal** – checklist of slots with progress and the non-affiliation note.
-4. **Studio** – spec card, Camera / Gallery / Files, page list for PDF slots,
-   options (name/date strip, paper clean-up, scanner look), one primary button.
+4. **Studio** – spec card, Camera / Gallery / Files, drag/arrow page reorder, interactive crop & rotate (`_StudioCropDialog`),
+   options (live-previewed name/date strip with date picker, paper clean-up, scanner look), pre-ad encrypted PDF validation, one primary button.
    No ads on this screen.
 5. **Processing** (free users past the 3 monthly free uses) – the user's file,
    the current step and a short ad (interstitial, then a banner); the result
    waits at least 5 s only when an ad was shown; with no full-screen ad it
    waits up to 5 s for the banner. Skipped entirely for SnapSpec Pro and
    rewarded-ad tools (`JobGate`).
-6. **Result** – verdict, measured stats, preview, checks, Save / Share (free),
+6. **Result** – verdict, measured stats, zoomable Before/After & PDF page preview, checks, "Adjust in Studio" recovery when needed, Save / Share (free),
    Keep in Vault (`VerificationReportScreen` / `ToolOutputScreen`).
 7. **Vault, Settings (SnapSpec Pro card first, Privacy choices / Privacy promise,
-   Appearance, Storage), Search, Quick tools, Pro (`ProScreen`).**
+   Appearance, Storage cache clean-up, version), Search, Quick tools (1 KB min default + quick KB chips), Pro (`ProScreen`).**
 
 ## 5. Rules
 
@@ -91,6 +90,4 @@ Shell navigation has four bottom tabs: **Home · Tools · Vault · Settings**.
 
 ## Future (not implemented)
 
-- Interactive crop/rotate step in the Studio.
-- Zoomable before/after comparison on the Result screen.
 - Document bundles ("combo packs") that fit several slots at once.

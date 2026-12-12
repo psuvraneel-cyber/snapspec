@@ -75,7 +75,21 @@ class PdfTools {
   static Future<void> Function() initializer = pdfrxInitialize;
   static Future<void>? _init;
 
-  static Future<void> ensureInitialized() => _init ??= _runInitializer();
+  static Future<void> ensureInitialized() {
+    final existing = _init;
+    if (existing != null) return existing;
+    final done = Completer<void>();
+    Zone.root.run(() async {
+      try {
+        await _runInitializer();
+        if (!done.isCompleted) done.complete();
+      } catch (e, st) {
+        _init = null;
+        if (!done.isCompleted) done.completeError(e, st);
+      }
+    });
+    return _init = done.future;
+  }
 
   static Future<void> _runInitializer() async {
     _configureTestPdfiumPath();
@@ -320,8 +334,10 @@ class PdfTools {
   /// keeps the result only if it holds the same pages, page sizes, text and
   /// look as [out]. Otherwise [out] is returned unchanged.
   static Future<Uint8List> tidy(Uint8List out,
-      {List<Uint8List> mergedFrom = const []}) async {
-    final job = TidyJob(out, mergedFrom: mergedFrom);
+      {List<Uint8List> mergedFrom = const [],
+      List<int> mergedPageCounts = const []}) async {
+    final job = TidyJob(out,
+        mergedFrom: mergedFrom, mergedPageCounts: mergedPageCounts);
     Uint8List? t;
     try {
       t = await Isolate.run(() => tidyPdf(job));
@@ -412,6 +428,11 @@ class PdfTools {
     }
   }
 
+  /// True when [pdf] is a PDF whose trailer declares an `/Encrypt` dictionary
+  /// (includes owner-only permission locks that still open without a password).
+  static bool hasEncryption(Uint8List pdf) =>
+      _isPdf(pdf) && _reallyEncrypted(pdf);
+
   /// Joins whole PDFs in the given order.
   static Future<Uint8List> merge(List<Uint8List> pdfs,
       {List<String>? names}) async {
@@ -420,10 +441,18 @@ class PdfTools {
     }
     final docs = <PdfDocument>[];
     late final Uint8List out;
+    late final List<int> counts;
     try {
       for (var i = 0; i < pdfs.length; i++) {
-        docs.add(await _open(pdfs[i], name: names?[i]));
+        final d = await _open(pdfs[i], name: names?[i]);
+        if (d.pages.isEmpty) {
+          await d.dispose();
+          throw PdfToolException(
+              '${names?[i] ?? 'PDF ${i + 1}'} has no pages.');
+        }
+        docs.add(d);
       }
+      counts = [for (final d in docs) d.pages.length];
       // Import the other files' pages into the first one, so its bookmarks,
       // form, title/author and PDF/A metadata are kept. The clean-up then
       // adds the other files' bookmarks and form fields.
@@ -433,13 +462,16 @@ class PdfTools {
         await d.dispose();
       }
     }
-    return tidy(out, mergedFrom: pdfs);
+    return tidy(out, mergedFrom: pdfs, mergedPageCounts: counts);
   }
 
   /// New PDF with pages picked, reordered and rotated as described by
   /// [edits]. Leaving a page out deletes it.
   static Future<Uint8List> organize(Uint8List pdf, List<PageEdit> edits) async {
     final out = await _with(pdf, (d) async {
+      if (d.pages.isEmpty) {
+        throw const PdfToolException('This PDF has no pages.');
+      }
       for (final e in edits) {
         if (e.sourceIndex < 0 || e.sourceIndex >= d.pages.length) {
           throw PdfToolException(
@@ -460,7 +492,13 @@ class PdfTools {
       throw const PdfToolException('Nothing to split.');
     }
     final count = await pageCount(pdf);
+    if (count == 0) {
+      throw const PdfToolException('This PDF has no pages.');
+    }
     for (final g in groups) {
+      if (g.isEmpty) {
+        throw const PdfToolException('Choose at least one page.');
+      }
       for (final i in g) {
         if (i < 0 || i >= count) {
           throw PdfToolException('Page ${i + 1} doesn\'t exist in this PDF.');
@@ -553,18 +591,21 @@ class PdfTools {
 
   /// Small preview of one page (PNG), for page lists.
   static Future<Uint8List> thumbnail(Uint8List pdf, int page,
-          {int maxSide = 360}) =>
-      _with(pdf, (d) async {
-        if (page < 0 || page >= d.pages.length) {
-          throw PdfToolException(
-              'Page ${page + 1} doesn\'t exist in this PDF.');
-        }
-        final p = d.pages[page];
-        final dpi =
-            math.max(12, (maxSide * 72 / math.max(p.width, p.height)).floor());
-        return _renderRgbWith(
-            p, dpi, (rgb) => Uint8List.fromList(img.encodePng(rgb)));
-      });
+      {int maxSide = 360}) {
+    if (!_hasBytes(pdf, 'startxref')) {
+      return Future.error(_damaged(null));
+    }
+    return _with(pdf, (d) async {
+      if (page < 0 || page >= d.pages.length) {
+        throw PdfToolException('Page ${page + 1} doesn\'t exist in this PDF.');
+      }
+      final p = d.pages[page];
+      final dpi =
+          math.max(12, (maxSide * 72 / math.max(p.width, p.height)).floor());
+      return _renderRgbWith(
+          p, dpi, (rgb) => Uint8List.fromList(img.encodePng(rgb)));
+    });
+  }
 
   /// Builds a PDF with one image per page. Landscape images get landscape
   /// pages. Images are kept at up to 300 DPI for the page size.
@@ -589,7 +630,9 @@ class PdfTools {
           throw PdfToolException(
               'Image ${i + 1} could not be read. Use JPG, PNG or WebP.');
         }
-        var page = ImageQuality.rgb8(decoded);
+        var page = decoded.hasAlpha
+            ? ImageQuality.flattenOnWhite(decoded)
+            : ImageQuality.rgb8(decoded);
         final landscape = page.width > page.height;
         late final pdfw.PdfPageFormat format;
         if (size == PdfPageSize.fitImage) {
@@ -636,6 +679,38 @@ class PdfTools {
     0x0160, 0x2039, 0x0152, 0x017D, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022,
     0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x017E, 0x0178,
   };
+
+  /// Searches [query] across all pages and returns bounding rectangles in
+  /// normalized shown-page coordinates (`0..1`, top-left origin), ready for
+  /// redaction boxes.
+  static Future<
+      List<
+          ({
+            int page,
+            double left,
+            double top,
+            double right,
+            double bottom
+          })>> findTextRects(Uint8List pdf, String query,
+      {bool caseSensitive = false}) async {
+    final q = query.trim();
+    if (q.isEmpty) return const [];
+    final doc = await _open(pdf);
+    try {
+      if (doc.pages.isEmpty) {
+        throw const PdfToolException('This PDF has no pages.');
+      }
+      final handle = await doc.useNativeDocumentHandle((h) => h);
+      return await PdfrxEntryFunctions.instance.compute(_searchTextRects, (
+        doc: handle,
+        module: Pdfrx.pdfiumModulePath,
+        query: q,
+        matchCase: caseSensitive,
+      ));
+    } finally {
+      await doc.dispose();
+    }
+  }
 
   /// Adds a diagonal [watermark] and/or page numbers to every page as real
   /// (vector) text on top of the existing content. Unlike [stampPages],
@@ -1086,4 +1161,96 @@ bool _arrangePages(_ArrangeJob job) {
     }
     return p.FPDF_GetPageCount(d) == m;
   });
+}
+
+typedef _SearchTextJob = ({
+  int doc,
+  String? module,
+  String query,
+  bool matchCase,
+});
+
+List<({int page, double left, double top, double right, double bottom})>
+    _searchTextRects(_SearchTextJob job) {
+  final p = pdfium.getPdfium(modulePath: job.module);
+  final d = pdfium.FPDF_DOCUMENT.fromAddress(job.doc);
+  final pageCount = p.FPDF_GetPageCount(d);
+  final hits =
+      <({int page, double left, double top, double right, double bottom})>[];
+  using((Arena arena) {
+    final units = job.query.codeUnits;
+    final findWhat = arena<ffi.UnsignedShort>(units.length + 1);
+    for (var i = 0; i < units.length; i++) {
+      findWhat[i] = units[i];
+    }
+    findWhat[units.length] = 0;
+
+    final rl = arena<ffi.Double>(),
+        rt = arena<ffi.Double>(),
+        rr = arena<ffi.Double>(),
+        rb = arena<ffi.Double>();
+    final dx = arena<ffi.Int>(), dy = arena<ffi.Int>();
+    final flags = job.matchCase ? pdfium.FPDF_MATCHCASE : 0;
+
+    for (var pageIdx = 0; pageIdx < pageCount; pageIdx++) {
+      final page = p.FPDF_LoadPage(d, pageIdx);
+      if (page == ffi.nullptr) continue;
+      try {
+        final pw = p.FPDF_GetPageWidthF(page), ph = p.FPDF_GetPageHeightF(page);
+        if (pw <= 0 || ph <= 0) continue;
+        final w = math.max(100, (pw * 4).round());
+        final h = math.max(100, (ph * 4).round());
+        final tp = p.FPDFText_LoadPage(page);
+        if (tp == ffi.nullptr) continue;
+        try {
+          final search = p.FPDFText_FindStart(tp, findWhat, flags, 0);
+          if (search == ffi.nullptr) continue;
+          try {
+            while (p.FPDFText_FindNext(search) != 0) {
+              final startIdx = p.FPDFText_GetSchResultIndex(search);
+              final count = p.FPDFText_GetSchCount(search);
+              if (count <= 0) continue;
+              final rectCount = p.FPDFText_CountRects(tp, startIdx, count);
+              for (var r = 0; r < rectCount; r++) {
+                if (p.FPDFText_GetRect(tp, r, rl, rt, rr, rb) == 0) continue;
+                var x0 = w, y0 = h, x1 = 0, y1 = 0;
+                for (final (px, py) in [
+                  (rl.value, rb.value),
+                  (rl.value, rt.value),
+                  (rr.value, rb.value),
+                  (rr.value, rt.value),
+                ]) {
+                  p.FPDF_PageToDevice(page, 0, 0, w, h, 0, px, py, dx, dy);
+                  x0 = math.min(x0, dx.value);
+                  x1 = math.max(x1, dx.value);
+                  y0 = math.min(y0, dy.value);
+                  y1 = math.max(y1, dy.value);
+                }
+                final left = (x0 / w).clamp(0.0, 1.0);
+                final right = (x1 / w).clamp(0.0, 1.0);
+                final top = (y0 / h).clamp(0.0, 1.0);
+                final bottom = (y1 / h).clamp(0.0, 1.0);
+                if (right > left && bottom > top) {
+                  hits.add((
+                    page: pageIdx,
+                    left: left,
+                    top: top,
+                    right: right,
+                    bottom: bottom,
+                  ));
+                }
+              }
+            }
+          } finally {
+            p.FPDFText_FindClose(search);
+          }
+        } finally {
+          p.FPDFText_ClosePage(tp);
+        }
+      } finally {
+        p.FPDF_ClosePage(page);
+      }
+    }
+  });
+  return hits;
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -41,6 +42,7 @@ class FileVaultStore implements VaultStore {
 
   final Future<Directory> Function() _rootResolver;
   Directory? _root;
+  Future<void> _saveQueue = Future.value();
 
   FileVaultStore({Future<Directory> Function()? rootResolver})
       : _rootResolver = rootResolver ?? _defaultRoot;
@@ -132,6 +134,18 @@ class FileVaultStore implements VaultStore {
   Future<void> saveIndex(
     List<DocumentRecord> documents,
     List<DocumentVersion> versions,
+  ) {
+    final docsCopy = List<DocumentRecord>.of(documents);
+    final versionsCopy = List<DocumentVersion>.of(versions);
+    return _saveQueue = _saveQueue.then(
+      (_) => _writeIndex(docsCopy, versionsCopy),
+      onError: (_) => _writeIndex(docsCopy, versionsCopy),
+    );
+  }
+
+  Future<void> _writeIndex(
+    List<DocumentRecord> documents,
+    List<DocumentVersion> versions,
   ) async {
     final file = await _indexFile();
     final tmp = File('${file.path}.tmp');
@@ -140,8 +154,17 @@ class FileVaultStore implements VaultStore {
       'documents': documents.map((d) => d.toJson()).toList(),
       'versions': versions.map((v) => v.toJson()).toList(),
     });
-    // Write-then-rename so a crash mid-write never corrupts the index.
-    await tmp.writeAsString(payload, flush: true);
-    await tmp.rename(file.path);
+    try {
+      // Write-then-rename so a crash mid-write never corrupts the index.
+      await tmp.writeAsString(payload, flush: true);
+      await tmp.rename(file.path);
+    } catch (_) {
+      if (await tmp.exists()) {
+        try {
+          await tmp.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
   }
 }

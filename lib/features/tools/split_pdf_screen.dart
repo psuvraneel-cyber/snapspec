@@ -29,6 +29,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
   final _every = TextEditingController(text: '2');
   String? _error;
   bool _busy = false;
+  bool _picking = false;
 
   @override
   void dispose() {
@@ -49,8 +50,14 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
   }
 
   Future<void> _pick() async {
-    final picked = await ToolPickers.pdfs(context, onError: _err);
-    await _load(picked);
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked = await ToolPickers.pdfs(context, onError: _err);
+      await _load(picked);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _load(List<PickedFile> picked) async {
@@ -153,6 +160,29 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
     }
   }
 
+  Set<int> _selectedPages() {
+    if (_pages <= 0) return {};
+    try {
+      return PageRanges.parse(_ranges.text, _pages).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  void _togglePage(int zeroBased) {
+    final selected = _selectedPages();
+    if (selected.contains(zeroBased)) {
+      selected.remove(zeroBased);
+    } else {
+      selected.add(zeroBased);
+    }
+    final sorted = selected.toList()..sort();
+    setState(() {
+      _ranges.text = PageRanges.label(sorted);
+      _error = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
@@ -217,7 +247,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                 ),
               ),
               const SizedBox(height: Space.sm),
-              if (_mode == SplitMode.extract)
+              if (_mode == SplitMode.extract) ...[
                 TextField(
                   controller: _ranges,
                   decoration: InputDecoration(
@@ -228,6 +258,25 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   ),
                   onChanged: (_) => setState(() => _error = null),
                 ),
+                if (_pages > 1 && _pages <= 30) ...[
+                  const SizedBox(height: Space.sm),
+                  Text('Tap pages to toggle selection:',
+                      style: AppText.caption.copyWith(color: c.mutedInk)),
+                  const SizedBox(height: Space.xs),
+                  Wrap(
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      for (var p = 0; p < _pages; p++)
+                        FilterChip(
+                          label: Text('${p + 1}'),
+                          selected: _selectedPages().contains(p),
+                          onSelected: (_) => _togglePage(p),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
               if (_mode == SplitMode.every)
                 TextField(
                   controller: _every,

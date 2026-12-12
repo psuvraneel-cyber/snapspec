@@ -35,7 +35,7 @@ class InternetGate extends ConsumerStatefulWidget {
     super.key,
     required this.child,
     this.recheckEvery = const Duration(seconds: 30),
-    this.minBootTime = const Duration(milliseconds: 700),
+    this.minBootTime = const Duration(milliseconds: 220),
   });
 
   @override
@@ -46,6 +46,7 @@ class _InternetGateState extends ConsumerState<InternetGate>
     with WidgetsBindingObserver {
   bool _booting = true;
   bool _online = false;
+  bool _resumed = true;
   Timer? _timer;
 
   @override
@@ -57,6 +58,7 @@ class _InternetGateState extends ConsumerState<InternetGate>
     });
     _check();
     _timer = Timer.periodic(widget.recheckEvery, (_) {
+      if (!_resumed || ref.read(isProProvider)) return;
       _newDay();
       _check();
     });
@@ -72,14 +74,22 @@ class _InternetGateState extends ConsumerState<InternetGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _resumed = true;
       _newDay();
       _check(refreshPro: true);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _resumed = false;
     }
   }
 
-  /// The free-use count shown on screen may belong to a new month by now.
+  /// The free-use count and 14-day Pro offline window may expire across midnight.
   /// (Never called while widgets are building.)
-  void _newDay() => ref.invalidate(freeUsesLeftProvider);
+  void _newDay() {
+    ref.invalidate(freeUsesLeftProvider);
+    ref.invalidate(isProProvider);
+  }
 
   Future<void> _check({bool refreshPro = false}) async {
     if (refreshPro && ref.read(settingsRestoredProvider)) {

@@ -126,12 +126,14 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
       }
     }
 
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: SnapAppBar(
         title: widget.pickTitle ?? l10n?.findYourPortal ?? 'Search',
       ),
-      bottomNavigationBar: const AdBannerSlot(),
+      bottomNavigationBar:
+          (keyboardOpen || widget.onPick != null) ? null : const AdBannerSlot(),
       body: Column(
         children: [
           if (widget.pickMessage != null)
@@ -152,6 +154,13 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
               decoration: InputDecoration(
                 hintText: l10n?.searchExamOrId ?? 'Search exam or ID',
                 prefixIcon: Icon(Icons.search, color: c.primary),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        tooltip: 'Clear search',
+                        icon: Icon(Icons.clear, color: c.mutedInk),
+                        onPressed: _clearSearch,
+                      )
+                    : null,
                 filled: true,
                 fillColor: c.surface,
                 contentPadding: const EdgeInsets.symmetric(
@@ -228,14 +237,27 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                         itemBuilder: (context, index) {
                           if (index < tools.length) {
                             final t = tools[index];
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: Space.sm),
-                              child: ListTile(
-                                leading: Icon(t.icon, color: c.primary),
-                                title: Text(t.title),
-                                subtitle: Text(t.subtitle),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => t.open(context),
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: Space.sm),
+                              child: Material(
+                                color: c.surface,
+                                borderRadius: Radii.mdAll,
+                                child: InkWell(
+                                  borderRadius: Radii.mdAll,
+                                  onTap: () => t.open(context),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: Radii.mdAll,
+                                      border: c.cardBorder(),
+                                    ),
+                                    child: ListTile(
+                                      leading: Icon(t.icon, color: c.primary),
+                                      title: Text(t.title),
+                                      subtitle: Text(t.subtitle),
+                                      trailing: const Icon(Icons.chevron_right),
+                                    ),
+                                  ),
+                                ),
                               ),
                             );
                           }

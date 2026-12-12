@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/photo/image_converter.dart';
 import '../../core/theme/app_palette.dart';
@@ -25,16 +26,35 @@ class _ConvertImageScreenState extends State<ConvertImageScreen> {
   int? _maxSide;
   int? _maxKb;
   bool _busy = false;
+  bool _picking = false;
   String _stage = '';
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
   Future<void> _add() async {
-    final picked = await ToolPickers.images(context, onError: _err);
-    if (!mounted || picked.isEmpty) return;
-    setState(
-        () => _files.addAll(picked.take(ToolLimits.maxFiles - _files.length)));
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked = await ToolPickers.images(context, onError: _err);
+      if (!mounted || picked.isEmpty) return;
+      setState(() =>
+          _files.addAll(picked.take(ToolLimits.maxFiles - _files.length)));
+    } finally {
+      _picking = false;
+    }
   }
+
+  Future<int?> _askCustomNumber(
+          String title, String label, String suffix, int max) =>
+      showDialog<int>(
+        context: context,
+        builder: (_) => _CustomIntDialog(
+          title: title,
+          label: label,
+          suffix: suffix,
+          max: max,
+        ),
+      );
 
   Future<void> _run() async {
     if (_files.isEmpty || _busy) return;
@@ -144,12 +164,26 @@ class _ConvertImageScreenState extends State<ConvertImageScreen> {
                   ),
                 ),
               if (_files.length < ToolLimits.maxFiles)
-                OutlinedButton.icon(
-                  onPressed: _add,
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48)),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add more'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _add,
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48)),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add more'),
+                      ),
+                    ),
+                    if (_files.length > 1) ...[
+                      const SizedBox(width: Space.sm),
+                      TextButton(
+                        onPressed: () => setState(_files.clear),
+                        child: Text('Clear all',
+                            style: TextStyle(color: c.danger)),
+                      ),
+                    ],
+                  ],
                 ),
             ],
           ),
@@ -182,6 +216,19 @@ class _ConvertImageScreenState extends State<ConvertImageScreen> {
                   selected: _maxSide == side,
                   onSelected: (_) => setState(() => _maxSide = side),
                 ),
+              ChoiceChip(
+                label: Text(_maxSide != null &&
+                        ![2400, 1600, 1080, 800].contains(_maxSide)
+                    ? '$_maxSide px'
+                    : 'Custom px…'),
+                selected: _maxSide != null &&
+                    ![2400, 1600, 1080, 800].contains(_maxSide),
+                onSelected: (_) async {
+                  final v = await _askCustomNumber(
+                      'Custom max side', 'Longest side', 'px', 8000);
+                  if (v != null && mounted) setState(() => _maxSide = v);
+                },
+              ),
             ]),
             const SizedBox(height: Space.xs),
             Text('Longest side. Smaller images are never enlarged.',
@@ -203,9 +250,80 @@ class _ConvertImageScreenState extends State<ConvertImageScreen> {
                   selected: _maxKb == p.kb,
                   onSelected: (_) => setState(() => _maxKb = p.kb),
                 ),
+              ChoiceChip(
+                label: Text(_maxKb != null &&
+                        !SizeLimit.presets.any((p) => p.kb == _maxKb)
+                    ? 'Under $_maxKb KB'
+                    : 'Custom KB…'),
+                selected: _maxKb != null &&
+                    !SizeLimit.presets.any((p) => p.kb == _maxKb),
+                onSelected: (_) async {
+                  final v = await _askCustomNumber(
+                      'Custom file size limit', 'Max size', 'KB', 51200);
+                  if (v != null && mounted) setState(() => _maxKb = v);
+                },
+              ),
             ]),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _CustomIntDialog extends StatefulWidget {
+  final String title;
+  final String label;
+  final String suffix;
+  final int max;
+
+  const _CustomIntDialog({
+    required this.title,
+    required this.label,
+    required this.suffix,
+    required this.max,
+  });
+
+  @override
+  State<_CustomIntDialog> createState() => _CustomIntDialogState();
+}
+
+class _CustomIntDialogState extends State<_CustomIntDialog> {
+  final TextEditingController _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: InputDecoration(
+          labelText: widget.label,
+          suffixText: widget.suffix,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel')),
+        FilledButton(
+            onPressed: () {
+              final v = int.tryParse(_ctrl.text.trim());
+              if (v != null && v > 0 && v <= widget.max) {
+                Navigator.pop(context, v);
+              }
+            },
+            child: const Text('Set')),
       ],
     );
   }

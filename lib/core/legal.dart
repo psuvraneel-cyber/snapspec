@@ -35,7 +35,7 @@ class Legal {
     ('Institute of Banking Personnel Selection (IBPS)', 'https://www.ibps.in'),
     ('National Testing Agency (NTA)', 'https://nta.ac.in'),
     ('Passport Seva', 'https://www.passportindia.gov.in'),
-    ('PAN (Protean / NSDL)', 'https://tinpan.proteantech.in'),
+    ('PAN (Protean / NSDL)', 'https://onlineservices.proteantech.in'),
     ('PAN (UTIITSL)', 'https://www.pan.utiitsl.com'),
     ('Income Tax Department', 'https://www.incometax.gov.in'),
   ];

@@ -1,24 +1,51 @@
 import 'dart:typed_data';
 
 class DpiAndPaddingPatcher {
-  /// Writes exact DPI into JFIF APP0 header bytes 13..17 (or inserts APP0 if missing)
+  /// Returns the byte offset of the JFIF APP0 units field (`densityUnits`),
+  /// walking JPEG markers so APP1/EXIF or COM segments ahead of APP0 still match.
+  static int? _findJfifUnitsOffset(Uint8List jpeg) {
+    if (jpeg.length < 4 || jpeg[0] != 0xFF || jpeg[1] != 0xD8) return null;
+    int pos = 2;
+    while (pos + 1 < jpeg.length) {
+      while (pos < jpeg.length && jpeg[pos] == 0xFF) {
+        pos++;
+      }
+      if (pos >= jpeg.length) break;
+      final marker = jpeg[pos];
+      pos++;
+      // Stuffing byte (0x00), EOI (0xD9), SOS (0xDA): stop marker scan.
+      if (marker == 0x00 || marker == 0xD9 || marker == 0xDA) break;
+      // Standalone markers without payload length (RST0..RST7, TEM, SOI).
+      if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8)) continue;
+      if (pos + 1 >= jpeg.length) break;
+      final segLen = (jpeg[pos] << 8) | jpeg[pos + 1];
+      if (segLen < 2 || pos + segLen > jpeg.length) break;
+      if (marker == 0xE0 &&
+          segLen >= 14 &&
+          pos + 13 < jpeg.length &&
+          jpeg[pos + 2] == 0x4A && // 'J'
+          jpeg[pos + 3] == 0x46 && // 'F'
+          jpeg[pos + 4] == 0x49 && // 'I'
+          jpeg[pos + 5] == 0x46 && // 'F'
+          jpeg[pos + 6] == 0x00) {
+        // Units field is at payload offset 7 (after len[2] + "JFIF\0"[5] + ver[2]).
+        return pos + 9;
+      }
+      pos += segLen;
+    }
+    return null;
+  }
+
+  /// Writes exact DPI into JFIF APP0 header (or inserts APP0 if missing).
   static Uint8List patchJfifDpiHeader(Uint8List jpeg, int dpi) {
     final out = Uint8List.fromList(jpeg);
-    if (out.length > 20 &&
-        out[0] == 0xFF &&
-        out[1] == 0xD8 &&
-        out[2] == 0xFF &&
-        out[3] == 0xE0 &&
-        out[6] == 0x4A && // 'J'
-        out[7] == 0x46 && // 'F'
-        out[8] == 0x49 && // 'I'
-        out[9] == 0x46) {
-      // 'F'
-      out[13] = 0x01; // Units: 1 = dots per inch
-      out[14] = (dpi >> 8) & 0xFF;
-      out[15] = dpi & 0xFF;
-      out[16] = (dpi >> 8) & 0xFF;
-      out[17] = dpi & 0xFF;
+    final unitsOffset = _findJfifUnitsOffset(out);
+    if (unitsOffset != null && unitsOffset + 4 < out.length) {
+      out[unitsOffset] = 0x01; // Units: 1 = dots per inch
+      out[unitsOffset + 1] = (dpi >> 8) & 0xFF;
+      out[unitsOffset + 2] = dpi & 0xFF;
+      out[unitsOffset + 3] = (dpi >> 8) & 0xFF;
+      out[unitsOffset + 4] = dpi & 0xFF;
       return out;
     }
 
@@ -44,17 +71,11 @@ class DpiAndPaddingPatcher {
 
   /// Reads back the X-density DPI from a JFIF header for compliance auditing
   static int? readJfifDpi(Uint8List jpeg) {
-    if (jpeg.length > 20 &&
-        jpeg[0] == 0xFF &&
-        jpeg[1] == 0xD8 &&
-        jpeg[2] == 0xFF &&
-        jpeg[3] == 0xE0 &&
-        jpeg[6] == 0x4A &&
-        jpeg[7] == 0x46 &&
-        jpeg[8] == 0x49 &&
-        jpeg[9] == 0x46 &&
-        jpeg[13] == 0x01) {
-      return (jpeg[14] << 8) | jpeg[15];
+    final unitsOffset = _findJfifUnitsOffset(jpeg);
+    if (unitsOffset != null &&
+        unitsOffset + 2 < jpeg.length &&
+        jpeg[unitsOffset] == 0x01) {
+      return (jpeg[unitsOffset + 1] << 8) | jpeg[unitsOffset + 2];
     }
     return null;
   }

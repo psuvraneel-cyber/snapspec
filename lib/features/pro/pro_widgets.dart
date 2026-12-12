@@ -115,7 +115,7 @@ class ProSettingsCard extends ConsumerWidget {
           subtitle: const Text('Bought Pro before? Bring it back here.'),
           onTap: () async {
             final messenger = ScaffoldMessenger.of(context);
-            await ref.read(proControllerProvider).refresh();
+            await ref.read(proControllerProvider).restore();
             messenger.showSnackBar(SnackBar(
               behavior: SnackBarBehavior.floating,
               content: Text(ref.read(isProProvider)

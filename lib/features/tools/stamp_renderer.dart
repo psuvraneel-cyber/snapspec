@@ -115,18 +115,23 @@ class StampRenderer {
           const Rect.fromLTWH(0, 0, 8, 8), Paint()..color = Colors.black));
 
   /// Whole-page watermark: [text] diagonally across a page of [pageAspect]
-  /// (width / height), grey at [opacity].
-  static Future<StampImage> watermark(String text,
-      {required double pageAspect, double opacity = 0.18}) async {
+  /// (width / height), grey or tinted at [opacity], or repeated across the page when [tiled].
+  static Future<StampImage> watermark(
+    String text, {
+    required double pageAspect,
+    double opacity = 0.18,
+    Color color = Colors.black,
+    bool tiled = false,
+  }) async {
     const w = 1200;
     final h = (w / pageAspect).round().clamp(200, 4000);
     final tp = TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontSize: 140,
+          fontSize: tiled ? 76 : 140,
           fontWeight: FontWeight.w800,
-          color: Colors.black.withValues(alpha: opacity.clamp(0.05, 0.6)),
+          color: color.withValues(alpha: opacity.clamp(0.05, 0.6)),
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -134,11 +139,26 @@ class StampRenderer {
     )..layout();
     try {
       return await _toPng(w, h, (c) {
+        final angle = -math.atan2(h, w);
+        if (tiled) {
+          final stepX = math.max(240.0, tp.width + 120);
+          final stepY = math.max(180.0, tp.height + 110);
+          for (double y = -h * 0.3; y < h * 1.3; y += stepY) {
+            for (double x = -w * 0.3; x < w * 1.3; x += stepX) {
+              c.save();
+              c.translate(x, y);
+              c.rotate(angle);
+              tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+              c.restore();
+            }
+          }
+          return;
+        }
         // Shrink long text to fit the page diagonal.
         final diag = math.sqrt(w * w + h * h) * 0.8;
         final k = math.min(1.0, diag / tp.width);
         c.translate(w / 2, h / 2);
-        c.rotate(-math.atan2(h, w));
+        c.rotate(angle);
         c.scale(k);
         tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
       });

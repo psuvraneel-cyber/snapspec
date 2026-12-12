@@ -45,13 +45,19 @@ abstract class AdService {
 typedef ConnectivityCheck = Future<bool> Function();
 
 Future<bool> defaultConnectivityCheck() async {
-  try {
-    final r = await InternetAddress.lookup('googleads.g.doubleclick.net')
-        .timeout(const Duration(seconds: 5));
-    return r.isNotEmpty && r.first.rawAddress.isNotEmpty;
-  } catch (_) {
-    return false;
+  for (final host in const [
+    'connectivitycheck.gstatic.com',
+    'googleads.g.doubleclick.net',
+  ]) {
+    try {
+      final r = await InternetAddress.lookup(host)
+          .timeout(const Duration(seconds: 4));
+      if (r.isNotEmpty && r.first.rawAddress.isNotEmpty) return true;
+    } catch (_) {
+      // Try next host.
+    }
   }
+  return false;
 }
 
 final connectivityCheckProvider =
@@ -68,6 +74,7 @@ class GoogleAdService implements AdService {
   final ValueNotifier<bool> _readyNotifier = ValueNotifier(false);
   bool get _ready => _readyNotifier.value;
   Future<void>? _init;
+  DateTime? _lastInitFailure;
   bool _disabled = false;
   bool _sdkStarted = false;
   RewardedAd? _rewarded;
@@ -84,8 +91,16 @@ class GoogleAdService implements AdService {
   String get bannerUnitId => AdMobController.bannerAdUnitId;
 
   @override
-  Future<void> initialize() =>
-      _disabled ? Future.value() : _init ??= _doInitialize();
+  Future<void> initialize() {
+    if (_disabled) return Future.value();
+    if (_init != null) return _init!;
+    final lastFail = _lastInitFailure;
+    if (lastFail != null &&
+        DateTime.now().difference(lastFail) < const Duration(seconds: 60)) {
+      return Future.value();
+    }
+    return _init = _doInitialize();
+  }
 
   Future<void> _doInitialize() async {
     final consentDone = Completer<void>();
@@ -103,7 +118,12 @@ class GoogleAdService implements AdService {
     await consentDone.future
         .timeout(const Duration(seconds: 20), onTimeout: () {});
 
-    if (!await ConsentInformation.instance.canRequestAds()) return;
+    if (!await ConsentInformation.instance.canRequestAds()) {
+      _lastInitFailure = DateTime.now();
+      _init = null;
+      return;
+    }
+    _lastInitFailure = null;
     // Your own phones see real ads marked "Test Ad", so clicking them never
     // counts as invalid traffic (which can get an AdMob account banned).
     final testDevices = AdMobController.testDeviceIds;
@@ -147,7 +167,9 @@ class GoogleAdService implements AdService {
   }
 
   Future<RewardedAd?> _rewardedOrLoad() async {
-    if (_rewarded != null) return _rewarded;
+    final pre = _rewarded;
+    _rewarded = null;
+    if (pre != null) return pre;
     final c = Completer<RewardedAd?>();
     RewardedAd.load(
       adUnitId: AdMobController.rewardedAdUnitId,
@@ -167,7 +189,6 @@ class GoogleAdService implements AdService {
     if (!_ready) await initialize();
     if (!_ready) return RewardOutcome.unavailable;
     final ad = await _rewardedOrLoad();
-    _rewarded = null;
     if (ad == null) {
       _loadRewarded();
       return RewardOutcome.unavailable;
@@ -190,8 +211,18 @@ class GoogleAdService implements AdService {
         if (!done.isCompleted) done.complete(RewardOutcome.unavailable);
       },
     );
-    await ad.show(onUserEarnedReward: (_, __) => earned = true);
-    return done.future;
+    try {
+      await ad.show(onUserEarnedReward: (_, __) => earned = true);
+    } catch (_) {
+      ad.dispose();
+      _loadRewarded();
+      return RewardOutcome.unavailable;
+    }
+    return done.future.timeout(const Duration(seconds: 90), onTimeout: () {
+      ad.dispose();
+      _loadRewarded();
+      return earned ? RewardOutcome.earned : RewardOutcome.unavailable;
+    });
   }
 
   @override

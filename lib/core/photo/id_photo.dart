@@ -323,8 +323,14 @@ class IdPhotoMaker {
         jpg = DpiAndPaddingPatcher.patchJfifDpiHeader(jpg, 300);
         final minKb = spec.digitalMinKb;
         if (minKb != null && jpg.length < minKb * 1024) {
-          jpg = DpiAndPaddingPatcher.injectJpegCommentPadding(
-              jpg, minKb * 1024 - jpg.length + 512);
+          final desired = minKb * 1024 - jpg.length + 512;
+          final headroom = spec.digitalMaxKb == null
+              ? desired
+              : spec.digitalMaxKb! * 1024 - jpg.length;
+          final padBytes = math.min(desired, headroom);
+          if (padBytes >= 4) {
+            jpg = DpiAndPaddingPatcher.injectJpegCommentPadding(jpg, padBytes);
+          }
         }
 
         // Print sheet: 6 x 4 in landscape at 300 DPI. Photos sit edge to
@@ -365,21 +371,30 @@ class IdPhotoMaker {
   /// Best JPEG quality that stays under [maxKb] (or 92 when no limit).
   static Uint8List _encodeWithin(img.Image im, int? maxKb) {
     if (maxKb == null) {
-      return Uint8List.fromList(img.encodeJpg(im, quality: 92));
+      return Uint8List.fromList(
+          img.encodeJpg(im, quality: 92, chroma: img.JpegChroma.yuv420));
     }
     final limit = maxKb * 1024 - 64;
-    var lo = 40, hi = 95;
-    Uint8List? best;
-    while (lo <= hi) {
-      final mid = (lo + hi) >> 1;
-      final b = Uint8List.fromList(img.encodeJpg(im, quality: mid));
-      if (b.length <= limit) {
-        best = b;
-        lo = mid + 1;
-      } else {
-        hi = mid - 1;
+    Uint8List? searchRange(int loInit, int hiInit) {
+      var lo = loInit, hi = hiInit;
+      Uint8List? best;
+      while (lo <= hi) {
+        final mid = (lo + hi) >> 1;
+        final b = Uint8List.fromList(
+            img.encodeJpg(im, quality: mid, chroma: img.JpegChroma.yuv420));
+        if (b.length <= limit) {
+          best = b;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
       }
+      return best;
     }
-    return best ?? Uint8List.fromList(img.encodeJpg(im, quality: 40));
+
+    return searchRange(40, 95) ??
+        searchRange(10, 39) ??
+        Uint8List.fromList(
+            img.encodeJpg(im, quality: 10, chroma: img.JpegChroma.yuv420));
   }
 }

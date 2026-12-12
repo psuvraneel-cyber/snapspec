@@ -91,17 +91,23 @@ class ContinueSection extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: Space.md),
-                        FilledButton(
-                          onPressed: () => onOpen(g),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: c.primary,
-                            foregroundColor: c.onPrimary,
-                            minimumSize: const Size(96, 48),
-                            shape: const RoundedRectangleBorder(
+                        Semantics(
+                          label: 'Resume ${g.shortName}',
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: Space.lg, vertical: Space.sm),
+                            decoration: BoxDecoration(
+                              color: c.primary,
                               borderRadius: Radii.mdAll,
                             ),
+                            child: Text(
+                              l10n?.resume ?? 'Resume',
+                              style: AppText.bodyStrong.copyWith(
+                                color: c.onPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                          child: Text(l10n?.resume ?? 'Resume'),
                         ),
                       ],
                     ),

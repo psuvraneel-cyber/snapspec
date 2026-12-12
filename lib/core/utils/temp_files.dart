@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../security/file_validator.dart';
+
 /// Temporary files SnapSpec writes for the Android share sheet.
 ///
 /// They live in `<temp>/share/` and are purged at app start and before each
@@ -32,7 +34,8 @@ class TempFiles {
   /// Purges old share files, then writes [bytes] as [fileName] for sharing.
   static Future<File> writeForShare(String fileName, List<int> bytes) async {
     await purgeShareDir();
-    final file = File('${(await shareDir()).path}/$fileName');
+    final safe = FileInputValidator.sanitizeExportFilename(fileName);
+    final file = File('${(await shareDir()).path}/$safe');
     await file.writeAsBytes(bytes, flush: true);
     return file;
   }
@@ -45,14 +48,16 @@ class TempFiles {
     final dir = await shareDir();
     final used = <String>{};
     final out = <File>[];
-    for (final (name, bytes) in files) {
+    for (final (rawName, bytes) in files) {
+      final name = FileInputValidator.sanitizeExportFilename(rawName);
       var n = name;
       var i = 2;
       while (!used.add(n.toLowerCase())) {
         final dot = name.lastIndexOf('.');
-        n = dot > 0
-            ? '${name.substring(0, dot)} ($i)${name.substring(dot)}'
-            : '$name ($i)';
+        final candidate = dot > 0
+            ? '${name.substring(0, dot)}_($i)${name.substring(dot)}'
+            : '${name}_($i)';
+        n = FileInputValidator.sanitizeExportFilename(candidate);
         i++;
       }
       final f = File('${dir.path}/$n');

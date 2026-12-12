@@ -1,4 +1,3 @@
-import '../../core/ads/ad_banner.dart';
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +16,7 @@ import '../../core/utils/temp_files.dart';
 import '../../core/widgets/page_header.dart';
 import '../../models/document_models.dart';
 import '../../models/portal_preset.dart';
+import '../tools/widgets/tool_common.dart';
 
 /// Result: what the fitted file really measures, plus save / share.
 class VerificationReportScreen extends ConsumerStatefulWidget {
@@ -26,6 +26,7 @@ class VerificationReportScreen extends ConsumerStatefulWidget {
   final String? sourceFileName;
   final String? slateText;
   final bool whiteBgFilterApplied;
+  final Uint8List? sourcePreviewBytes;
 
   /// The uploaded PDF already fitted and was kept byte-for-byte.
   final bool keptOriginal;
@@ -38,6 +39,7 @@ class VerificationReportScreen extends ConsumerStatefulWidget {
     this.sourceFileName,
     this.slateText,
     this.whiteBgFilterApplied = false,
+    this.sourcePreviewBytes,
     this.keptOriginal = false,
   });
 
@@ -309,13 +311,33 @@ class _VerificationReportScreenState
                       .copyWith(fontWeight: FontWeight.w700, color: c.ink),
                 ),
                 const SizedBox(height: Space.md),
-                Center(child: _Preview(isPdf: _isPdf, result: result)),
+                Center(
+                  child: _InteractivePreview(
+                    isPdf: _isPdf,
+                    result: result,
+                    sourcePreviewBytes: widget.sourcePreviewBytes,
+                  ),
+                ),
                 const SizedBox(height: Space.sm),
                 for (final check in _report.checks) _CheckRow(check: check),
               ],
             ),
           ),
-          const AdBannerSlot(placement: BannerPlacement.inline),
+          if (!ok) ...[
+            const SizedBox(height: Space.md),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.tune),
+              label: const Text('Adjust in Studio'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                foregroundColor: c.ink,
+                side: BorderSide(color: c.border, width: c.borderWidth),
+                shape: const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.md),
           if (widget.keptOriginal)
             const _Note(
                 text:
@@ -335,51 +357,299 @@ class _VerificationReportScreenState
   }
 }
 
-class _Preview extends StatelessWidget {
+class _InteractivePreview extends StatefulWidget {
   final bool isPdf;
   final ShrinkResult result;
+  final Uint8List? sourcePreviewBytes;
 
-  const _Preview({required this.isPdf, required this.result});
+  const _InteractivePreview({
+    required this.isPdf,
+    required this.result,
+    this.sourcePreviewBytes,
+  });
+
+  @override
+  State<_InteractivePreview> createState() => _InteractivePreviewState();
+}
+
+class _InteractivePreviewState extends State<_InteractivePreview> {
+  int _page = 0;
+
+  void _openPdfModal(BuildContext context, int totalPages) {
+    var modalPage = _page;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final c = AppColors.of(ctx);
+          return Dialog.fullscreen(
+            backgroundColor: c.canvas,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: Space.md, vertical: Space.sm),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Page ${modalPage + 1} of $totalPages',
+                            style: AppText.section.copyWith(color: c.ink),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close preview',
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: Icon(Icons.close, color: c.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: InteractiveViewer(
+                      minScale: 1.0,
+                      maxScale: 5.0,
+                      child: Center(
+                        child: PdfPageThumb(
+                          key: ValueKey('modal_pdf_$modalPage'),
+                          pdf: widget.result.outputBytes,
+                          page: modalPage,
+                          maxSide: 900,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (totalPages > 1)
+                    Padding(
+                      padding: const EdgeInsets.all(Space.md),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: 'Previous page',
+                            onPressed: modalPage > 0
+                                ? () => setModalState(() => modalPage--)
+                                : null,
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: Space.md),
+                            child: Text(
+                              '${modalPage + 1} / $totalPages',
+                              style: AppText.numbers.copyWith(color: c.ink),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Next page',
+                            onPressed: modalPage + 1 < totalPages
+                                ? () => setModalState(() => modalPage++)
+                                : null,
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openImageModal(BuildContext context) {
+    final before = widget.sourcePreviewBytes;
+    var showAfter = true;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final c = AppColors.of(ctx);
+          final bytes = (showAfter || before == null)
+              ? widget.result.outputBytes
+              : before;
+          return Dialog.fullscreen(
+            backgroundColor: c.canvas,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: Space.md, vertical: Space.sm),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            before != null
+                                ? 'Before / After inspection'
+                                : 'Fitted preview',
+                            style: AppText.section.copyWith(color: c.ink),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close preview',
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: Icon(Icons.close, color: c.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (before != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Space.sm),
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('Before')),
+                          ButtonSegment(value: true, label: Text('After')),
+                        ],
+                        selected: {showAfter},
+                        onSelectionChanged: (s) =>
+                            setModalState(() => showAfter = s.first),
+                      ),
+                    ),
+                  Expanded(
+                    child: InteractiveViewer(
+                      minScale: 1.0,
+                      maxScale: 6.0,
+                      child: Center(
+                        child: Image.memory(
+                          bytes,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          errorBuilder: (_, __, ___) => Icon(
+                            Icons.broken_image_outlined,
+                            size: 48,
+                            color: c.mutedInk,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(Space.md),
+                    child: Text(
+                      'Pinch or drag to inspect details',
+                      style: AppText.caption.copyWith(color: c.mutedInk),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    if (isPdf) {
-      final pages = result.pageCount;
-      return Container(
-        height: 96,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: c.primaryWash,
-          borderRadius: Radii.mdAll,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.picture_as_pdf_outlined, size: 36, color: c.danger),
-            const SizedBox(width: Space.sm),
-            Text(
-              pages == null
-                  ? 'PDF ready'
-                  : 'PDF ready • $pages page${pages == 1 ? '' : 's'}',
-              style: AppText.bodyStrong
-                  .copyWith(fontWeight: FontWeight.w700, color: c.ink),
+    if (widget.isPdf) {
+      final totalPages = (widget.result.pageCount ?? 1).clamp(1, 9999);
+      final currentPage = _page.clamp(0, totalPages - 1);
+      return Column(
+        children: [
+          Semantics(
+            button: true,
+            label: 'Inspect PDF page ${currentPage + 1}',
+            child: InkWell(
+              onTap: () => _openPdfModal(context, totalPages),
+              borderRadius: Radii.mdAll,
+              child: Container(
+                height: 180,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: c.primaryWash,
+                  borderRadius: Radii.mdAll,
+                  border: Border.all(color: c.border, width: c.borderWidth),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: PdfPageThumb(
+                  key: ValueKey('report_pdf_$currentPage'),
+                  pdf: widget.result.outputBytes,
+                  page: currentPage,
+                  maxSide: 420,
+                ),
+              ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: Space.xs),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (totalPages > 1)
+                IconButton(
+                  tooltip: 'Previous page',
+                  onPressed: currentPage > 0
+                      ? () => setState(() => _page = currentPage - 1)
+                      : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+              Text(
+                widget.result.pageCount == null
+                    ? 'PDF ready • Tap to inspect'
+                    : 'Page ${currentPage + 1} of $totalPages • Tap to inspect',
+                style: AppText.caption.copyWith(color: c.mutedInk),
+              ),
+              if (totalPages > 1)
+                IconButton(
+                  tooltip: 'Next page',
+                  onPressed: currentPage + 1 < totalPages
+                      ? () => setState(() => _page = currentPage + 1)
+                      : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+            ],
+          ),
+        ],
       );
     }
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 220),
-      child: ClipRRect(
+    return Semantics(
+      button: true,
+      label: 'Inspect fitted image',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => _openImageModal(context),
         borderRadius: Radii.mdAll,
-        child: Image.memory(
-          result.outputBytes,
-          fit: BoxFit.contain,
-          cacheHeight: 660,
-          gaplessPlayback: true,
-          errorBuilder: (_, __, ___) =>
-              Icon(Icons.broken_image_outlined, size: 48, color: c.mutedInk),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Column(
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 220),
+                child: ClipRRect(
+                  borderRadius: Radii.mdAll,
+                  child: Image.memory(
+                    widget.result.outputBytes,
+                    fit: BoxFit.contain,
+                    cacheHeight: 660,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, __, ___) => Icon(
+                        Icons.broken_image_outlined,
+                        size: 48,
+                        color: c.mutedInk),
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.xs),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.zoom_in, size: 15, color: c.mutedInk),
+                  const SizedBox(width: Space.xs),
+                  Text(
+                    widget.sourcePreviewBytes != null
+                        ? 'Tap preview to zoom & compare Before / After'
+                        : 'Tap preview to zoom',
+                    style: AppText.caption.copyWith(color: c.mutedInk),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

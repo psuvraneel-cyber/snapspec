@@ -26,6 +26,8 @@ class UploadList extends StatelessWidget {
   final bool canAddMore;
   final ValueChanged<int> onRemove;
   final VoidCallback onAdd;
+  final void Function(int oldIndex, int newIndex)? onReorder;
+  final ValueChanged<int>? onEditImage;
 
   const UploadList({
     super.key,
@@ -34,6 +36,8 @@ class UploadList extends StatelessWidget {
     required this.canAddMore,
     required this.onRemove,
     required this.onAdd,
+    this.onReorder,
+    this.onEditImage,
   });
 
   @override
@@ -79,6 +83,26 @@ class UploadList extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (isPdfSlot && uploads.length > 1 && onReorder != null) ...[
+                    if (i > 0)
+                      IconButton(
+                        tooltip: 'Move page up',
+                        icon: Icon(Icons.arrow_upward, color: c.mutedInk),
+                        onPressed: () => onReorder!(i, i - 1),
+                      ),
+                    if (i + 1 < uploads.length)
+                      IconButton(
+                        tooltip: 'Move page down',
+                        icon: Icon(Icons.arrow_downward, color: c.mutedInk),
+                        onPressed: () => onReorder!(i, i + 1),
+                      ),
+                  ],
+                  if (!uploads[i].isPdf && onEditImage != null)
+                    IconButton(
+                      tooltip: 'Crop & rotate',
+                      icon: Icon(Icons.crop_rotate_outlined, color: c.primary),
+                      onPressed: () => onEditImage!(i),
+                    ),
                   IconButton(
                     tooltip: 'Remove',
                     icon: Icon(Icons.close, color: c.mutedInk),

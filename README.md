@@ -8,15 +8,13 @@ Package: `com.suvraneel.snapspec` · Version 1.0.0+3 (`1.0.0`) · English only.
 
 ## Features
 
-- **Tools tab (on-device):**
-  - PDF: scan document (ML Kit document scanner), images to PDF, merge, split &
-    extract, organise pages, PDF to images, fill & sign, extract text (OCR) and
-    searchable PDF, redact, watermark & page numbers, unlock PDF, compress PDF.
-    Merge/split/organise use PDFium (pdfrx) and keep text selectable.
-  - Photos: passport & visa photos (US, UK, Canada, Australia, India e-Visa; rules
-    from official pages, see `docs/id_photo_sources.md`), convert & resize images
-    (HEIC to JPG, KB/MB limits), remove background (ML Kit subject segmentation),
-    straighten a photo, resize photo to KB, signature cleaner.
+- **Tools tab (on-device, searchable):**
+  - PDF: scan document (ML Kit document scanner), images to PDF (with rotate & custom KB limit), merge (reorder controls & size warnings), split & extract (tap-to-toggle page chips), organise pages (duplicate, rotate, reorder with cached thumbnails), PDF to images (JPG or crisp PNG, tap page chips), fill & sign (zoomable canvas, undo/redo, signature reuse, image signature, ink color), extract text (OCR with page thumbnails, editable text, non-Latin warnings) and searchable PDF, redact (drag or search-and-mark text via PDFium), watermark & page numbers (live preview, tiled/diagonal, grey/blue/red), unlock PDF (open password & owner-restriction removal), compress PDF. Merge/split/organise use PDFium (pdfrx) and keep text selectable.
+  - Photos: passport & visa photos (US, UK, Canada, Australia, India e-Visa; rules from official pages, see `docs/id_photo_sources.md`, tilt detection & guide reset), convert & resize images (HEIC to JPG, custom px & KB limits), remove background (ML Kit subject segmentation; transparent, white, light grey, sky blue; warns not for passports), straighten a photo (auto edge detection, 90° rotation, magnified corner loupe), resize photo to KB, signature cleaner.
+- **Studio, Result & Vault:**
+  - Studio includes interactive crop/rotate with optional portal-aspect locking, PDF page reordering, date picker + live Name/DOP strip preview, and pre-ad encrypted PDF checks.
+  - Result provides zoomable Before/After comparison, multi-page PDF inspection, and 1-tap return to Studio on failed checks.
+  - Vault supports plain-English slot titles, search & Photos/PDFs filters, lazy thumbnails, and fullscreen viewer / Redo in Studio / Save / Share / Delete actions.
 - **Forms with exact size rules:** 151 exam/ID portal presets (16 verified against
   official notices, `docs/presets_verification.md`), image and PDF engines that hit
   pixel/KB/DPI windows and re-check the output.

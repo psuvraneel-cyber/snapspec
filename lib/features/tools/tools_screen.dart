@@ -115,12 +115,41 @@ final photoTools = <ToolEntry>[
 ];
 
 /// All tools in one place (bottom navigation tab).
-class ToolsScreen extends StatelessWidget {
-  const ToolsScreen({super.key});
+class ToolsScreen extends StatefulWidget {
+  final bool isActive;
+  const ToolsScreen({super.key, this.isActive = true});
+
+  @override
+  State<ToolsScreen> createState() => _ToolsScreenState();
+}
+
+class _ToolsScreenState extends State<ToolsScreen> {
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  List<ToolEntry> _filter(List<ToolEntry> items) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return items;
+    return [
+      for (final t in items)
+        if (t.title.toLowerCase().contains(q) ||
+            t.subtitle.toLowerCase().contains(q))
+          t
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final filteredPdf = _filter(pdfTools);
+    final filteredPhoto = _filter(photoTools);
+
     Widget section(String title, List<ToolEntry> tools) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -173,7 +202,20 @@ class ToolsScreen extends StatelessWidget {
       backgroundColor: c.canvas,
       appBar:
           const SnapAppBar(title: 'Tools', automaticallyImplyLeading: false),
-      bottomNavigationBar: const AdBannerSlot(),
+      bottomNavigationBar: widget.isActive
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.surface,
+                border: Border(
+                  top: BorderSide(color: c.border, width: c.borderWidth),
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.only(bottom: Space.xs),
+                child: AdBannerSlot(),
+              ),
+            )
+          : null,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.xxl),
         children: [
@@ -181,8 +223,51 @@ class ToolsScreen extends StatelessWidget {
             padding: EdgeInsets.only(top: Space.sm),
             child: FreeUsesNote(),
           ),
-          section('PDF', pdfTools),
-          section('Photos', photoTools),
+          const SizedBox(height: Space.sm),
+          TextField(
+            controller: _searchCtrl,
+            decoration: InputDecoration(
+              hintText: 'Search tools (merge, sign, OCR, passport…)',
+              prefixIcon: Icon(Icons.search, color: c.primary),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Clear search',
+                      icon: Icon(Icons.clear, color: c.mutedInk),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: c.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                  horizontal: Space.lg, vertical: Space.md),
+              border: OutlineInputBorder(
+                borderRadius: Radii.pillAll,
+                borderSide: BorderSide(color: c.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: Radii.pillAll,
+                borderSide: BorderSide(color: c.border),
+              ),
+            ),
+            onChanged: (v) => setState(() => _query = v),
+          ),
+          if (filteredPdf.isEmpty && filteredPhoto.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.xxl),
+              child: Center(
+                child: Text(
+                  'No tools match "${_query.trim()}".',
+                  style: AppText.body.copyWith(color: c.mutedInk),
+                ),
+              ),
+            )
+          else ...[
+            if (filteredPdf.isNotEmpty) section('PDF', filteredPdf),
+            if (filteredPhoto.isNotEmpty) section('Photos', filteredPhoto),
+          ],
           const SizedBox(height: Space.lg),
           Row(
             children: [

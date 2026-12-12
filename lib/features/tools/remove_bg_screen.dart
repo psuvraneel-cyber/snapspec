@@ -28,7 +28,9 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
   String _name = 'photo';
   int _w = 0, _h = 0;
   CutoutBackground _bg = CutoutBackground.transparent;
+  bool _skyBlue = false;
   bool _busy = false;
+  bool _picking = false;
   String _stage = '';
 
   @override
@@ -42,8 +44,16 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
-  Future<void> _pick() async =>
-      _load(await ToolPickers.images(context, multiple: false, onError: _err));
+  Future<void> _pick() async {
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      await _load(
+          await ToolPickers.images(context, multiple: false, onError: _err));
+    } finally {
+      _picking = false;
+    }
+  }
 
   Future<void> _load(List<PickedFile> picked) async {
     if (!mounted || picked.isEmpty) return;
@@ -101,7 +111,8 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
           mask: mask,
           maskWidth: _w,
           maskHeight: _h,
-          background: _bg);
+          background: _skyBlue ? CutoutBackground.white : _bg,
+          customBgColor: _skyBlue ? (r: 173, g: 216, b: 245) : null);
       final base = _name.contains('.')
           ? _name.substring(0, _name.lastIndexOf('.'))
           : _name;
@@ -111,9 +122,11 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
         context,
         (_) => ToolOutputScreen(
           title: 'Background removed',
-          summary: _bg == CutoutBackground.transparent
-              ? 'Transparent background (PNG)'
-              : 'New ${_bg == CutoutBackground.white ? 'white' : 'light grey'} background',
+          summary: _skyBlue
+              ? 'New light blue background'
+              : (_bg == CutoutBackground.transparent
+                  ? 'Transparent background (PNG)'
+                  : 'New ${_bg == CutoutBackground.white ? 'white' : 'light grey'} background'),
           outputs: [
             ToolOutput(
                 '${base.replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_')}_cutout.$ext',
@@ -184,9 +197,17 @@ class _RemoveBackgroundScreenState extends State<RemoveBackgroundScreen> {
                 ])
                   ChoiceChip(
                     label: Text(label),
-                    selected: _bg == bg,
-                    onSelected: (_) => setState(() => _bg = bg),
+                    selected: !_skyBlue && _bg == bg,
+                    onSelected: (_) => setState(() {
+                      _skyBlue = false;
+                      _bg = bg;
+                    }),
                   ),
+                ChoiceChip(
+                  label: const Text('Sky blue'),
+                  selected: _skyBlue,
+                  onSelected: (_) => setState(() => _skyBlue = true),
+                ),
               ]),
             ],
           ),

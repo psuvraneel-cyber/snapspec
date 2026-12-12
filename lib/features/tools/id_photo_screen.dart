@@ -46,7 +46,10 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
   Uint8List? _photo; // EXIF-free JPEG, orientation already applied
   int _w = 0, _h = 0;
   HeadPosition? _head;
+  HeadPosition? _detectedHead;
+  double? _tiltDeg;
   bool _busy = false;
+  bool _picking = false;
   String _stage = '';
   bool _faceFound = false;
 
@@ -62,9 +65,15 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
   }
 
   Future<void> _pick() async {
-    final picked =
-        await ToolPickers.images(context, multiple: false, onError: _err);
-    await _load(picked);
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked =
+          await ToolPickers.images(context, multiple: false, onError: _err);
+      await _load(picked);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _load(List<PickedFile> picked) async {
@@ -80,17 +89,20 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
         return;
       }
       final (bytes, w, h) = prepared;
-      final head = await _detect(bytes, w, h);
+      final detected = await _detect(bytes, w, h);
       if (!mounted) return;
+      final fallback =
+          HeadPosition(topY: h * 0.22, chinY: h * 0.6, centerX: w / 2);
       setState(() {
         _photo = bytes;
         _w = w;
         _h = h;
-        _faceFound = head != null;
-        _head = head ??
-            HeadPosition(topY: h * 0.22, chinY: h * 0.6, centerX: w / 2);
+        _faceFound = detected != null;
+        _detectedHead = detected?.head;
+        _tiltDeg = detected?.tiltDeg;
+        _head = detected?.head ?? fallback;
       });
-      if (head == null) {
+      if (detected == null) {
         _err(
             'No face found. Move the lines to the top of your head and your chin.');
       }
@@ -101,7 +113,8 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
     }
   }
 
-  Future<HeadPosition?> _detect(Uint8List jpeg, int w, int h) async {
+  Future<({HeadPosition head, double? tiltDeg})?> _detect(
+      Uint8List jpeg, int w, int h) async {
     try {
       return await _detectUnsafe(jpeg);
     } catch (_) {
@@ -109,7 +122,8 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
     }
   }
 
-  Future<HeadPosition?> _detectUnsafe(Uint8List jpeg) async {
+  Future<({HeadPosition head, double? tiltDeg})?> _detectUnsafe(
+      Uint8List jpeg) async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/snapspec_face.jpg');
     await file.writeAsBytes(jpeg, flush: true);
@@ -130,13 +144,14 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
       final contourTop = oval == null || oval.isEmpty
           ? null
           : oval.map((p) => p.y).reduce(math.min).toDouble();
-      return headFromFaceBox(
+      final pos = headFromFaceBox(
         left: f.boundingBox.left,
         top: f.boundingBox.top,
         width: f.boundingBox.width,
         height: f.boundingBox.height,
         contourTop: contourTop,
       );
+      return (head: pos, tiltDeg: f.headEulerAngleZ);
     } catch (_) {
       return null; // the user can still place the lines by hand
     } finally {
@@ -272,6 +287,22 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
                 crop: crop!.crop,
                 onChanged: (h) => setState(() => _head = h),
               ),
+              if (_tiltDeg != null && _tiltDeg!.abs() > 5.0) ...[
+                const SizedBox(height: Space.sm),
+                Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded,
+                        color: c.warning, size: 18),
+                    const SizedBox(width: Space.xs),
+                    Expanded(
+                      child: Text(
+                        'Head appears tilted (${_tiltDeg!.abs().toStringAsFixed(0)}°). Keep face straight for passport approval.',
+                        style: AppText.caption.copyWith(color: c.warning),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: Space.sm),
               Row(
                 children: [
@@ -288,10 +319,29 @@ class _IdPhotoScreenState extends State<IdPhotoScreen> {
                   ),
                 ],
               ),
-              TextButton.icon(
-                onPressed: _pick,
-                icon: const Icon(Icons.swap_horiz),
-                label: const Text('Use a different photo'),
+              const SizedBox(height: Space.xs),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.xs,
+                children: [
+                  TextButton.icon(
+                    onPressed: _pick,
+                    icon: const Icon(Icons.swap_horiz),
+                    label: const Text('Use a different photo'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      final resetPos = _detectedHead ??
+                          HeadPosition(
+                              topY: _h * 0.22,
+                              chinY: _h * 0.6,
+                              centerX: _w / 2);
+                      setState(() => _head = resetPos);
+                    },
+                    icon: const Icon(Icons.center_focus_strong_outlined),
+                    label: const Text('Reset guides'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -334,37 +384,43 @@ class _GuideEditor extends StatelessWidget {
       final w = imageWidth * scale, h = imageHeight * scale;
       double toImg(double v) => v / scale;
 
-      Widget line(double y, String label, void Function(double) move) =>
-          Positioned(
-            left: 0,
-            width: w,
-            top: y * scale - 24,
-            height: 48, // touch target
-            child: Semantics(
-              label: label,
-              slider: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onVerticalDragUpdate: (d) => move(d.delta.dy),
-                child: Center(
-                  child: Row(
-                    children: [
-                      Expanded(child: Container(height: 2, color: c.primary)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: Space.sm, vertical: 2),
-                        decoration: BoxDecoration(
-                            color: c.primary, borderRadius: Radii.smAll),
-                        child: Text(label,
-                            style:
-                                AppText.caption.copyWith(color: c.onPrimary)),
-                      ),
-                    ],
-                  ),
+      Widget line(double y, String label, void Function(double) move) {
+        final pct = (y / imageHeight * 100).round().clamp(0, 100);
+        return Positioned(
+          left: 0,
+          width: w,
+          top: y * scale - 24,
+          height: 48, // touch target
+          child: Semantics(
+            label: label,
+            value: '$pct%',
+            increasedValue: '${(pct - 1).clamp(0, 100)}%',
+            decreasedValue: '${(pct + 1).clamp(0, 100)}%',
+            slider: true,
+            onIncrease: () => move(-6.0),
+            onDecrease: () => move(6.0),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onVerticalDragUpdate: (d) => move(d.delta.dy),
+              child: Center(
+                child: Row(
+                  children: [
+                    Expanded(child: Container(height: 2, color: c.primary)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Space.sm, vertical: 2),
+                      decoration: BoxDecoration(
+                          color: c.primary, borderRadius: Radii.smAll),
+                      child: Text(label,
+                          style: AppText.caption.copyWith(color: c.onPrimary)),
+                    ),
+                  ],
                 ),
               ),
             ),
-          );
+          ),
+        );
+      }
 
       return Center(
         child: SizedBox(

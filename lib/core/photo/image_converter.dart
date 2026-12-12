@@ -115,8 +115,18 @@ class ImageConverter {
       }
 
       if (format == OutputFormat.png) {
-        final png = Uint8List.fromList(img.encodePng(im));
+        var png = Uint8List.fromList(img.encodePng(im));
         final warnings = <String>[];
+        if (maxKb != null && png.length > maxKb * 1024) {
+          // Try palette quantization first so graphics/scans often fit in PNG
+          // before giving up and advising JPG.
+          for (final colors in const [128, 64]) {
+            final q = img.quantize(im, numberOfColors: colors);
+            final candidate = Uint8List.fromList(img.encodePng(q));
+            if (candidate.length < png.length) png = candidate;
+            if (png.length <= maxKb * 1024) break;
+          }
+        }
         if (maxKb != null && png.length > maxKb * 1024) {
           warnings.add(
               'PNG can\'t be compressed to ${_kb(maxKb)} without losing detail. Choose JPG to meet the limit.');
@@ -131,7 +141,8 @@ class ImageConverter {
       }
 
       if (maxKb == null) {
-        final jpg = Uint8List.fromList(img.encodeJpg(im, quality: 90));
+        final jpg = Uint8List.fromList(
+            img.encodeJpg(im, quality: 90, chroma: img.JpegChroma.yuv420));
         return ConvertedImage(
             name: outName,
             bytes: jpg,

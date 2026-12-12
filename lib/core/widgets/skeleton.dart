@@ -38,8 +38,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final base = colors.highContrast ? colors.trackMuted : colors.border;
-    return Semantics(
-      label: 'Loading',
+    return ExcludeSemantics(
       child: FadeTransition(
         opacity: Tween(begin: 0.45, end: 1.0)
             .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
@@ -72,20 +71,24 @@ class HomeSkeleton extends StatelessWidget {
             ],
           ),
         );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: Space.xxl),
-        const SkeletonBox(width: 170, height: 20, radius: Radii.sm),
-        const SizedBox(height: Space.md),
-        tileRow(),
-        tileRow(),
-        tileRow(),
-        const SizedBox(height: Space.xl),
-        const SkeletonBox(width: 120, height: 20, radius: Radii.sm),
-        const SizedBox(height: Space.md),
-        const SkeletonBox(height: 48, radius: Radii.pill),
-      ],
+    return Semantics(
+      label: 'Loading home content',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: Space.xxl),
+          const SkeletonBox(width: 170, height: 20, radius: Radii.sm),
+          const SizedBox(height: Space.md),
+          tileRow(),
+          tileRow(),
+          tileRow(),
+          const SizedBox(height: Space.xl),
+          const SkeletonBox(width: 120, height: 20, radius: Radii.sm),
+          const SizedBox(height: Space.md),
+          const SkeletonBox(height: 48, radius: Radii.pill),
+        ],
+      ),
     );
   }
 }

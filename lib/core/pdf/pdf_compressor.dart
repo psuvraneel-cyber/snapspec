@@ -129,10 +129,18 @@ class PdfCompressor {
   /// Appends an incremental update holding one unreferenced padding stream,
   /// so [pdf] grows to about [targetBytes]. The file stays valid: a new
   /// cross-reference section and trailer point back to the old one (/Prev).
-  /// Works on files with a classic cross-reference table (what PDFium
-  /// writes); returns null otherwise.
+  /// Converts compressed cross-reference stream PDFs to classic xref first
+  /// when needed so padding works across all valid PDF versions.
   static Uint8List? padPdf(Uint8List pdf, int targetBytes) {
     if (pdf.length >= targetBytes) return pdf;
+    final res = _appendPadUpdate(pdf, targetBytes);
+    if (res != null) return res;
+    final classic = _classic(pdf);
+    if (classic == null || classic.length >= targetBytes) return classic;
+    return _appendPadUpdate(classic, targetBytes);
+  }
+
+  static Uint8List? _appendPadUpdate(Uint8List pdf, int targetBytes) {
     final s = latin1.decode(pdf, allowInvalid: true);
     final sx = s.lastIndexOf('startxref');
     if (sx < 0) return null;
@@ -224,22 +232,35 @@ class _Pic {
   /// inside each form.
   final List<int> path;
   final int width, height; // pixels
-  final double dpi; // effective resolution on the page
+  final double dpi, dpiX, dpiY; // effective resolution on the page
   final int rawBytes; // stored size in the PDF
   final double left, bottom, right, top; // bounds on the page, points
 
   /// md5 of the stored data: the same stored picture (a logo, or a photo on
   /// every page) shares a group and is replaced once, for all its uses.
   final String group;
-  _Pic(this.page, this.path, this.width, this.height, this.dpi, this.rawBytes,
-      this.left, this.bottom, this.right, this.top, this.group);
+  _Pic(
+      this.page,
+      this.path,
+      this.width,
+      this.height,
+      this.dpi,
+      this.dpiX,
+      this.dpiY,
+      this.rawBytes,
+      this.left,
+      this.bottom,
+      this.right,
+      this.top,
+      this.group);
 
-  /// Pixel size this use needs at a resolution cap.
+  /// Pixel size this use needs at a resolution cap (preserving anisotropic detail).
   (int, int) sizeAt(int cap) {
-    final k = math.min(1.0, cap / dpi);
+    final kx = math.min(1.0, cap / dpiX);
+    final ky = math.min(1.0, cap / dpiY);
     return (
-      math.max(1, (width * k).round()),
-      math.max(1, (height * k).round())
+      math.max(1, (width * kx).round()),
+      math.max(1, (height * ky).round()),
     );
   }
 }
@@ -253,14 +274,15 @@ Map<String, List<int>> _groups(List<_Pic> pics) {
   return g;
 }
 
-/// Pixel size a group gets at [cap]: enough for its largest use.
+/// Pixel size a group gets at [cap]: max width and max height across uses.
 (int, int) _groupSize(List<_Pic> pics, List<int> uses, int cap) {
-  var best = (1, 1);
+  var maxW = 1, maxH = 1;
   for (final u in uses) {
-    final s = pics[u].sizeAt(cap);
-    if (s.$1 * s.$2 > best.$1 * best.$2) best = s;
+    final (w, h) = pics[u].sizeAt(cap);
+    if (w > maxW) maxW = w;
+    if (h > maxH) maxH = h;
   }
-  return best;
+  return (maxW, maxH);
 }
 
 /// What replaces one stored picture.
@@ -382,7 +404,6 @@ Map<String, List<int>> _imageStreams(PdfFile f) {
 /// Smallest-change result under the maximum, or null.
 _Shrunk? _shrink(
     pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src, _CompressJob job) {
-  final len = job.pdf.length;
   // 1. Lossless: drop unused objects and pack the rest. Often enough for
   //    text PDFs, and nothing changes visually.
   final compact = tidyPdf(TidyJob(job.pdf));
@@ -390,38 +411,45 @@ _Shrunk? _shrink(
     return (bytes: compact, quality: 0, dpi: 0, replaced: 0);
   }
 
-  // 2. Pictures. They are replaced as stored objects, so page content is
-  //    never rewritten: pictures inside forms work, and everything else
-  //    stays exactly as it is. Large inline images (stored inside the page
-  //    content) are first moved out into ordinary picture objects.
-  final moved = moveInlineImagesOut(job.pdf);
-  final work = moved ?? job.pdf;
-  final workSrc = moved == null ? src : malloc<ffi.Uint8>(work.length);
-  if (moved != null) workSrc.asTypedList(work.length).setAll(0, work);
-  try {
-    return _shrinkPictures(
-        p, src, workSrc, work, job, moved?.length ?? compact?.length ?? len);
-  } finally {
-    if (moved != null) malloc.free(workSrc);
+  final basePdf = compact ?? job.pdf;
+  // 2. Pictures. Start from the compacted PDF when available so baseSize and
+  //    replaced streams reflect dead objects already removed.
+  final moved = moveInlineImagesOut(basePdf);
+  _Shrunk? runOn(Uint8List work, bool needsAlloc) {
+    final workSrc = needsAlloc ? malloc<ffi.Uint8>(work.length) : src;
+    if (needsAlloc) workSrc.asTypedList(work.length).setAll(0, work);
+    try {
+      return _shrinkPictures(p, src, workSrc, work, job);
+    } finally {
+      if (needsAlloc) malloc.free(workSrc);
+    }
   }
+
+  if (moved != null) {
+    final res = runOn(moved, true);
+    if (res != null) return res;
+  }
+  if (compact != null) {
+    return runOn(compact, true);
+  }
+  return runOn(job.pdf, false);
 }
 
 /// Step 2 of [_shrink] on [work] (the file with inline images moved out, or
 /// the original). [src] is the original, for the render check.
-_Shrunk? _shrinkPictures(
-    pdfium.PDFium p,
-    ffi.Pointer<ffi.Uint8> src,
-    ffi.Pointer<ffi.Uint8> workSrc,
-    Uint8List work,
-    _CompressJob job,
-    int baseSize) {
+_Shrunk? _shrinkPictures(pdfium.PDFium p, ffi.Pointer<ffi.Uint8> src,
+    ffi.Pointer<ffi.Uint8> workSrc, Uint8List work, _CompressJob job) {
   final len = work.length;
+  var baseSize = len;
   var file = _parse(work);
   if (file == null) {
     // Our reader can't follow this file's structure; PDFium can. A plain
     // PDFium re-save gives a clean file with the same stored pictures.
     final re = _resave(p, workSrc, len);
-    if (re != null) file = _parse(re);
+    if (re != null) {
+      file = _parse(re);
+      baseSize = re.length;
+    }
   }
   if (file == null) return null;
   final streams = _imageStreams(file);
@@ -612,7 +640,11 @@ List<_Pic>? _findPictures(
         final full = _mul(im, parent);
         final ptArea = (full.$1 * full.$4 - full.$2 * full.$3).abs();
         if (ptArea < 1) return;
+        final ptW = math.sqrt(full.$1 * full.$1 + full.$2 * full.$2);
+        final ptH = math.sqrt(full.$3 * full.$3 + full.$4 * full.$4);
         final dpi = math.sqrt(w.value * h.value / ptArea) * 72;
+        final dpiX = w.value / math.max(0.5, ptW) * 72;
+        final dpiY = h.value / math.max(0.5, ptH) * 72;
         var l = double.infinity, b = double.infinity;
         var r = double.negativeInfinity, t = double.negativeInfinity;
         for (final (x, y) in const [
@@ -638,8 +670,8 @@ List<_Pic>? _findPictures(
         } finally {
           malloc.free(buf);
         }
-        found.add(
-            _Pic(pageIndex, path, w.value, h.value, dpi, raw, l, b, r, t, key));
+        found.add(_Pic(pageIndex, path, w.value, h.value, dpi, dpiX, dpiY, raw,
+            l, b, r, t, key));
       }
 
       for (var i = 0; i < p.FPDF_GetPageCount(d); i++) {
@@ -879,9 +911,13 @@ Map<String, img.Image> _rescaleGroups(Map<String, img.Image> first,
       for (final e in first.entries)
         e.key: () {
           final (w, h) = _groupSize(pics, groups[e.key]!, cap);
-          return w >= e.value.width
+          return w >= e.value.width && h >= e.value.height
               ? e.value
-              : ImageQuality.resize(e.value, w, h);
+              : ImageQuality.resize(
+                  e.value,
+                  math.min(e.value.width, w),
+                  math.min(e.value.height, h),
+                );
         }(),
     };
 
@@ -993,7 +1029,9 @@ _Shrunk? _fitAtCap(
         jpeg: jpgs[i],
         width: im.width,
         height: im.height,
-        grey: im.numChannels == 1,
+        // img.encodeJpg always outputs 3-component YCbCr; _makeGrey zeros chroma
+        // so DeviceRGB matches the encoded SOF0 stream reliably.
+        grey: false,
       );
     }
     if (repl.isEmpty) return fits;

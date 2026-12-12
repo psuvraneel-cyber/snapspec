@@ -20,10 +20,12 @@ class UnlockPdfScreen extends StatefulWidget {
 class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
   PickedFile? _file;
   bool? _locked;
+  bool _ownerRestricted = false;
   final _password = TextEditingController();
   bool _show = false;
   String? _error;
   bool _busy = false;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -42,17 +44,27 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
-  Future<void> _pick() async =>
-      _load(await ToolPickers.pdfs(context, onError: _err));
+  Future<void> _pick() async {
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      await _load(await ToolPickers.pdfs(context, onError: _err));
+    } finally {
+      _picking = false;
+    }
+  }
 
   Future<void> _load(List<PickedFile> picked) async {
     if (!mounted || picked.isEmpty) return;
     try {
-      final locked = await PdfTools.needsPassword(picked.first.bytes);
+      final bytes = picked.first.bytes;
+      final locked = await PdfTools.needsPassword(bytes);
+      final ownerOnly = !locked && PdfTools.hasEncryption(bytes);
       if (!mounted) return;
       setState(() {
         _file = picked.first;
         _locked = locked;
+        _ownerRestricted = ownerOnly;
         _error = null;
         _password.clear();
       });
@@ -63,7 +75,9 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
 
   Future<void> _unlock() async {
     final f = _file;
-    if (f == null || _busy || _password.text.isEmpty) return;
+    if (f == null || _busy || (!_ownerRestricted && _password.text.isEmpty)) {
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -117,13 +131,17 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
     final f = _file;
     return ToolScaffold(
       title: 'Unlock PDF',
-      primaryLabel: 'Remove password',
-      onPrimary: f != null && _locked == true ? _unlock : null,
+      primaryLabel:
+          _ownerRestricted ? 'Remove restrictions' : 'Remove password',
+      onPrimary:
+          f != null && (_locked == true || _ownerRestricted) ? _unlock : null,
       busy: _busy,
       busyLabel: 'Unlocking…',
       hint: f == null
           ? 'Pick a protected PDF'
-          : (_locked == false ? 'This PDF has no password' : null),
+          : (_locked == false && !_ownerRestricted
+              ? 'This PDF has no password'
+              : null),
       children: [
         if (f == null)
           AddFilesButton(
@@ -138,12 +156,18 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(
-                  _locked == true ? Icons.lock_outline : Icons.lock_open,
-                  color: _locked == true ? c.warning : c.verified),
+                  (_locked == true || _ownerRestricted)
+                      ? Icons.lock_outline
+                      : Icons.lock_open,
+                  color: (_locked == true || _ownerRestricted)
+                      ? c.warning
+                      : c.verified),
               title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(_locked == true
                   ? 'Password-protected · ${f.sizeLabel}'
-                  : 'Not protected · ${f.sizeLabel}'),
+                  : (_ownerRestricted
+                      ? 'Restricted permissions (no open password needed) · ${f.sizeLabel}'
+                      : 'Not protected · ${f.sizeLabel}')),
               trailing:
                   TextButton(onPressed: _pick, child: const Text('Change')),
             ),

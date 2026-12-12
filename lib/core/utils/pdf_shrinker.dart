@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../pdf/pdf_compressor.dart';
+import '../pdf/pdf_objects.dart';
 import 'binary_kb_compressor.dart';
 import 'image_quality.dart';
 
@@ -12,12 +14,14 @@ class PdfShrinkRequest {
   final int minKb;
   final int maxKb;
   final int targetDpi;
+  final PdfPageFormat? pageFormat;
 
   const PdfShrinkRequest({
     required this.pageImagesBytes,
     required this.minKb,
     required this.maxKb,
     this.targetDpi = 150,
+    this.pageFormat,
     this.cleanPageIndexes = const {},
   });
 
@@ -56,20 +60,33 @@ class PdfShrinkResult {
 class PdfShrinker {
   /// True when [raw] is a PDF whose header or trailer declares /Encrypt.
   static bool isEncryptedPdf(Uint8List raw) {
-    if (raw.length < 4 ||
+    if (raw.length < 5 ||
         raw[0] != 0x25 ||
         raw[1] != 0x50 ||
         raw[2] != 0x44 ||
-        raw[3] != 0x46) {
+        raw[3] != 0x46 ||
+        raw[4] != 0x2D) {
       return false;
+    }
+    try {
+      PdfFile.parse(raw);
+      return false;
+    } on PdfObjectsException catch (e) {
+      if (e.message == 'encrypted') return true;
+    } catch (_) {
+      // Truncated or partial header sample: fall back cleanly below.
     }
     final sampleLength = raw.length > 8192 ? 8192 : raw.length;
     final headerSample = String.fromCharCodes(raw.sublist(0, sampleLength));
     final trailerSample = raw.length > 8192
-        ? String.fromCharCodes(raw.sublist(raw.length - 4096))
+        ? String.fromCharCodes(raw.sublist(raw.length - 8192))
         : '';
-    return headerSample.contains('/Encrypt') ||
-        trailerSample.contains('/Encrypt');
+    // Ignore binary stream payloads so ASCII bytes in embedded images never
+    // trigger a false positive.
+    final stripStreams = RegExp(r'stream[\r\n][\s\S]*?(?:endstream|$)');
+    final safeHeader = headerSample.replaceAll(stripStreams, ' ');
+    final safeTrailer = trailerSample.replaceAll(stripStreams, ' ');
+    return safeHeader.contains('/Encrypt') || safeTrailer.contains('/Encrypt');
   }
 
   /// Rebuilds a multi-page scanned document PDF inside an Isolate to fit strictly under maxKb
@@ -223,17 +240,21 @@ class PdfShrinker {
       }
 
       // Step 2: Assemble PDF with determined best quality
-      Future<Uint8List> buildPdfWithQuality(List<img.Image> pages, int q,
-          [String? padding]) async {
-        final doc = pw.Document(producer: 'SnapSpec', keywords: padding);
+      Future<Uint8List> buildPdfWithQuality(
+          List<img.Image> pages, int q) async {
+        final doc =
+            pw.Document(version: PdfVersion.pdf_1_4, producer: 'SnapSpec');
         for (final pageImg in pages) {
           final compressedJpg = jpg(pageImg, q);
           final memImg = pw.MemoryImage(compressedJpg);
           final bool isLandscape = pageImg.width > pageImg.height;
+          final base = req.pageFormat ?? PdfPageFormat.a4;
+          final pageFormat = isLandscape
+              ? (base.width < base.height ? base.landscape : base)
+              : (base.width > base.height ? base.portrait : base);
           doc.addPage(
             pw.Page(
-              pageFormat:
-                  isLandscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+              pageFormat: pageFormat,
               margin: pw.EdgeInsets.zero,
               build: (_) => pw.Center(
                 child: pw.Image(memImg, fit: pw.BoxFit.contain),
@@ -248,29 +269,42 @@ class PdfShrinker {
       Uint8List candidateBytes =
           await buildPdfWithQuality(currentPages, bestQuality);
 
-      // Edge case safeguard 1: If total size still exceeds maxBytes, step down quality
-      while (candidateBytes.lengthInBytes > maxBytes && bestQuality > 10) {
-        bestQuality = (bestQuality * 0.75).round();
-        if (bestQuality < 10) bestQuality = 10;
+      // Edge case safeguard 1a: Trim quality gently down to minGoodQuality first
+      // so readability is preserved before downscaling resolution.
+      while (candidateBytes.lengthInBytes > maxBytes &&
+          bestQuality > minGoodQuality) {
+        bestQuality = max(minGoodQuality, (bestQuality * 0.8).round());
         candidateBytes = await buildPdfWithQuality(currentPages, bestQuality);
-        if (bestQuality == 10) break;
       }
 
-      // Edge case safeguard 2: If still exceeding maxBytes at quality 10, progressively downscale page dimensions
+      // Edge case safeguard 1b: Downscale remaining oversized pages before
+      // pushing JPEG quality below readable bounds.
       bool downscaled = false;
-      while (candidateBytes.lengthInBytes > maxBytes &&
-          currentPages.first.width > 200) {
+      for (int step = 0;
+          step < 12 &&
+              candidateBytes.lengthInBytes > maxBytes &&
+              currentPages.any((p) => p.width > 200 && p.height > 200);
+          step++) {
         downscaled = true;
         currentPages = currentPages
             .map(
-              (p) => ImageQuality.resize(
-                p,
-                (p.width * 0.75).round(),
-                (p.height * 0.75).round(),
-              ),
+              (p) => (p.width > 200 && p.height > 200)
+                  ? ImageQuality.resize(
+                      p,
+                      max(1, (p.width * 0.75).round()),
+                      max(1, (p.height * 0.75).round()),
+                    )
+                  : p,
             )
             .toList();
         candidateBytes = await buildPdfWithQuality(currentPages, bestQuality);
+      }
+
+      // Edge case safeguard 2: Last-resort JPEG quality reduction down to 10.
+      while (candidateBytes.lengthInBytes > maxBytes && bestQuality > 10) {
+        bestQuality = max(10, (bestQuality * 0.75).round());
+        candidateBytes = await buildPdfWithQuality(currentPages, bestQuality);
+        if (bestQuality == 10) break;
       }
 
       // Edge case safeguard 3: Below minKb (e.g. clean single-page scans).
@@ -285,28 +319,16 @@ class PdfShrinker {
         }
       }
 
-      // ...then pad the document Info dictionary (valid PDF metadata, no
-      // trailing garbage after %%EOF) until the file lands inside the window.
+      // ...then append a valid unreferenced incremental update stream (no junk
+      // Info /Keywords noise and no trailing garbage after %%EOF).
       int padded = 0;
       if (candidateBytes.lengthInBytes < minBytes) {
-        final rng = Random(42);
-        const alphabet =
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
         final int targetBytes = minBytes + ((maxBytes - minBytes) ~/ 4);
-        final pad = StringBuffer();
-        for (int attempt = 0;
-            attempt < 8 && candidateBytes.lengthInBytes < minBytes;
-            attempt++) {
-          final int deficit = targetBytes - candidateBytes.lengthInBytes;
-          for (int i = 0; i < deficit; i++) {
-            pad.writeCharCode(
-                alphabet.codeUnitAt(rng.nextInt(alphabet.length)));
-          }
-          final trial = await buildPdfWithQuality(
-              currentPages, bestQuality, pad.toString());
-          if (trial.lengthInBytes > maxBytes) break;
-          candidateBytes = trial;
-          padded = pad.length;
+        final Uint8List? withPad =
+            PdfCompressor.padPdf(candidateBytes, targetBytes);
+        if (withPad != null && withPad.lengthInBytes <= maxBytes) {
+          padded = withPad.lengthInBytes - candidateBytes.lengthInBytes;
+          candidateBytes = withPad;
         }
       }
 

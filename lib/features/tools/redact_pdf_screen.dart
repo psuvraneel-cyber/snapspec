@@ -34,8 +34,11 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
   int _page = 0;
   final Map<int, Uint8List> _renders = {};
   final List<RedactBox> _boxes = [];
+  final TextEditingController _searchCtrl = TextEditingController();
   Offset? _dragStart, _dragNow;
   bool _busy = false;
+  bool _picking = false;
+  bool _searching = false;
 
   @override
   void initState() {
@@ -46,10 +49,64 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   void _err(String m) => showToolSnack(context, m, error: true);
 
-  Future<void> _pick() async =>
-      _load(await ToolPickers.pdfs(context, onError: _err));
+  Future<void> _pick() async {
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      await _load(await ToolPickers.pdfs(context, onError: _err));
+    } finally {
+      _picking = false;
+    }
+  }
+
+  Future<void> _searchAndMark() async {
+    final f = _file;
+    final query = _searchCtrl.text.trim();
+    if (f == null || query.isEmpty || _searching || _busy) return;
+    setState(() => _searching = true);
+    try {
+      final hits = await PdfTools.findTextRects(f.bytes, query);
+      if (!mounted) return;
+      if (hits.isEmpty) {
+        showToolSnack(
+          context,
+          'No matching text found. Drag across scanned areas to black them out.',
+        );
+        return;
+      }
+      setState(() {
+        for (final h in hits) {
+          _boxes.add(RedactBox(
+            h.page,
+            h.left.clamp(0.0, 1.0),
+            h.top.clamp(0.0, 1.0),
+            (h.right - h.left).clamp(0.01, 1.0),
+            (h.bottom - h.top).clamp(0.005, 1.0),
+          ));
+        }
+        _page = hits.first.page;
+      });
+      await _render(hits.first.page);
+      if (!mounted) return;
+      final hitPages = {for (final h in hits) h.page}.length;
+      showToolSnack(
+        context,
+        'Marked ${hits.length} match${hits.length == 1 ? '' : 'es'} across $hitPages page${hitPages == 1 ? '' : 's'}.',
+      );
+    } on PdfToolException catch (e) {
+      _err(e.message);
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
 
   Future<void> _load(List<PickedFile> picked) async {
     if (!mounted || picked.isEmpty) return;
@@ -185,9 +242,46 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
             onTap: _pick,
           )
         else ...[
-          Text('Drag across anything you want to hide.',
-              style: AppText.caption.copyWith(color: c.mutedInk)),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchCtrl,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _searchAndMark(),
+                  decoration: const InputDecoration(
+                    labelText: 'Search & black out text',
+                    hintText: 'Account no., email, phone…',
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              FilledButton(
+                onPressed: _searching ? null : _searchAndMark,
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
+                  minimumSize: const Size(88, 48),
+                ),
+                child: Text(_searching ? 'Finding…' : 'Mark all'),
+              ),
+            ],
+          ),
           const SizedBox(height: Space.sm),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Drag across anything to hide · ${_boxes.length} mark${_boxes.length == 1 ? '' : 's'} total',
+                  style: AppText.caption.copyWith(color: c.mutedInk),
+                ),
+              ),
+              TextButton(onPressed: _pick, child: const Text('Change PDF')),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
           if (render == null)
             const Padding(
               padding: EdgeInsets.all(Space.xxl),
@@ -260,11 +354,24 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
               ),
             ],
           ),
-          if (onPage.isNotEmpty)
-            TextButton.icon(
-              onPressed: () => setState(() => _boxes.remove(onPage.last)),
-              icon: const Icon(Icons.undo),
-              label: const Text('Undo last box on this page'),
+          if (onPage.isNotEmpty || _boxes.isNotEmpty)
+            Wrap(
+              spacing: Space.sm,
+              children: [
+                if (onPage.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => setState(() => _boxes.remove(onPage.last)),
+                    icon: const Icon(Icons.undo),
+                    label: const Text('Undo last box on this page'),
+                  ),
+                if (_boxes.length > 1)
+                  TextButton.icon(
+                    onPressed: () => setState(_boxes.clear),
+                    icon: Icon(Icons.delete_sweep_outlined, color: c.danger),
+                    label: Text('Clear all (${_boxes.length})',
+                        style: TextStyle(color: c.danger)),
+                  ),
+              ],
             ),
         ],
       ],

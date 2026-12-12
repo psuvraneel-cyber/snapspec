@@ -18,8 +18,8 @@ class RewardGate {
       Future<bool?> Function(BuildContext context)? onGetPro}) async {
     final messenger = ScaffoldMessenger.of(context);
     final c = AppColors.of(context);
-    final ads = ProviderScope.containerOf(context, listen: false)
-        .read(adServiceProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final ads = container.read(adServiceProvider);
 
     final watch = await showModalBottomSheet<String>(
       context: context,
@@ -83,8 +83,18 @@ class RewardGate {
       return false;
     }
 
+    final online = await container.read(connectivityCheckProvider)();
+    if (!online) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text(
+            'Connect to the internet to watch an ad and unlock this tool.'),
+        behavior: SnackBarBehavior.floating,
+      ));
+      return false;
+    }
+
     final outcome = await ads.showRewarded();
-    final decision = AdMobController.decide(online: true, outcome: outcome);
+    final decision = AdMobController.decide(online: online, outcome: outcome);
     switch (decision) {
       case RewardDecision.unlocked:
         return true;

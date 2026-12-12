@@ -14,6 +14,7 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+  Offset _downPos = Offset.zero;
 
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
@@ -22,7 +23,15 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     return Listener(
-      onPointerDown: (_) => _set(true),
+      onPointerDown: (e) {
+        _downPos = e.position;
+        _set(true);
+      },
+      onPointerMove: (e) {
+        if (_down && (e.position - _downPos).distanceSquared > 100) {
+          _set(false);
+        }
+      },
       onPointerUp: (_) => _set(false),
       onPointerCancel: (_) => _set(false),
       child: AnimatedScale(

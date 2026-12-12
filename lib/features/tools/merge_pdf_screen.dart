@@ -23,6 +23,7 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   final List<PickedFile> _files = [];
   final Map<PickedFile, int> _pages = {};
   bool _busy = false;
+  bool _picking = false;
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
@@ -36,9 +37,15 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
   }
 
   Future<void> _add() async {
-    final picked =
-        await ToolPickers.pdfs(context, multiple: true, onError: _err);
-    await _load(picked);
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked =
+          await ToolPickers.pdfs(context, multiple: true, onError: _err);
+      await _load(picked);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _load(List<PickedFile> picked) async {
@@ -96,9 +103,20 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
     }
   }
 
+  void _moveFile(int from, int to) {
+    if (from < 0 || to < 0 || from >= _files.length || to >= _files.length) {
+      return;
+    }
+    setState(() {
+      final f = _files.removeAt(from);
+      _files.insert(to, f);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final totalBytes = _files.fold<int>(0, (s, f) => s + f.bytes.length);
     return ToolScaffold(
       title: 'Merge PDFs',
       primaryLabel: 'Merge ${_files.length} PDFs',
@@ -116,10 +134,19 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
           )
         else
           ToolCard(
-            title: 'Order',
+            title: 'Order (${_files.length})',
             children: [
-              Text('Drag to change the order.',
-                  style: AppText.caption.copyWith(color: c.mutedInk)),
+              Text(
+                'Drag or use arrows to reorder · Total ${formatBytes(totalBytes)}',
+                style: AppText.caption.copyWith(color: c.mutedInk),
+              ),
+              if (totalBytes > 50 * 1024 * 1024) ...[
+                const SizedBox(height: Space.xs),
+                Text(
+                  'Combined PDFs exceed 50 MB and may take a moment to merge.',
+                  style: AppText.caption.copyWith(color: c.warning),
+                ),
+              ],
               ReorderableListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -147,6 +174,18 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (i > 0)
+                          IconButton(
+                            tooltip: 'Move ${f.name} up',
+                            icon: Icon(Icons.arrow_upward, color: c.mutedInk),
+                            onPressed: () => _moveFile(i, i - 1),
+                          ),
+                        if (i + 1 < _files.length)
+                          IconButton(
+                            tooltip: 'Move ${f.name} down',
+                            icon: Icon(Icons.arrow_downward, color: c.mutedInk),
+                            onPressed: () => _moveFile(i, i + 1),
+                          ),
                         IconButton(
                           tooltip: 'Remove ${f.name}',
                           icon: Icon(Icons.close, color: c.mutedInk),

@@ -18,11 +18,19 @@ class OrganizePdfScreen extends StatefulWidget {
   State<OrganizePdfScreen> createState() => _OrganizePdfScreenState();
 }
 
+class _OrgItem {
+  final int id;
+  final PageEdit edit;
+  const _OrgItem(this.id, this.edit);
+}
+
 class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
   PickedFile? _file;
   int _original = 0;
-  List<PageEdit> _pages = [];
+  List<_OrgItem> _items = [];
+  int _nextId = 0;
   bool _busy = false;
+  bool _picking = false;
 
   void _err(String m) => showToolSnack(context, m, error: true);
 
@@ -36,8 +44,14 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
   }
 
   Future<void> _pick() async {
-    final picked = await ToolPickers.pdfs(context, onError: _err);
-    await _load(picked);
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final picked = await ToolPickers.pdfs(context, onError: _err);
+      await _load(picked);
+    } finally {
+      _picking = false;
+    }
   }
 
   Future<void> _load(List<PickedFile> picked) async {
@@ -49,7 +63,8 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
       setState(() {
         _file = picked.first;
         _original = n;
-        _pages = [for (var i = 0; i < n; i++) PageEdit(i)];
+        _nextId = 0;
+        _items = [for (var i = 0; i < n; i++) _OrgItem(_nextId++, PageEdit(i))];
       });
     } on PdfToolException catch (e) {
       _err(e.message);
@@ -57,18 +72,72 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
   }
 
   bool get _changed {
-    if (_pages.length != _original) return true;
-    for (var i = 0; i < _pages.length; i++) {
-      if (_pages[i].sourceIndex != i || _pages[i].quarterTurns != 0) {
+    if (_items.length != _original) return true;
+    for (var i = 0; i < _items.length; i++) {
+      final e = _items[i].edit;
+      if (e.sourceIndex != i || e.quarterTurns != 0) {
         return true;
       }
     }
     return false;
   }
 
+  Future<void> _previewPage(_OrgItem item) async {
+    final f = _file;
+    if (f == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final c = AppColors.of(ctx);
+        return Dialog.fullscreen(
+          backgroundColor: c.canvas,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Space.md, vertical: Space.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Original page ${item.edit.sourceIndex + 1}',
+                          style: AppText.section.copyWith(color: c.ink),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close preview',
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: Icon(Icons.close, color: c.ink),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 5,
+                    child: Center(
+                      child: PdfPageThumb(
+                        pdf: f.bytes,
+                        page: item.edit.sourceIndex,
+                        quarterTurns: item.edit.quarterTurns,
+                        maxSide: 900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _save() async {
     final f = _file;
-    if (f == null || _busy || _pages.isEmpty) return;
+    if (f == null || _busy || _items.isEmpty) return;
     setState(() => _busy = true);
     final pass = await JobGate.start(
       context,
@@ -84,7 +153,8 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
       return;
     }
     try {
-      final out = await PdfTools.organize(f.bytes, _pages);
+      final out =
+          await PdfTools.organize(f.bytes, [for (final x in _items) x.edit]);
       final base = f.name.toLowerCase().endsWith('.pdf')
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
@@ -93,8 +163,8 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
         context,
         (_) => ToolOutputScreen(
           title: 'Organised PDF',
-          summary: '${_pages.length} page${_pages.length == 1 ? '' : 's'}'
-              '${_original != _pages.length ? ' (${_original - _pages.length} removed)' : ''}',
+          summary: '${_items.length} page${_items.length == 1 ? '' : 's'}'
+              '${_original != _items.length ? ' (${(_items.length - _original).abs()} ${_items.length > _original ? 'added' : 'removed'})' : ''}',
           outputs: [
             ToolOutput(
                 '${base.replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_')}_organised.pdf',
@@ -120,12 +190,12 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
     return ToolScaffold(
       title: 'Organise pages',
       primaryLabel: 'Save PDF',
-      onPrimary: f != null && _pages.isNotEmpty && _changed ? _save : null,
+      onPrimary: f != null && _items.isNotEmpty && _changed ? _save : null,
       busy: _busy,
       busyLabel: 'Saving…',
       hint: f == null
           ? 'Pick a PDF'
-          : _pages.isEmpty
+          : _items.isEmpty
               ? 'Keep at least one page'
               : (!_changed ? 'Reorder, rotate or remove a page first' : null),
       children: [
@@ -141,15 +211,19 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${_pages.length} of $_original pages kept'),
+              subtitle: Text('${_items.length} of $_original pages kept'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextButton(
                     onPressed: _changed
-                        ? () => setState(() => _pages = [
-                              for (var i = 0; i < _original; i++) PageEdit(i)
-                            ])
+                        ? () => setState(() {
+                              _nextId = 0;
+                              _items = [
+                                for (var i = 0; i < _original; i++)
+                                  _OrgItem(_nextId++, PageEdit(i))
+                              ];
+                            })
                         : null,
                     child: const Text('Reset'),
                   ),
@@ -158,22 +232,23 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
               ),
             ),
           ]),
-          Text('Drag to reorder. Rotate or remove pages with the buttons.',
+          Text('Tap thumbnail to inspect. Drag handle to reorder.',
               style: AppText.caption.copyWith(color: c.mutedInk)),
           const SizedBox(height: Space.sm),
           ReorderableListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
-            itemCount: _pages.length,
+            itemCount: _items.length,
             onReorder: (from, to) => setState(() {
               if (to > from) to--;
-              _pages.insert(to, _pages.removeAt(from));
+              _items.insert(to, _items.removeAt(from));
             }),
             itemBuilder: (context, i) {
-              final p = _pages[i];
+              final item = _items[i];
+              final p = item.edit;
               return Container(
-                key: ValueKey(p.sourceIndex),
+                key: ValueKey(item.id),
                 margin: const EdgeInsets.only(bottom: Space.sm),
                 padding: const EdgeInsets.all(Space.sm),
                 decoration: BoxDecoration(
@@ -183,14 +258,17 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
                 ),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 64,
-                      height: 80,
-                      child: PdfPageThumb(
-                          pdf: f.bytes,
-                          page: p.sourceIndex,
-                          quarterTurns: p.quarterTurns,
-                          maxSide: 200),
+                    InkWell(
+                      onTap: () => _previewPage(item),
+                      child: SizedBox(
+                        width: 64,
+                        height: 80,
+                        child: PdfPageThumb(
+                            pdf: f.bytes,
+                            page: p.sourceIndex,
+                            quarterTurns: p.quarterTurns,
+                            maxSide: 200),
+                      ),
                     ),
                     const SizedBox(width: Space.md),
                     Expanded(
@@ -210,12 +288,22 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
                     IconButton(
                       tooltip: 'Rotate page ${i + 1}',
                       icon: Icon(Icons.rotate_right, color: c.primary),
-                      onPressed: () => setState(() => _pages[i] = p.rotated()),
+                      onPressed: () => setState(
+                          () => _items[i] = _OrgItem(item.id, p.rotated())),
+                    ),
+                    IconButton(
+                      tooltip: 'Duplicate page ${i + 1}',
+                      icon:
+                          Icon(Icons.control_point_duplicate, color: c.primary),
+                      onPressed: _items.length < 100
+                          ? () => setState(() =>
+                              _items.insert(i + 1, _OrgItem(_nextId++, p)))
+                          : null,
                     ),
                     IconButton(
                       tooltip: 'Remove page ${i + 1}',
                       icon: Icon(Icons.delete_outline, color: c.danger),
-                      onPressed: () => setState(() => _pages.removeAt(i)),
+                      onPressed: () => setState(() => _items.removeAt(i)),
                     ),
                     ReorderableDragStartListener(
                       index: i,

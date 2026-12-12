@@ -6,6 +6,7 @@ import '../../core/legal.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/temp_files.dart';
 import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/monetization/allowance.dart';
@@ -157,6 +158,46 @@ class SettingsScreen extends ConsumerWidget {
                   ref.read(highContrastProvider.notifier).state = v,
             ),
           ]),
+          label('Storage'),
+          card([
+            ListenableBuilder(
+              listenable: ref.watch(documentRepositoryProvider),
+              builder: (context, _) {
+                final repo = ref.read(documentRepositoryProvider);
+                final versions = repo.allVersions;
+                final totalKb =
+                    versions.fold<double>(0, (sum, v) => sum + v.outputSizeKb);
+                final sizeText = totalKb >= 1024
+                    ? '${(totalKb / 1024).toStringAsFixed(1)} MB'
+                    : '${totalKb.toStringAsFixed(0)} KB';
+                return ListTile(
+                  leading:
+                      Icon(Icons.folder_special_outlined, color: c.primary),
+                  title: const Text('Saved Vault files'),
+                  subtitle: Text(
+                    versions.isEmpty
+                        ? '0 files saved on this device'
+                        : '${versions.length} ${versions.length == 1 ? 'file' : 'files'} • $sizeText on device',
+                  ),
+                );
+              },
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.cleaning_services_outlined, color: c.primary),
+              title: const Text('Clear temporary cache'),
+              subtitle:
+                  const Text('Removes temporary share copies from your phone'),
+              onTap: () async {
+                await TempFiles.purgeShareDir();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Temporary cache cleared'),
+                  behavior: SnackBarBehavior.floating,
+                ));
+              },
+            ),
+          ]),
           label('About & legal'),
           card([
             ListTile(
@@ -214,6 +255,12 @@ class SettingsScreen extends ConsumerWidget {
                 context: context,
                 applicationName: 'SnapSpec: Photo & PDF Tools',
               ),
+            ),
+            Divider(height: 1, color: c.border),
+            ListTile(
+              leading: Icon(Icons.info_outline, color: c.primary),
+              title: const Text('Version'),
+              subtitle: const Text('SnapSpec 1.0.0+3 • Offline-first'),
             ),
           ]),
         ],

@@ -1,6 +1,9 @@
+import 'dart:isolate';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
 
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/photo/image_converter.dart';
@@ -41,6 +44,7 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
   late PdfPageSize _size = defaultPageSize();
   int? _limitKb;
   bool _busy = false;
+  bool _picking = false;
   String _stage = '';
 
   static const _limits = [500, 1024, 2048, 5120];
@@ -48,20 +52,52 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
   void _err(String m) => showToolSnack(context, m, error: true);
 
   Future<void> _add() async {
-    final List<PickedFile> picked;
-    if (widget.fromScanner) {
-      picked = await ToolPickers.scan(onError: _err);
-    } else {
-      picked = await ToolPickers.images(context, onError: _err);
-    }
-    if (!mounted || picked.isEmpty) return;
-    setState(() {
-      final room = ToolLimits.maxFiles - _images.length;
-      _images.addAll(picked.take(room));
-      if (picked.length > room) {
-        _err('A PDF can have up to ${ToolLimits.maxFiles} pages here.');
+    if (_picking || _busy) return;
+    _picking = true;
+    try {
+      final List<PickedFile> picked;
+      if (widget.fromScanner) {
+        picked = await ToolPickers.scan(onError: _err);
+      } else {
+        picked = await ToolPickers.images(context, onError: _err);
       }
+      if (!mounted || picked.isEmpty) return;
+      setState(() {
+        final room = ToolLimits.maxFiles - _images.length;
+        _images.addAll(picked.take(room));
+        if (picked.length > room) {
+          _err('A PDF can have up to ${ToolLimits.maxFiles} pages here.');
+        }
+      });
+    } finally {
+      _picking = false;
+    }
+  }
+
+  Future<void> _rotateImageAt(int index) async {
+    if (_busy) return;
+    final src = _images[index];
+    final rotBytes = await Isolate.run(() {
+      final decoded = img.decodeImage(src.bytes);
+      if (decoded == null) return null;
+      final rotated = img.copyRotate(decoded, angle: 90);
+      return Uint8List.fromList(img.encodeJpg(rotated, quality: 92));
     });
+    if (rotBytes == null || !mounted) return;
+    setState(() {
+      _images[index] = PickedFile(rotBytes, src.name);
+    });
+  }
+
+  Future<void> _pickCustomLimit() async {
+    final kb = await showDialog<int>(
+      context: context,
+      builder: (_) => _CustomKbDialog(
+        initial:
+            _limitKb != null && !_limits.contains(_limitKb) ? '$_limitKb' : '',
+      ),
+    );
+    if (kb != null && mounted) setState(() => _limitKb = kb);
   }
 
   Future<void> _build() async {
@@ -193,6 +229,11 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
+                        tooltip: 'Rotate page ${i + 1}',
+                        icon: Icon(Icons.rotate_right, color: c.primary),
+                        onPressed: () => _rotateImageAt(i),
+                      ),
+                      IconButton(
                         tooltip: 'Remove page ${i + 1}',
                         icon: Icon(Icons.close, color: c.mutedInk),
                         onPressed: () => setState(() => _images.removeAt(i)),
@@ -256,10 +297,65 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
                     selected: _limitKb == kb,
                     onSelected: (_) => setState(() => _limitKb = kb),
                   ),
+                ChoiceChip(
+                  label: Text(_limitKb != null && !_limits.contains(_limitKb)
+                      ? 'Under $_limitKb KB'
+                      : 'Custom KB…'),
+                  selected: _limitKb != null && !_limits.contains(_limitKb),
+                  onSelected: (_) => _pickCustomLimit(),
+                ),
               ],
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _CustomKbDialog extends StatefulWidget {
+  final String initial;
+  const _CustomKbDialog({required this.initial});
+
+  @override
+  State<_CustomKbDialog> createState() => _CustomKbDialogState();
+}
+
+class _CustomKbDialogState extends State<_CustomKbDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Custom size limit (KB)'),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(
+          labelText: 'Max size',
+          suffixText: 'KB',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel')),
+        FilledButton(
+            onPressed: () {
+              final v = int.tryParse(_ctrl.text.trim());
+              if (v != null && v > 0 && v <= 51200) Navigator.pop(context, v);
+            },
+            child: const Text('Set')),
       ],
     );
   }

@@ -14,6 +14,8 @@
 import 'dart:convert' show latin1, utf8;
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show md5;
+
 import 'pdf_objects.dart';
 
 /// What to do besides compacting.
@@ -25,10 +27,17 @@ class TidyJob {
   /// order in [pdf]).
   final List<Uint8List> mergedFrom;
 
+  /// Known page counts for [mergedFrom] (keeps offsets right even when a
+  /// source file has owner-only encryption that stops COS parsing).
+  final List<int> mergedPageCounts;
+
   /// Names of [mergedFrom] (for nothing yet; kept for messages).
   final List<String>? names;
 
-  const TidyJob(this.pdf, {this.mergedFrom = const [], this.names});
+  const TidyJob(this.pdf,
+      {this.mergedFrom = const [],
+      this.mergedPageCounts = const [],
+      this.names});
 }
 
 /// Runs a [TidyJob]. Returns null when the file can't be handled (for
@@ -42,12 +51,28 @@ Uint8List? tidyPdf(TidyJob job) {
     if (pages.isEmpty) return null;
 
     if (job.mergedFrom.length > 1) {
-      final sources = [for (final s in job.mergedFrom) PdfFile.parse(s)];
-      _mergeOutlines(w, pages, sources);
+      PdfFile? tryParse(Uint8List b) {
+        try {
+          return PdfFile.parse(b);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      final sources = [for (final s in job.mergedFrom) tryParse(s)];
+      final counts = [
+        for (var i = 0; i < sources.length; i++)
+          sources[i]?.pageRefs().length ??
+              (i < job.mergedPageCounts.length ? job.mergedPageCounts[i] : 0),
+      ];
+      _mergeOutlines(w, pages, sources, counts);
       _mergeForms(w, pages, sources);
       _dropBrokenPdfaClaim(w, sources);
     }
-    _pruneOutlines(w, pages.toSet());
+    final keptPages = pages.toSet();
+    _pruneOutlines(w, keptPages);
+    _pruneOrphanedCatalogRefs(w, pages, keptPages);
+    _deduplicateStreams(w);
 
     final pdfa1 = _pdfaPart(w, w.trailer['Root']) == '1';
     return w.save(objectStreams: !pdfa1);
@@ -221,25 +246,343 @@ int _visibleCount(PdfRewriter w, List<PdfRef> kids) {
   return n;
 }
 
+/// Prunes OpenAction, named destinations, and orphan AcroForm fields pointing
+/// outside [keptPages] (common leftovers after Split / Organise).
+void _pruneOrphanedCatalogRefs(
+    PdfRewriter w, List<PdfRef> pages, Set<PdfRef> keptPages) {
+  final rootRef = w.trailer['Root'];
+  final oldCatalog = w.dict(rootRef);
+  if (rootRef is! PdfRef || oldCatalog == null) return;
+  final catalog = Map<String, Object?>.of(oldCatalog);
+  var catChanged = false;
+
+  bool destKept(Object? destVal) {
+    final resolved = w.resolve(destVal);
+    List<Object?>? arr;
+    if (resolved is List<Object?>) {
+      arr = resolved;
+    } else if (resolved is Map<String, Object?>) {
+      if (resolved.containsKey('S') && resolved['S'] != const PdfName('GoTo')) {
+        return true; // URI / Launch / JS action left intact
+      }
+      arr = _resolveNamed(w, resolved['D'] ?? resolved, catalog);
+    }
+    if (arr == null || arr.isEmpty) return true;
+    final p = arr.first;
+    return p is! PdfRef || keptPages.contains(p);
+  }
+
+  final openAction = catalog['OpenAction'];
+  if (openAction != null && !destKept(openAction)) {
+    catalog.remove('OpenAction');
+    catChanged = true;
+  }
+
+  final destsRef = catalog['Dests'];
+  final oldDests = w.dict(destsRef);
+  if (oldDests != null) {
+    final keptDests = <String, Object?>{
+      for (final e in oldDests.entries)
+        if (destKept(e.value)) e.key: e.value,
+    };
+    if (keptDests.length != oldDests.length) {
+      if (keptDests.isEmpty) {
+        catalog.remove('Dests');
+        catChanged = true;
+      } else if (destsRef is PdfRef) {
+        w.replace(destsRef, keptDests);
+      } else {
+        catalog['Dests'] = keptDests;
+        catChanged = true;
+      }
+    }
+  }
+
+  final namesRef = catalog['Names'];
+  final oldNames = w.dict(namesRef);
+  if (oldNames != null && oldNames['Dests'] != null) {
+    Object? pruneTree(Object? node, int depth) {
+      if (depth > 32) return node;
+      final nRef = node is PdfRef ? node : null;
+      final d = w.dict(node);
+      if (d == null) return null;
+      final pairs = w.array(d['Names']);
+      if (pairs != null) {
+        final kept = <Object?>[];
+        for (var i = 0; i + 1 < pairs.length; i += 2) {
+          if (destKept(pairs[i + 1])) {
+            kept
+              ..add(pairs[i])
+              ..add(pairs[i + 1]);
+          }
+        }
+        if (kept.length == pairs.length) return node;
+        if (kept.isEmpty) return null;
+        final updated = <String, Object?>{...d, 'Names': kept};
+        if (nRef != null) {
+          w.replace(nRef, updated);
+          return nRef;
+        }
+        return updated;
+      }
+      final kids = w.array(d['Kids']);
+      if (kids != null) {
+        final keptKids = <Object?>[];
+        var diff = false;
+        for (final k in kids) {
+          final p = pruneTree(k, depth + 1);
+          if (p == null) {
+            diff = true;
+          } else {
+            if (!identical(p, k)) diff = true;
+            keptKids.add(p);
+          }
+        }
+        if (!diff) return node;
+        if (keptKids.isEmpty) return null;
+        final updated = <String, Object?>{...d, 'Kids': keptKids};
+        if (nRef != null) {
+          w.replace(nRef, updated);
+          return nRef;
+        }
+        return updated;
+      }
+      return node;
+    }
+
+    final pruned = pruneTree(oldNames['Dests'], 0);
+    if (pruned == null) {
+      final names = Map<String, Object?>.of(oldNames)..remove('Dests');
+      if (names.isEmpty) {
+        catalog.remove('Names');
+        catChanged = true;
+      } else if (namesRef is PdfRef) {
+        w.replace(namesRef, names);
+      } else {
+        catalog['Names'] = names;
+        catChanged = true;
+      }
+    } else if (!identical(pruned, oldNames['Dests'])) {
+      final names = Map<String, Object?>.of(oldNames)..['Dests'] = pruned;
+      if (namesRef is PdfRef) {
+        w.replace(namesRef, names);
+      } else {
+        catalog['Names'] = names;
+        catChanged = true;
+      }
+    }
+  }
+
+  // Prune /AcroForm fields whose widgets were on deleted pages.
+  final acroRef = catalog['AcroForm'];
+  final oldAcro = w.dict(acroRef);
+  final fields = w.array(oldAcro?['Fields']);
+  if (oldAcro != null && fields != null && fields.isNotEmpty) {
+    final liveAnnots = <int>{};
+    for (final p in pages) {
+      for (final a in w.array(w.dict(p)?['Annots']) ?? const []) {
+        if (a is PdfRef) liveAnnots.add(a.num);
+      }
+    }
+    bool keepField(PdfRef ref, int depth) {
+      if (depth > 24) return true;
+      final fd = w.dict(ref);
+      if (fd == null) return false;
+      final kids = w.array(fd['Kids']);
+      if (kids == null || kids.isEmpty) {
+        final pageRef = fd['P'];
+        if (pageRef is PdfRef && !keptPages.contains(pageRef)) return false;
+        if (fd['Subtype'] == const PdfName('Widget')) {
+          return liveAnnots.contains(ref.num);
+        }
+        return liveAnnots.contains(ref.num) || pageRef == null;
+      }
+      final keptKids = <Object?>[];
+      for (final k in kids) {
+        if (k is PdfRef && keepField(k, depth + 1)) keptKids.add(k);
+      }
+      if (keptKids.length != kids.length) {
+        if (keptKids.isEmpty) return false;
+        w.replace(ref, {...fd, 'Kids': keptKids});
+      }
+      return keptKids.isNotEmpty;
+    }
+
+    final keptFields = <Object?>[
+      for (final f in fields)
+        if (f is PdfRef && keepField(f, 0)) f
+    ];
+    if (keptFields.length != fields.length) {
+      if (keptFields.isEmpty) {
+        catalog.remove('AcroForm');
+        catChanged = true;
+      } else {
+        final newAcro = {...oldAcro, 'Fields': keptFields};
+        if (acroRef is PdfRef) {
+          w.replace(acroRef, newAcro);
+        } else {
+          catalog['AcroForm'] = newAcro;
+          catChanged = true;
+        }
+      }
+    }
+  }
+
+  if (catChanged) w.replace(rootRef, catalog);
+}
+
+bool _eqBytes(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Canonical string form of a PDF dictionary/value for stream deduplication.
+String _canonVal(Object? v) {
+  if (v == null) return 'null';
+  if (v is bool || v is int || v is double) return v.toString();
+  if (v is PdfName) return '/${v.value}';
+  if (v is PdfRef) return '${v.num} ${v.gen} R';
+  if (v is PdfString) return '(${v.bytes.join(',')})';
+  if (v is List) return '[${v.map(_canonVal).join(',')}]';
+  if (v is Map<String, Object?>) {
+    final keys = v.keys.toList()..sort();
+    return '{${keys.map((k) => '$k:${_canonVal(v[k])}').join(',')}}';
+  }
+  return v.toString();
+}
+
+/// Replaces indirect references to byte-identical duplicate streams (>= 256 B)
+/// with the first canonical ref, allowing PdfRewriter to drop duplicates.
+void _deduplicateStreams(PdfRewriter w) {
+  for (var pass = 0; pass < 2; pass++) {
+    final visited = <int>{};
+    final order = <int>[];
+    void collect(Object? v) {
+      if (v is PdfRef) {
+        if (!visited.add(v.num)) return;
+        collect(w.get(v.num));
+        order.add(v.num);
+      } else if (v is PdfStream) {
+        collect(v.dict);
+      } else if (v is List) {
+        for (final x in v) {
+          collect(x);
+        }
+      } else if (v is Map) {
+        for (final x in v.values) {
+          collect(x);
+        }
+      }
+    }
+
+    collect(w.trailer['Root']);
+    collect(w.trailer['Info']);
+
+    final byHash = <String, List<PdfRef>>{};
+    final map = <int, PdfRef>{};
+    for (final num in order) {
+      final o = w.get(num);
+      if (o is! PdfStream) continue;
+      if (o.raw.length < 256) continue;
+      final type = o.dict['Type'];
+      if (type == const PdfName('XRef') || type == const PdfName('ObjStm')) {
+        continue;
+      }
+      final sig = '${_canonVal(o.dict)}|${o.raw.length}|${md5.convert(o.raw)}';
+      final group = byHash.putIfAbsent(sig, () => []);
+      PdfRef? match;
+      for (final canon in group) {
+        final cs = w.get(canon.num) as PdfStream;
+        if (_eqBytes(cs.raw, o.raw)) {
+          match = canon;
+          break;
+        }
+      }
+      if (match != null) {
+        map[num] = match;
+      } else {
+        group.add(PdfRef(num));
+      }
+    }
+    if (map.isEmpty) return;
+
+    Object? rewriteVal(Object? v, bool Function() markChanged) {
+      if (v is PdfRef) {
+        final repl = map[v.num];
+        if (repl != null) {
+          markChanged();
+          return repl;
+        }
+        return v;
+      }
+      if (v is List<Object?>) {
+        var changed = false;
+        final out = [
+          for (final x in v) rewriteVal(x, () => changed = true),
+        ];
+        if (changed) markChanged();
+        return changed ? out : v;
+      }
+      if (v is Map<String, Object?>) {
+        var changed = false;
+        final out = <String, Object?>{
+          for (final e in v.entries)
+            e.key: rewriteVal(e.value, () => changed = true),
+        };
+        if (changed) markChanged();
+        return changed ? out : v;
+      }
+      return v;
+    }
+
+    for (final num in order) {
+      if (map.containsKey(num)) continue;
+      final obj = w.get(num);
+      var changed = false;
+      if (obj is PdfStream) {
+        final nd = rewriteVal(obj.dict, () => changed = true);
+        if (changed && nd is Map<String, Object?>) {
+          w.replace(PdfRef(num), PdfStream(nd, obj.raw));
+        }
+      } else {
+        final nv = rewriteVal(obj, () => changed = true);
+        if (changed) w.replace(PdfRef(num), nv);
+      }
+    }
+    w.trailer = {
+      for (final e in w.trailer.entries)
+        e.key: rewriteVal(e.value, () => false),
+    };
+  }
+}
+
 /// Adds the bookmarks of the 2nd and later merged files (PDFium keeps only
 /// the first file's), pointing at their pages in the merged file.
-void _mergeOutlines(
-    PdfRewriter w, List<PdfRef> outPages, List<PdfFile> sources) {
+void _mergeOutlines(PdfRewriter w, List<PdfRef> outPages,
+    List<PdfFile?> sources, List<int> pageCounts) {
   final rootRef = w.trailer['Root'];
   final catalog = w.dict(rootRef);
   if (catalog == null || rootRef is! PdfRef) return;
 
   // Page of source k, index i → page in the merged file.
-  var offset = sources.first.pageRefs().length;
+  var offset = pageCounts.first;
   final newTop = <PdfRef>[];
   for (var k = 1; k < sources.length; k++) {
     final s = sources[k];
+    final count = pageCounts[k];
+    if (s == null) {
+      offset += count;
+      continue;
+    }
     final srcPages = s.pageRefs();
     final pageMap = <int, PdfRef>{};
     for (var i = 0; i < srcPages.length && offset + i < outPages.length; i++) {
       pageMap[srcPages[i].num] = outPages[offset + i];
     }
-    offset += srcPages.length;
+    offset += count;
     final sCat = s.catalog;
     final sOut = s.dict(sCat?['Outlines']);
     if (sOut == null) continue;
@@ -374,7 +717,7 @@ Object? _srcNameTree(PdfFile s, Object? node, PdfString key, int depth) {
 /// Lists every form field found on the pages in the AcroForm (PDFium copies
 /// the 2nd and later files' fields onto their pages but not into the form).
 /// Fields with clashing names are renamed so they stay independent.
-void _mergeForms(PdfRewriter w, List<PdfRef> pages, List<PdfFile> sources) {
+void _mergeForms(PdfRewriter w, List<PdfRef> pages, List<PdfFile?> sources) {
   final rootRef = w.trailer['Root'];
   final catalog = w.dict(rootRef);
   if (catalog == null || rootRef is! PdfRef) return;
@@ -443,6 +786,7 @@ void _mergeForms(PdfRewriter w, List<PdfRef> pages, List<PdfFile> sources) {
   final dr = Map<String, Object?>.of(w.dict(acro['DR']) ?? {});
   final fonts = Map<String, Object?>.of(w.dict(dr['Font']) ?? {});
   for (final s in sources.skip(1)) {
+    if (s == null) continue;
     final sAcro = s.dict(s.catalog?['AcroForm']);
     final sFonts = s.dict(s.dict(sAcro?['DR'])?['Font']);
     if (sFonts == null) continue;
@@ -500,12 +844,13 @@ String? _pdfaPart(PdfRewriter w, Object? catalog) {
 
 /// A merge of files that don't all claim the same PDF/A part can't be
 /// assumed to conform: remove the claim the first file brought along.
-void _dropBrokenPdfaClaim(PdfRewriter w, List<PdfFile> sources) {
+void _dropBrokenPdfaClaim(PdfRewriter w, List<PdfFile?> sources) {
   final mine = _pdfaPart(w, w.trailer['Root']);
   if (mine == null) return;
   final parts = [
     for (final s in sources)
       () {
+        if (s == null) return null;
         final xmp = _xmpOf(s.resolve, s.trailer['Root']);
         final m = xmp == null ? null : _pdfaPartRe.firstMatch(xmp);
         return m == null ? null : (m.group(1) ?? m.group(2));
@@ -589,6 +934,7 @@ Uint8List? moveInlineImagesOut(Uint8List pdf, {int minBytes = 8192}) {
     final f = PdfFile.parse(pdf);
     final w = PdfRewriter(f);
     var moved = 0;
+    final movedByContentRef = <int, Map<String, Object?>>{};
     for (final page in f.pageRefs()) {
       final pd = w.dict(page);
       if (pd == null) continue;
@@ -600,9 +946,16 @@ Uint8List? moveInlineImagesOut(Uint8List pdf, {int minBytes = 8192}) {
           for (final c in resolved)
             if (c is PdfRef) c,
       ];
+      final existingXObjects =
+          w.dict(w.dict(_pageResources(w, page))?['XObject']);
       final newXObjects = <String, Object?>{};
       Map<String, Object?>? colorSpaces;
       for (final ref in refs) {
+        final already = movedByContentRef[ref.num];
+        if (already != null) {
+          newXObjects.addAll(already);
+          continue;
+        }
         final s = w.resolve(ref);
         if (s is! PdfStream) continue;
         Uint8List content;
@@ -618,6 +971,7 @@ Uint8List? moveInlineImagesOut(Uint8List pdf, {int minBytes = 8192}) {
         if (found.isEmpty) continue;
         colorSpaces ??= w.dict(w.dict(_pageResources(w, page))?['ColorSpace']);
         final out = BytesBuilder(copy: false);
+        final addedForRef = <String, Object?>{};
         var at = 0;
         for (final im in found) {
           final d = <String, Object?>{
@@ -637,8 +991,14 @@ Uint8List? moveInlineImagesOut(Uint8List pdf, {int minBytes = 8192}) {
             }
             d[key] = v;
           }
+          while ((existingXObjects?.containsKey('SnapInl$moved') ?? false) ||
+              newXObjects.containsKey('SnapInl$moved')) {
+            moved++;
+          }
           final name = 'SnapInl${moved++}';
-          newXObjects[name] = w.add(PdfStream(d, im.data));
+          final refObj = w.add(PdfStream(d, im.data));
+          newXObjects[name] = refObj;
+          addedForRef[name] = refObj;
           out.add(content.sublist(at, im.start));
           out.add(latin1.encode('/$name Do'));
           at = im.end;
@@ -648,6 +1008,7 @@ Uint8List? moveInlineImagesOut(Uint8List pdf, {int minBytes = 8192}) {
             ref,
             PdfStream({'Filter': const PdfName('FlateDecode')},
                 deflate(out.takeBytes())));
+        movedByContentRef[ref.num] = addedForRef;
       }
       if (newXObjects.isEmpty) continue;
       // Add the new pictures to this page's resources (a private copy, so

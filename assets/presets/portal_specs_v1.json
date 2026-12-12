@@ -1844,7 +1844,7 @@
   },
   {
     "preset_id": "wbpsc_civil_photo",
-    "category": "University",
+    "category": "Exams",
     "portal_name": "WBPSC (West Bengal Public Service Commission)",
     "slot_name": "Applicant Colour Photograph",
     "doc_format": "JPG",
@@ -1859,7 +1859,7 @@
   },
   {
     "preset_id": "wbpsc_civil_signature",
-    "category": "University",
+    "category": "Exams",
     "portal_name": "WBPSC (West Bengal Public Service Commission)",
     "slot_name": "Applicant Full Signature",
     "doc_format": "JPG",
@@ -1874,7 +1874,7 @@
   },
   {
     "preset_id": "wbpsc_civil_marksheet_pdf",
-    "category": "University",
+    "category": "Exams",
     "portal_name": "WBPSC (West Bengal Public Service Commission)",
     "slot_name": "Marksheet / Domicile / Income Certificate PDF",
     "doc_format": "PDF",
@@ -1889,7 +1889,7 @@
   },
   {
     "preset_id": "wbp_constable_photo",
-    "category": "University",
+    "category": "Exams",
     "portal_name": "West Bengal Police (WBP SI & Constable)",
     "slot_name": "Applicant Colour Photograph",
     "doc_format": "JPG",
@@ -1904,7 +1904,7 @@
   },
   {
     "preset_id": "wbp_constable_signature",
-    "category": "University",
+    "category": "Exams",
     "portal_name": "West Bengal Police (WBP SI & Constable)",
     "slot_name": "Applicant Full Signature",
     "doc_format": "JPG",
@@ -1919,7 +1919,7 @@
   },
   {
     "preset_id": "wbp_constable_marksheet_pdf",
-    "category": "University",
+    "category": "Exams",
     "portal_name": "West Bengal Police (WBP SI & Constable)",
     "slot_name": "Marksheet / Domicile / Income Certificate PDF",
     "doc_format": "PDF",
@@ -2180,7 +2180,7 @@
     "preset_id": "pan_utiitsl_sign",
     "category": "Govt_ID",
     "portal_name": "PAN Card (UTIITSL Portal)",
-    "slot_name": "Signature (400x200 px, 600/300 DPI)",
+    "slot_name": "Signature (400×200 px, 300 DPI)",
     "doc_format": "JPG",
     "target_width_px": 400,
     "target_height_px": 200,
@@ -2210,7 +2210,7 @@
     "preset_id": "voter_nvsp_age_pdf",
     "category": "Govt_ID",
     "portal_name": "Election Commission Form 6 (Voters Service Portal)",
-    "slot_name": "Age / Address Proof Document",
+    "slot_name": "Age / Address Proof Image (JPG)",
     "doc_format": "JPG",
     "target_width_px": 1000,
     "target_height_px": 1400,

@@ -65,6 +65,15 @@ class PurchaseUpdate {
   final PurchaseState state;
   final String? message;
   const PurchaseUpdate(this.state, [this.message]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PurchaseUpdate &&
+      other.state == state &&
+      other.message == message;
+
+  @override
+  int get hashCode => Object.hash(state, message);
 }
 
 abstract class BillingService {

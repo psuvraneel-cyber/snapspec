@@ -1,7 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_banner.dart';
@@ -15,49 +18,168 @@ import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 import '../../main.dart';
 import '../../models/document_models.dart';
+import '../../models/portal_preset.dart';
+import '../studio_editor/studio_editor_screen.dart';
+import '../tools/widgets/tool_common.dart';
 
-class VaultHistoryScreen extends ConsumerWidget {
+enum _VaultFilter { all, photos, pdfs }
+
+class VaultHistoryScreen extends ConsumerStatefulWidget {
   final VoidCallback? onGoHome;
 
   const VaultHistoryScreen({super.key, this.onGoHome});
 
+  @override
+  ConsumerState<VaultHistoryScreen> createState() => _VaultHistoryScreenState();
+}
+
+class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  _VaultFilter _filter = _VaultFilter.all;
+  final Map<String, Future<Uint8List?>> _byteFutures = {};
+
   static String _formatDate(DateTime d) => formatDdMmYyyyHhMm(d);
 
-  Future<void> _share(BuildContext context, WidgetRef ref,
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<Uint8List?> _bytesFor(DocumentRepository repo, DocumentVersion v) =>
+      _byteFutures.putIfAbsent(v.versionId, () => repo.readOutput(v));
+
+  void _snack(String message, {bool error = false}) {
+    if (!mounted) return;
+    final c = AppColors.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: error ? TextStyle(color: c.onPrimary) : null,
+        ),
+        backgroundColor: error ? c.danger : null,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<Uint8List> _requireBytes(
       DocumentRepository repo, DocumentVersion v) async {
+    final mem = await repo.readOutput(v);
+    if (mem != null) return mem;
+    final file = File(v.outputLocalUri);
+    if (await file.exists()) return file.readAsBytes();
+    throw StateError('File is no longer on this device');
+  }
+
+  Future<void> _share(DocumentRepository repo, DocumentVersion v) async {
     // Any ad was shown before the file was made, so sharing is free.
     try {
       final ext = v.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
       String path = v.outputLocalUri;
       if (!await File(path).exists()) {
-        final bytes = await repo.readOutput(v);
-        if (bytes == null) throw StateError('File is no longer on this device');
+        final bytes = await _requireBytes(repo, v);
         path =
             (await TempFiles.writeForShare('${v.presetId}_fitted.$ext', bytes))
                 .path;
       }
-      final title = repo.documentFor(v)?.title ?? v.presetId;
+      final title = repo.documentFor(v)?.title ??
+          repo.presetById(v.presetId)?.slotName ??
+          'Fitted file';
       await Share.shareXFiles([XFile(path, mimeType: v.outputMimeType)],
           text: title);
     } catch (e) {
-      if (context.mounted) {
-        final c = AppColors.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not share: $e',
-              style: TextStyle(color: c.onPrimary),
-            ),
-            backgroundColor: c.danger,
-            behavior: SnackBarBehavior.floating,
-          ),
+      _snack('Could not share: $e', error: true);
+    }
+  }
+
+  Future<void> _saveToDevice(DocumentRepository repo, DocumentVersion v) async {
+    try {
+      final bytes = await _requireBytes(repo, v);
+      final isPdf = v.outputMimeType == 'application/pdf';
+      final ext = isPdf ? 'pdf' : 'jpg';
+      final safe = v.presetId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      if (isPdf) {
+        final saved = await FilePicker.saveFile(
+          dialogTitle: 'Save PDF',
+          fileName: '${safe}_snapspec.pdf',
+          type: FileType.custom,
+          allowedExtensions: const ['pdf'],
+          bytes: bytes,
         );
+        if (saved != null) _snack('PDF saved to device');
+      } else {
+        if (!await Gal.hasAccess()) await Gal.requestAccess();
+        await Gal.putImageBytes(bytes, name: '${safe}_snapspec.$ext');
+        _snack('Saved to your Gallery');
       }
+    } catch (e) {
+      _snack('Could not save: $e', error: true);
+    }
+  }
+
+  Future<void> _viewFile(
+      DocumentRepository repo, DocumentVersion v, String title) async {
+    try {
+      final bytes = await _requireBytes(repo, v);
+      if (!mounted) return;
+      final isPdf = v.outputMimeType == 'application/pdf';
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          final c = AppColors.of(ctx);
+          return Dialog.fullscreen(
+            backgroundColor: c.canvas,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: Space.md, vertical: Space.sm),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.section.copyWith(color: c.ink),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close preview',
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: Icon(Icons.close, color: c.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: InteractiveViewer(
+                      minScale: 1.0,
+                      maxScale: 5.0,
+                      child: Center(
+                        child: isPdf
+                            ? PdfPageThumb(pdf: bytes, page: 0, maxSide: 900)
+                            : Image.memory(bytes,
+                                fit: BoxFit.contain, gaplessPlayback: true),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      _snack('Could not open preview: $e', error: true);
     }
   }
 
   Future<void> _confirmDelete(
-      BuildContext context, DocumentRepository repo, DocumentVersion v) async {
+      DocumentRepository repo, DocumentVersion v) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -80,11 +202,81 @@ class VaultHistoryScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await repo.deleteVersion(v.versionId);
+    if (ok == true) {
+      _byteFutures.remove(v.versionId);
+      await repo.deleteVersion(v.versionId);
+    }
+  }
+
+  Future<void> _openActions(
+    DocumentRepository repo,
+    DocumentVersion v,
+    PortalPreset? preset,
+    String title,
+  ) async {
+    final c = AppColors.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: c.surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.visibility_outlined, color: c.primary),
+              title: const Text('View file'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _viewFile(repo, v, title);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.download_outlined, color: c.primary),
+              title: Text(v.outputMimeType == 'application/pdf'
+                  ? 'Save PDF'
+                  : 'Save to Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _saveToDevice(repo, v);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.share_outlined, color: c.primary),
+              title: const Text('Share'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _share(repo, v);
+              },
+            ),
+            if (preset != null)
+              ListTile(
+                leading: Icon(Icons.tune, color: c.primary),
+                title: const Text('Redo in Studio'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => StudioEditorScreen(preset: preset),
+                  ));
+                },
+              ),
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: c.danger),
+              title: Text('Delete', style: TextStyle(color: c.danger)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _confirmDelete(repo, v);
+              },
+            ),
+            const SizedBox(height: Space.sm),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final repo = ref.watch(documentRepositoryProvider);
     final c = AppColors.of(context);
@@ -96,6 +288,20 @@ class VaultHistoryScreen extends ConsumerWidget {
       builder: (context, _) {
         final versions = repo.allVersions;
         final count = versions.length;
+        final query = _searchCtrl.text.trim().toLowerCase();
+        final filtered = versions.where((v) {
+          final isPdf = v.outputMimeType == 'application/pdf';
+          if (_filter == _VaultFilter.photos && isPdf) return false;
+          if (_filter == _VaultFilter.pdfs && !isPdf) return false;
+          if (query.isEmpty) return true;
+          final preset = repo.presetById(v.presetId);
+          final title = repo.documentFor(v)?.title ?? '';
+          return title.toLowerCase().contains(query) ||
+              (preset?.portalName.toLowerCase().contains(query) ?? false) ||
+              (preset?.slotName.toLowerCase().contains(query) ?? false) ||
+              v.presetId.toLowerCase().contains(query);
+        }).toList();
+
         return Scaffold(
           backgroundColor: c.canvas,
           appBar: SnapAppBar(
@@ -108,106 +314,263 @@ class VaultHistoryScreen extends ConsumerWidget {
                   title: 'Nothing saved yet',
                   message:
                       'Files you save or share are kept here so you can share them again.',
-                  actionLabel:
-                      onGoHome != null ? 'Fit your first document' : null,
-                  onAction: onGoHome,
+                  actionLabel: widget.onGoHome != null
+                      ? 'Fit your first document'
+                      : null,
+                  onAction: widget.onGoHome,
                 )
-              : ListView.builder(
+              : ListView(
                   padding: const EdgeInsets.all(Space.md),
-                  itemCount: versions.length + 1,
-                  itemBuilder: (context, index) {
-                    // Banner after the first item (or alone if the list is short),
-                    // spaced away from the share / delete buttons.
-                    if (index == (versions.isEmpty ? 0 : 1)) {
-                      return const AdBannerSlot(
-                          placement: BannerPlacement.inline);
-                    }
-                    final v = versions[index > 1 ? index - 1 : index];
-                    final bool passed = v.complianceStatus == 'PASSED';
-                    final title = repo.documentFor(v)?.title;
-
-                    return Semantics(
-                      label:
-                          'Document version for preset ${v.presetId}, size ${v.outputSizeKb.toStringAsFixed(1)} kilobytes, ${v.outputWidthPx} by ${v.outputHeightPx} pixels, ${v.outputDpi} DPI',
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: Space.sm),
-                        padding: const EdgeInsets.fromLTRB(
-                            Space.md, Space.md, Space.xs, Space.md),
-                        decoration: BoxDecoration(
-                          color: containerBg,
-                          borderRadius: Radii.smAll,
-                          border: c.cardBorder(),
+                  children: [
+                    TextField(
+                      controller: _searchCtrl,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Search saved files…',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchCtrl.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: () =>
+                                    setState(() => _searchCtrl.clear()),
+                                icon: const Icon(Icons.close),
+                              ),
+                        filled: true,
+                        fillColor: c.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: Radii.mdAll,
+                          borderSide:
+                              BorderSide(color: c.border, width: c.borderWidth),
                         ),
-                        child: Row(
+                      ),
+                    ),
+                    const SizedBox(height: Space.sm),
+                    Wrap(
+                      spacing: Space.sm,
+                      runSpacing: Space.xs,
+                      children: [
+                        for (final f in [
+                          (filter: _VaultFilter.all, label: 'All'),
+                          (filter: _VaultFilter.photos, label: 'Photos'),
+                          (filter: _VaultFilter.pdfs, label: 'PDFs'),
+                        ])
+                          ChoiceChip(
+                            label: Text(
+                              f.label,
+                              style: AppText.caption.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: _filter == f.filter ? c.primary : c.ink,
+                              ),
+                            ),
+                            selected: _filter == f.filter,
+                            selectedColor: c.primaryWash,
+                            backgroundColor: c.surface,
+                            side: BorderSide(
+                              color: _filter == f.filter ? c.primary : c.border,
+                              width: c.borderWidth,
+                            ),
+                            onSelected: (_) =>
+                                setState(() => _filter = f.filter),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.md),
+                    if (filtered.isEmpty)
+                      Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: Space.xxl),
+                        child: Column(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(Space.sm),
-                              decoration: BoxDecoration(
-                                color: passed ? c.verifiedWash : c.warningWash,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                passed
-                                    ? Icons.verified
-                                    : Icons.warning_amber_rounded,
-                                color: passed ? c.verified : c.warning,
-                                size: 20,
-                              ),
+                            Text(
+                              'No matching files in your Vault',
+                              style: AppText.bodyStrong.copyWith(color: c.ink),
                             ),
-                            const SizedBox(width: Space.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (title != null)
-                                    Text(
-                                      title,
-                                      style: AppText.bodyStrong.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: c.ink,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  Text(
-                                    'Preset: ${v.presetId}',
-                                    style: (title == null
-                                            ? AppText.bodyStrong
-                                            : AppText.caption)
-                                        .copyWith(
-                                      color: title == null ? c.ink : c.mutedInk,
-                                    ),
-                                  ),
-                                  const SizedBox(height: Space.xs),
-                                  Text(
-                                    '${v.outputSizeKb.toStringAsFixed(1)} KB • ${v.outputWidthPx}×${v.outputHeightPx} px • ${v.outputDpi} DPI\n${_formatDate(v.createdAt)} • ${passed ? 'Passed' : 'Check warnings'}',
-                                    style: AppText.caption.copyWith(
-                                      color: c.mutedInk,
-                                      fontFeatures:
-                                          AppType.numbers.fontFeatures,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Share again',
-                              icon: const Icon(Icons.share_outlined),
-                              onPressed: () => _share(context, ref, repo, v),
-                            ),
-                            IconButton(
-                              tooltip: 'Delete',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _confirmDelete(context, repo, v),
+                            const SizedBox(height: Space.xs),
+                            TextButton(
+                              onPressed: () => setState(() {
+                                _searchCtrl.clear();
+                                _filter = _VaultFilter.all;
+                              }),
+                              child: const Text('Clear filters'),
                             ),
                           ],
                         ),
                       ),
-                    );
-                  },
+                    for (final v in filtered)
+                      _VaultItemCard(
+                        version: v,
+                        preset: repo.presetById(v.presetId),
+                        title: repo.documentFor(v)?.title ??
+                            repo.presetById(v.presetId)?.portalName ??
+                            'Saved file',
+                        bytesFuture: _bytesFor(repo, v),
+                        dateLabel: _formatDate(v.createdAt),
+                        containerBg: containerBg,
+                        onTap: () => _openActions(
+                          repo,
+                          v,
+                          repo.presetById(v.presetId),
+                          repo.documentFor(v)?.title ??
+                              repo.presetById(v.presetId)?.portalName ??
+                              'Saved file',
+                        ),
+                        onShare: () => _share(repo, v),
+                        onDelete: () => _confirmDelete(repo, v),
+                      ),
+                    const SizedBox(height: Space.lg),
+                    const AdBannerSlot(placement: BannerPlacement.inline),
+                  ],
                 ),
         );
       },
+    );
+  }
+}
+
+class _VaultItemCard extends StatelessWidget {
+  final DocumentVersion version;
+  final PortalPreset? preset;
+  final String title;
+  final Future<Uint8List?> bytesFuture;
+  final String dateLabel;
+  final Color containerBg;
+  final VoidCallback onTap;
+  final VoidCallback onShare;
+  final VoidCallback onDelete;
+
+  const _VaultItemCard({
+    required this.version,
+    required this.preset,
+    required this.title,
+    required this.bytesFuture,
+    required this.dateLabel,
+    required this.containerBg,
+    required this.onTap,
+    required this.onShare,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final passed = version.complianceStatus == 'PASSED';
+    final isPdf = version.outputMimeType == 'application/pdf';
+    final subtitle = preset?.slotName ?? 'Custom document';
+    final specSummary = isPdf
+        ? '${version.outputSizeKb.toStringAsFixed(1)} KB • PDF'
+        : '${version.outputSizeKb.toStringAsFixed(1)} KB • ${version.outputWidthPx}×${version.outputHeightPx} px • ${version.outputDpi} DPI';
+
+    return Semantics(
+      label:
+          '$title, $subtitle, ${version.outputSizeKb.toStringAsFixed(1)} kilobytes',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: Space.sm),
+        child: Material(
+          color: containerBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: Radii.smAll,
+            side: BorderSide(color: c.border, width: c.borderWidth),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  Space.md, Space.md, Space.xs, Space.md),
+              child: Row(
+                children: [
+                  FutureBuilder<Uint8List?>(
+                    future: bytesFuture,
+                    builder: (context, snap) {
+                      final bytes = snap.data;
+                      if (bytes != null) {
+                        return Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            borderRadius: Radii.smAll,
+                            border: Border.all(
+                                color: c.border, width: c.borderWidth),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: isPdf
+                              ? PdfPageThumb(pdf: bytes, page: 0, maxSide: 120)
+                              : Image.memory(
+                                  bytes,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 120,
+                                  gaplessPlayback: true,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.image_outlined,
+                                    color: c.mutedInk,
+                                  ),
+                                ),
+                        );
+                      }
+                      return Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: passed ? c.verifiedWash : c.warningWash,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          passed ? Icons.verified : Icons.warning_amber_rounded,
+                          color: passed ? c.verified : c.warning,
+                          size: 20,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppText.bodyStrong.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: c.ink,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          subtitle,
+                          style: AppText.caption.copyWith(color: c.mutedInk),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          '$specSummary\n$dateLabel • ${passed ? 'Passed' : 'Check warnings'}',
+                          style: AppText.caption.copyWith(
+                            color: passed ? c.mutedInk : c.warning,
+                            fontFeatures: AppType.numbers.fontFeatures,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Share again',
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: onShare,
+                  ),
+                  IconButton(
+                    tooltip: 'Delete',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: onDelete,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -30,6 +30,7 @@ class DocumentRepository extends ChangeNotifier {
   final VaultStore? _store;
   final Map<String, Uint8List> _memoryOutputs = {};
   bool _vaultLoaded = false;
+  Future<void>? _loadFuture;
   bool get vaultLoaded => _vaultLoaded;
 
   final List<PortalPreset> _presets = [];
@@ -90,24 +91,41 @@ class DocumentRepository extends ChangeNotifier {
 
   Future<void> loadVault() async {
     if (_vaultLoaded) return;
-    _vaultLoaded = true;
+    if (_loadFuture != null) return _loadFuture!;
+    final future = _loadFuture = _doLoadVault();
+    try {
+      await future;
+    } finally {
+      if (identical(_loadFuture, future)) _loadFuture = null;
+    }
+  }
+
+  Future<void> _doLoadVault() async {
     final store = _store;
-    if (store == null) return;
+    if (store == null) {
+      _vaultLoaded = true;
+      return;
+    }
     final VaultSnapshot snap;
     try {
       snap = await store.load();
     } catch (e) {
       vaultLoadError = '$e';
+      _vaultLoaded = true;
       notifyListeners();
       return;
     }
-    _documents
-      ..clear()
-      ..addAll(snap.documents);
-    _versions
-      ..clear()
-      ..addAll(snap.versions)
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    // Preserve any records saved concurrently while load() was in flight.
+    final seenDocs = {for (final d in _documents) d.documentId};
+    for (final d in snap.documents) {
+      if (seenDocs.add(d.documentId)) _documents.add(d);
+    }
+    final seenVers = {for (final v in _versions) v.versionId};
+    for (final v in snap.versions) {
+      if (seenVers.add(v.versionId)) _versions.add(v);
+    }
+    _versions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _vaultLoaded = true;
     notifyListeners();
   }
 
