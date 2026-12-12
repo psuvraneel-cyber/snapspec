@@ -10,8 +10,13 @@ jobs:
   validate_and_test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Maximize free runner disk space
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/share/swift || true
+          df -h
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -32,4 +37,6 @@ jobs:
         run: flutter test --coverage
       # Debug build only: no signing secrets or real AdMob IDs in CI.
       - name: Build debug APK
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: flutter build apk --debug
