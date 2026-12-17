@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../core/ads/ad_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,7 @@ import '../home_search/home_search_screen.dart';
 import '../portal/portal_screen.dart';
 import 'widgets/home_header.dart';
 import 'widgets/continue_section.dart';
+import 'widgets/goal_picker_banner.dart';
 import 'widgets/popular_grid.dart';
 import 'widgets/popular_tools.dart';
 import 'widgets/category_list.dart';
@@ -90,58 +93,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         return ColoredBox(
           color: c.canvas,
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(child: HomeHeader(onSearch: _openSearch)),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                    Space.xl, Space.md, Space.xl, Space.xxl),
-                sliver: SliverList.list(
-                  children: [
-                    const PrivacyCard(),
-                    if (!_loaded)
-                      const HomeSkeleton()
-                    else ...[
-                      ContinueSection(
-                        repo: repo,
-                        byName: byName,
-                        onOpen: _openPortal,
-                      ),
-                      HomeSectionTitle(
-                        l10n?.quickTools ?? 'Popular tools',
-                        trailing: TextButton(
-                          onPressed: widget.onOpenTools,
-                          child: const Text('All tools'),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final sidePad = math.max(
+                Space.xl,
+                (constraints.maxWidth - AppBreakpoints.maxContentWidth) / 2,
+              );
+              return CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: HomeHeader(onSearch: _openSearch)),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                        sidePad, Space.md, sidePad, Space.xxl),
+                    sliver: SliverList.list(
+                      children: [
+                        const PrivacyCard(),
+                        GoalPickerBanner(
+                          onOpenCategory: (cat) => _openSearch(category: cat),
+                          onOpenTools: widget.onOpenTools,
                         ),
-                      ),
-                      const PopularToolsGrid(),
-                      const AdBannerSlot(placement: BannerPlacement.inline),
-                      HomeSectionTitle(
-                        l10n?.popularThisSeason ??
-                            'Forms with exact size rules',
-                        trailing: TextButton(
-                          onPressed: () => _openSearch(category: 'All'),
-                          child: Text(l10n?.viewAll ?? 'View all'),
-                        ),
-                      ),
-                      Text(
-                        'Exams and ID portals with strict photo, signature and PDF rules.',
-                        style: AppText.caption.copyWith(color: c.mutedInk),
-                      ),
-                      const SizedBox(height: Space.sm),
-                      PopularGrid(groups: popular, onOpen: _openPortal),
-                      HomeSectionTitle(
-                          l10n?.browseByCategory ?? 'Browse by category'),
-                      CategoryList(
-                        groups: groups,
-                        onOpen: (c) => _openSearch(category: c),
-                      ),
-                      const LegalFooter(),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                        if (!_loaded)
+                          const HomeSkeleton()
+                        else ...[
+                          ContinueSection(
+                            repo: repo,
+                            byName: byName,
+                            onOpen: _openPortal,
+                          ),
+                          HomeSectionTitle(
+                            l10n?.quickTools ?? 'Popular tools',
+                            trailing: TextButton(
+                              onPressed: widget.onOpenTools,
+                              child: const Text('All tools'),
+                            ),
+                          ),
+                          const PopularToolsGrid(),
+                          const AdBannerSlot(placement: BannerPlacement.inline),
+                          HomeSectionTitle(
+                            l10n?.popularThisSeason ??
+                                'Forms with exact size rules',
+                            trailing: TextButton(
+                              onPressed: () => _openSearch(category: 'All'),
+                              child: Text(l10n?.viewAll ?? 'View all'),
+                            ),
+                          ),
+                          Text(
+                            'Exams and ID portals with strict photo, signature and PDF rules.',
+                            style: AppText.caption.copyWith(color: c.mutedInk),
+                          ),
+                          const SizedBox(height: Space.sm),
+                          PopularGrid(groups: popular, onOpen: _openPortal),
+                          HomeSectionTitle(
+                              l10n?.browseByCategory ?? 'Browse by category'),
+                          CategoryList(
+                            groups: groups,
+                            onOpen: (c) => _openSearch(category: c),
+                          ),
+                          const LegalFooter(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         );
       },

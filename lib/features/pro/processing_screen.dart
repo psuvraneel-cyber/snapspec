@@ -289,7 +289,12 @@ class _ProcessingScreenState extends ConsumerState<ProcessingScreen> {
                             ValueListenableBuilder<String>(
                               valueListenable: widget.controller.stage,
                               builder: (_, s, __) => AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 250),
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : AppMotion.fast,
+                                switchInCurve: AppMotion.easeOut,
+                                switchOutCurve: AppMotion.easeOut,
                                 child: Text(s,
                                     key: ValueKey(s),
                                     style: AppText.body
@@ -353,8 +358,17 @@ class _Pulse extends StatefulWidget {
 
 class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
   late final AnimationController _a = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1100))
-    ..repeat(reverse: true);
+      vsync: this, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _a.stop();
+    } else if (!_a.isAnimating) {
+      _a.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -363,9 +377,11 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => ScaleTransition(
-        scale: Tween(begin: 0.94, end: 1.0)
-            .animate(CurvedAnimation(parent: _a, curve: Curves.easeInOut)),
-        child: widget.child,
-      );
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? widget.child
+      : ScaleTransition(
+          scale: Tween(begin: 0.95, end: 1.0)
+              .animate(CurvedAnimation(parent: _a, curve: AppMotion.easeInOut)),
+          child: widget.child,
+        );
 }

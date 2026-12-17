@@ -121,6 +121,10 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
+}
+
 // Never produce a debug-signed AAB: Play Console rejects it, and a wrong key
 // can lock you out of future updates.
 gradle.taskGraph.whenReady {

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,21 @@ class RedactBox {
   final int page;
   final double left, top, width, height;
   const RedactBox(this.page, this.left, this.top, this.width, this.height);
+
+  RedactBox copyWith({
+    int? page,
+    double? left,
+    double? top,
+    double? width,
+    double? height,
+  }) =>
+      RedactBox(
+        page ?? this.page,
+        left ?? this.left,
+        top ?? this.top,
+        width ?? this.width,
+        height ?? this.height,
+      );
 }
 
 /// Black out information. Redacted pages are rebuilt as images, so the
@@ -34,8 +50,13 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
   int _page = 0;
   final Map<int, Uint8List> _renders = {};
   final List<RedactBox> _boxes = [];
+  final List<List<RedactBox>> _undoStack = [];
+  final List<List<RedactBox>> _redoStack = [];
   final TextEditingController _searchCtrl = TextEditingController();
   Offset? _dragStart, _dragNow;
+  RedactBox? _selectedBox;
+  bool _boxDragUndoSaved = false;
+  bool _zoomMode = false;
   bool _busy = false;
   bool _picking = false;
   bool _searching = false;
@@ -82,6 +103,7 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
         );
         return;
       }
+      _pushUndo();
       setState(() {
         for (final h in hits) {
           _boxes.add(RedactBox(
@@ -93,6 +115,7 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
           ));
         }
         _page = hits.first.page;
+        _selectedBox = null;
       });
       await _render(hits.first.page);
       if (!mounted) return;
@@ -119,11 +142,54 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
         _page = 0;
         _renders.clear();
         _boxes.clear();
+        _undoStack.clear();
+        _redoStack.clear();
+        _selectedBox = null;
       });
       await _render(0);
     } on PdfToolException catch (e) {
       _err(e.message);
     }
+  }
+
+  void _pushUndo() {
+    _undoStack.add(List.of(_boxes));
+    _redoStack.clear();
+  }
+
+  void _undoMark() {
+    if (_undoStack.isEmpty) return;
+    setState(() {
+      _redoStack.add(List.of(_boxes));
+      _boxes
+        ..clear()
+        ..addAll(_undoStack.removeLast());
+      if (_selectedBox != null && !_boxes.contains(_selectedBox)) {
+        _selectedBox = null;
+      }
+    });
+  }
+
+  void _redoMark() {
+    if (_redoStack.isEmpty) return;
+    setState(() {
+      _undoStack.add(List.of(_boxes));
+      _boxes
+        ..clear()
+        ..addAll(_redoStack.removeLast());
+      if (_selectedBox != null && !_boxes.contains(_selectedBox)) {
+        _selectedBox = null;
+      }
+    });
+  }
+
+  void _replaceBox(RedactBox oldBox, RedactBox nextBox) {
+    final idx = _boxes.indexOf(oldBox);
+    if (idx < 0) return;
+    setState(() {
+      _boxes[idx] = nextBox;
+      if (identical(_selectedBox, oldBox)) _selectedBox = nextBox;
+    });
   }
 
   Future<void> _render(int page) async {
@@ -142,12 +208,16 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
     final l = a.dx < b.dx ? a.dx : b.dx, t = a.dy < b.dy ? a.dy : b.dy;
     final w = (a.dx - b.dx).abs(), h = (a.dy - b.dy).abs();
     if (w < 0.01 || h < 0.005) return; // a tap, not a box
+    _pushUndo();
     setState(() => _boxes.add(RedactBox(_page, l.clamp(0.0, 1.0),
         t.clamp(0.0, 1.0), w.clamp(0.0, 1.0 - l), h.clamp(0.0, 1.0 - t))));
   }
 
   void _go(int page) {
-    setState(() => _page = page);
+    setState(() {
+      _page = page;
+      _selectedBox = null;
+    });
     _render(page);
   }
 
@@ -249,12 +319,21 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
                   controller: _searchCtrl,
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _searchAndMark(),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Search & black out text',
                     hintText: 'Account no., email, phone…',
                     isDense: true,
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: _searchCtrl.text.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.clear),
+                            onPressed: () =>
+                                setState(() => _searchCtrl.clear()),
+                          )
+                        : null,
                   ),
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
               const SizedBox(width: Space.sm),
@@ -274,11 +353,38 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Drag across anything to hide · ${_boxes.length} mark${_boxes.length == 1 ? '' : 's'} total',
+                  _zoomMode
+                      ? 'Pinch to zoom, drag to pan page'
+                      : 'Drag across anything to hide · ${_boxes.length} mark${_boxes.length == 1 ? '' : 's'} total',
                   style: AppText.caption.copyWith(color: c.mutedInk),
                 ),
               ),
               TextButton(onPressed: _pick, child: const Text('Change PDF')),
+            ],
+          ),
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (_undoStack.isNotEmpty || _redoStack.isNotEmpty) ...[
+                IconButton(
+                  tooltip: 'Undo mark',
+                  onPressed: _undoStack.isNotEmpty ? _undoMark : null,
+                  icon: const Icon(Icons.undo),
+                ),
+                IconButton(
+                  tooltip: 'Redo mark',
+                  onPressed: _redoStack.isNotEmpty ? _redoMark : null,
+                  icon: const Icon(Icons.redo),
+                ),
+              ],
+              FilterChip(
+                avatar: const Icon(Icons.zoom_in, size: 18),
+                label: Text(_zoomMode ? 'Done zoom' : 'Zoom'),
+                selected: _zoomMode,
+                onSelected: (v) => setState(() => _zoomMode = v),
+              ),
             ],
           ),
           const SizedBox(height: Space.xs),
@@ -291,37 +397,151 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
             LayoutBuilder(builder: (context, box) {
               final w = box.maxWidth, h = w / aspect;
               Offset frac(Offset p) => Offset(p.dx / w, p.dy / h);
-              return Container(
+              final Widget canvas = Container(
                 decoration: BoxDecoration(border: c.cardBorder()),
                 child: SizedBox(
                   width: w,
                   height: h,
                   child: GestureDetector(
-                    onPanStart: (d) => setState(() {
-                      _dragStart = frac(d.localPosition);
-                      _dragNow = _dragStart;
-                    }),
-                    onPanUpdate: (d) =>
-                        setState(() => _dragNow = frac(d.localPosition)),
-                    onPanEnd: (_) {
-                      final a = _dragStart, b = _dragNow;
-                      setState(() => _dragStart = _dragNow = null);
-                      if (a != null && b != null) addBox(a, b);
-                    },
+                    onTap: _zoomMode || _selectedBox == null
+                        ? null
+                        : () => setState(() => _selectedBox = null),
+                    onPanStart: _zoomMode
+                        ? null
+                        : (d) => setState(() {
+                              _selectedBox = null;
+                              _dragStart = frac(d.localPosition);
+                              _dragNow = _dragStart;
+                            }),
+                    onPanUpdate: _zoomMode
+                        ? null
+                        : (d) =>
+                            setState(() => _dragNow = frac(d.localPosition)),
+                    onPanEnd: _zoomMode
+                        ? null
+                        : (_) {
+                            final a = _dragStart, b = _dragNow;
+                            setState(() => _dragStart = _dragNow = null);
+                            if (a != null && b != null) addBox(a, b);
+                          },
                     child: Stack(children: [
                       Positioned.fill(
                           child: RepaintBoundary(
                         child: Image.memory(render,
                             fit: BoxFit.fill, gaplessPlayback: true),
                       )),
-                      for (final b in onPage)
+                      for (final (i, b) in onPage.indexed)
                         Positioned(
+                          key: ValueKey('redact-mark-$i'),
                           left: b.left * w,
                           top: b.top * h,
-                          width: b.width * w,
-                          height: b.height * h,
-                          child: const ColoredBox(color: Colors.black),
+                          width: math.max(48.0, b.width * w),
+                          height: math.max(48.0, b.height * h),
+                          child: Semantics(
+                            label: 'Redaction mark',
+                            button: true,
+                            container: true,
+                            selected: identical(_selectedBox, b),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _zoomMode
+                                  ? null
+                                  : () => setState(() => _selectedBox =
+                                      identical(_selectedBox, b) ? null : b),
+                              onPanStart:
+                                  _zoomMode || !identical(_selectedBox, b)
+                                      ? null
+                                      : (_) {
+                                          _boxDragUndoSaved = false;
+                                        },
+                              onPanUpdate: _zoomMode ||
+                                      !identical(_selectedBox, b)
+                                  ? null
+                                  : (d) {
+                                      if (!_boxDragUndoSaved) {
+                                        _pushUndo();
+                                        _boxDragUndoSaved = true;
+                                      }
+                                      final nextLeft = (b.left + d.delta.dx / w)
+                                          .clamp(0.0, 1.0 - b.width);
+                                      final nextTop = (b.top + d.delta.dy / h)
+                                          .clamp(0.0, 1.0 - b.height);
+                                      _replaceBox(
+                                        b,
+                                        b.copyWith(
+                                            left: nextLeft, top: nextTop),
+                                      );
+                                    },
+                              child: Align(
+                                alignment: Alignment.topLeft,
+                                child: SizedBox(
+                                  width: b.width * w,
+                                  height: b.height * h,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.black,
+                                      border: identical(_selectedBox, b)
+                                          ? Border.all(
+                                              color: c.primary, width: 2.5)
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
+                      if (!_zoomMode &&
+                          _selectedBox != null &&
+                          _selectedBox!.page == _page)
+                        () {
+                          final sel = _selectedBox!;
+                          return Positioned(
+                            left: ((sel.left + sel.width) * w - 24)
+                                .clamp(0.0, math.max(0.0, w - 48)),
+                            top: ((sel.top + sel.height) * h - 24)
+                                .clamp(0.0, math.max(0.0, h - 48)),
+                            width: 48,
+                            height: 48,
+                            child: Semantics(
+                              label: 'Resize redaction mark',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onPanStart: (_) {
+                                  _boxDragUndoSaved = false;
+                                },
+                                onPanUpdate: (d) {
+                                  if (!_boxDragUndoSaved) {
+                                    _pushUndo();
+                                    _boxDragUndoSaved = true;
+                                  }
+                                  final nextW = (sel.width + d.delta.dx / w)
+                                      .clamp(0.02, 1.0 - sel.left);
+                                  final nextH = (sel.height + d.delta.dy / h)
+                                      .clamp(0.015, 1.0 - sel.top);
+                                  _replaceBox(
+                                    sel,
+                                    sel.copyWith(width: nextW, height: nextH),
+                                  );
+                                },
+                                child: Center(
+                                  child: Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      color: c.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                          color: c.onPrimary, width: 2),
+                                    ),
+                                    child: Icon(Icons.open_in_full,
+                                        size: 12, color: c.onPrimary),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }(),
                       if (_dragStart != null && _dragNow != null)
                         Positioned.fromRect(
                           rect: Rect.fromPoints(
@@ -334,6 +554,13 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
                   ),
                 ),
               );
+              return _zoomMode
+                  ? InteractiveViewer(
+                      minScale: 1.0,
+                      maxScale: 4.0,
+                      child: canvas,
+                    )
+                  : canvas;
             }),
           const SizedBox(height: Space.sm),
           Row(
@@ -344,8 +571,15 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
                 onPressed: _page > 0 ? () => _go(_page - 1) : null,
                 icon: const Icon(Icons.chevron_left),
               ),
-              Text('Page ${_page + 1} of ${_sizes.length}',
-                  style: AppText.bodyStrong.copyWith(color: c.ink)),
+              Expanded(
+                child: Text(
+                  'Page ${_page + 1} of ${_sizes.length}',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.bodyStrong.copyWith(color: c.ink),
+                ),
+              ),
               IconButton(
                 tooltip: 'Next page',
                 onPressed:
@@ -358,15 +592,43 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
             Wrap(
               spacing: Space.sm,
               children: [
+                if (_selectedBox != null && _selectedBox!.page == _page)
+                  TextButton.icon(
+                    onPressed: () {
+                      _pushUndo();
+                      setState(() {
+                        _boxes.remove(_selectedBox);
+                        _selectedBox = null;
+                      });
+                    },
+                    icon: Icon(Icons.delete_outline, color: c.danger),
+                    label: Text('Remove selected mark',
+                        style: TextStyle(color: c.danger)),
+                  ),
                 if (onPage.isNotEmpty)
                   TextButton.icon(
-                    onPressed: () => setState(() => _boxes.remove(onPage.last)),
+                    onPressed: () {
+                      _pushUndo();
+                      setState(() {
+                        final removed = onPage.last;
+                        _boxes.remove(removed);
+                        if (identical(_selectedBox, removed)) {
+                          _selectedBox = null;
+                        }
+                      });
+                    },
                     icon: const Icon(Icons.undo),
                     label: const Text('Undo last box on this page'),
                   ),
                 if (_boxes.length > 1)
                   TextButton.icon(
-                    onPressed: () => setState(_boxes.clear),
+                    onPressed: () {
+                      _pushUndo();
+                      setState(() {
+                        _boxes.clear();
+                        _selectedBox = null;
+                      });
+                    },
                     icon: Icon(Icons.delete_sweep_outlined, color: c.danger),
                     label: Text('Clear all (${_boxes.length})',
                         style: TextStyle(color: c.danger)),

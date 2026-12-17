@@ -96,6 +96,35 @@ class PdfTools {
     await initializer();
   }
 
+  static Future<void> _serial = Future.value();
+
+  /// Serializes PDFium worker calls on the root zone so thumbnail renders
+  /// never contend with active compression or save jobs, while completing the
+  /// caller's [Future] in its own zone so error-zone handling stays intact.
+  static Future<T> runSerialized<T>(Future<T> Function() job) {
+    final callerZone = Zone.current;
+    final out = Completer<T>();
+    Zone.root.run(() {
+      final prev = _serial;
+      final gate = Completer<void>();
+      _serial = gate.future;
+      () async {
+        try {
+          await prev;
+          final res = await job();
+          if (!out.isCompleted) callerZone.run(() => out.complete(res));
+        } catch (e, st) {
+          if (!out.isCompleted) {
+            callerZone.run(() => out.completeError(e, st));
+          }
+        } finally {
+          if (!gate.isCompleted) gate.complete();
+        }
+      }();
+    });
+    return out.future;
+  }
+
   /// Under `flutter test`, `flutter_tester` emits
   /// `build/native_assets/flutter-tester/native_assets.json` rather than
   /// `.dart_tool/native_assets.yaml`, which `pdfium_dart` 0.2.5 needs on Linux.
@@ -190,16 +219,9 @@ class PdfTools {
     String sourceName = 'input.pdf',
     FutureOr<String?> Function()? passwordProvider,
   }) =>
-      PdfDocument.openCustom(
-        read: (buf, pos, size) {
-          if (pos >= bytes.length) return 0;
-          final n = math.min(size, bytes.length - pos);
-          buf.setRange(0, n, bytes, pos);
-          return n;
-        },
-        fileSize: bytes.length,
+      PdfDocument.openData(
+        bytes,
         sourceName: sourceName,
-        maxSizeToCacheOnMemory: math.max(bytes.length, 1),
         passwordProvider: passwordProvider,
       );
 
@@ -266,15 +288,16 @@ class PdfTools {
   }
 
   static Future<T> _with<T>(
-      Uint8List bytes, Future<T> Function(PdfDocument d) run,
-      {String? name}) async {
-    final doc = await _open(bytes, name: name);
-    try {
-      return await run(doc);
-    } finally {
-      await doc.dispose();
-    }
-  }
+          Uint8List bytes, Future<T> Function(PdfDocument d) run,
+          {String? name}) =>
+      runSerialized(() async {
+        final doc = await _open(bytes, name: name);
+        try {
+          return await run(doc);
+        } finally {
+          await doc.dispose();
+        }
+      });
 
   /// Number of pages.
   static Future<int> pageCount(Uint8List pdf, {String? name}) =>

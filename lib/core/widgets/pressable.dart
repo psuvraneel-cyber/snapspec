@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tokens.dart';
+
 /// Gives a card a subtle "press in" scale while a finger is down. Taps are
 /// still handled by the child (e.g. an InkWell), so ripples keep working.
 class Pressable extends StatefulWidget {
@@ -22,6 +24,7 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Listener(
       onPointerDown: (e) {
         _downPos = e.position;
@@ -34,12 +37,19 @@ class _PressableState extends State<Pressable> {
       },
       onPointerUp: (_) => _set(false),
       onPointerCancel: (_) => _set(false),
-      child: AnimatedScale(
-        scale: _down ? widget.pressedScale : 1,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: widget.child,
-      ),
+      child: reduceMotion
+          ? AnimatedOpacity(
+              opacity: _down ? 0.88 : 1.0,
+              duration: AppMotion.fast,
+              curve: AppMotion.easeOut,
+              child: widget.child,
+            )
+          : AnimatedScale(
+              scale: _down ? widget.pressedScale : 1,
+              duration: _down ? AppMotion.pressDown : AppMotion.pressUp,
+              curve: AppMotion.easeOut,
+              child: widget.child,
+            ),
     );
   }
 }

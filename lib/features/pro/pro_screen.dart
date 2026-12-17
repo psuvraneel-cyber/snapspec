@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +12,7 @@ import '../../core/monetization/entitlement.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/responsive_layout.dart';
 import 'pro_pricing.dart';
 
 /// Google Play's page for managing (and cancelling) the subscription.
@@ -208,102 +211,113 @@ class _ProScreenState extends ConsumerState<ProScreen> {
               },
               onAd: () => Navigator.of(context).pop(ProOutcome.continueWithAd),
             ),
-      body: ListView(
-        padding:
-            const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.xl, Space.xxl),
-        children: [
-          if (reason != null && !isPro) ...[
-            _ReasonBanner(
-                reason: reason, month: DateFormat('MMMM', 'en_US').format(now)),
-            const SizedBox(height: Space.lg),
-          ],
-          const _Hero(),
-          const SizedBox(height: Space.xl),
-          if (isPro) ...[
-            _ProActive(plan: ref.watch(entitlementProvider).plan),
-            const SizedBox(height: Space.xl),
-          ],
-          const _Benefits(),
-          if (!isPro) ...[
-            const SizedBox(height: Space.sm),
-            Text('Choose your plan',
-                style: AppText.section.copyWith(color: c.ink)),
-            const SizedBox(height: Space.md),
-            if (_plans == null)
-              const Padding(
-                padding: EdgeInsets.all(Space.xl),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_shown.isEmpty)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sidePad = math.max(
+            Space.xl,
+            (constraints.maxWidth - AppBreakpoints.maxContentWidth) / 2,
+          );
+          return ListView(
+            padding: EdgeInsets.fromLTRB(sidePad, Space.sm, sidePad, Space.xxl),
+            children: [
+              if (reason != null && !isPro) ...[
+                _ReasonBanner(
+                    reason: reason,
+                    month: DateFormat('MMMM', 'en_US').format(now)),
+                const SizedBox(height: Space.lg),
+              ],
+              const _Hero(),
+              const SizedBox(height: Space.xl),
+              if (isPro) ...[
+                _ProActive(plan: ref.watch(entitlementProvider).plan),
+                const SizedBox(height: Space.xl),
+              ],
+              const _Benefits(),
+              if (!isPro) ...[
+                const SizedBox(height: Space.sm),
+                Text('Choose your plan',
+                    style: AppText.section.copyWith(color: c.ink)),
+                const SizedBox(height: Space.md),
+                if (_plans == null)
+                  const Padding(
+                    padding: EdgeInsets.all(Space.xl),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_shown.isEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SnapSpec Pro can\'t be bought right now. Make sure you are '
+                        'online and the Google Play Store is installed and signed in, '
+                        'then try again.',
+                        style: AppText.body.copyWith(color: c.mutedInk),
+                      ),
+                      const SizedBox(height: Space.sm),
+                      OutlinedButton.icon(
+                        onPressed: _working ? null : _load,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Try again'),
+                      ),
+                    ],
+                  )
+                else
+                  for (final p in _shown)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: Space.md),
+                      child: _PlanOption(
+                        plan: p,
+                        recommended: p == _hero,
+                        savings: p.isYearly && _monthly != null
+                            ? ProPricing.savingsPercent(_monthly!, p)
+                            : null,
+                        selected: p.basePlanId == chosen?.basePlanId,
+                        onTap: _working
+                            ? null
+                            : () => setState(() => _selected = p.basePlanId),
+                      ),
+                    ),
+              ],
+              const SizedBox(height: Space.md),
+              const _Comparison(),
+              const SizedBox(height: Space.md),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: Space.sm,
                 children: [
-                  Text(
-                    'SnapSpec Pro can\'t be bought right now. Make sure you are '
-                    'online and the Google Play Store is installed and signed in, '
-                    'then try again.',
-                    style: AppText.body.copyWith(color: c.mutedInk),
+                  TextButton(
+                    onPressed: _working ? null : _restore,
+                    style:
+                        TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    child: const Text('Restore purchases'),
                   ),
-                  const SizedBox(height: Space.sm),
-                  OutlinedButton.icon(
-                    onPressed: _working ? null : _load,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('Try again'),
+                  TextButton(
+                    onPressed: () => Legal.open(context, Legal.termsUrl),
+                    style:
+                        TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    child: const Text('Terms'),
+                  ),
+                  TextButton(
+                    onPressed: () => Legal.open(context, Legal.privacyUrl),
+                    style:
+                        TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    child: const Text('Privacy policy'),
                   ),
                 ],
-              )
-            else
-              for (final p in _shown)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.md),
-                  child: _PlanOption(
-                    plan: p,
-                    recommended: p == _hero,
-                    savings: p.isYearly && _monthly != null
-                        ? ProPricing.savingsPercent(_monthly!, p)
-                        : null,
-                    selected: p.basePlanId == chosen?.basePlanId,
-                    onTap: _working
-                        ? null
-                        : () => setState(() => _selected = p.basePlanId),
-                  ),
-                ),
-          ],
-          const SizedBox(height: Space.md),
-          const _Comparison(),
-          const SizedBox(height: Space.md),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Space.sm,
-            children: [
-              TextButton(
-                onPressed: _working ? null : _restore,
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: const Text('Restore purchases'),
               ),
-              TextButton(
-                onPressed: () => Legal.open(context, Legal.termsUrl),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: const Text('Terms'),
-              ),
-              TextButton(
-                onPressed: () => Legal.open(context, Legal.privacyUrl),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: const Text('Privacy policy'),
+              const SizedBox(height: Space.sm),
+              Text(
+                'Subscriptions are billed to your Google account through Google '
+                'Play and renew automatically at the end of each period until you '
+                'cancel. You can cancel anytime in Google Play (Payments & '
+                'subscriptions) and keep Pro until the end of the period you paid '
+                'for. SnapSpec never sees your payment details.',
+                textAlign: TextAlign.center,
+                style: AppText.caption.copyWith(color: c.mutedInk),
               ),
             ],
-          ),
-          const SizedBox(height: Space.sm),
-          Text(
-            'Subscriptions are billed to your Google account through Google '
-            'Play and renew automatically at the end of each period until you '
-            'cancel. You can cancel anytime in Google Play (Payments & '
-            'subscriptions) and keep Pro until the end of the period you paid '
-            'for. SnapSpec never sees your payment details.',
-            textAlign: TextAlign.center,
-            style: AppText.caption.copyWith(color: c.mutedInk),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -339,6 +353,7 @@ class _ReasonBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.warningWash,
         borderRadius: Radii.lgAll,
+        border: c.highContrast ? c.cardBorder(c.warning) : null,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,6 +434,7 @@ class _ProActive extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.verifiedWash,
         borderRadius: Radii.lgAll,
+        border: c.highContrast ? c.cardBorder(c.verified) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -707,54 +723,43 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding:
-            const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.sm),
-        decoration: BoxDecoration(
-          color: c.surface,
-          border:
-              Border(top: BorderSide(color: c.border, width: c.borderWidth)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (cta != null) ...[
-              FilledButton(
-                onPressed: working ? null : onBuy,
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.primary,
-                  foregroundColor: c.onPrimary,
-                  minimumSize: const Size.fromHeight(54),
-                  shape:
-                      const RoundedRectangleBorder(borderRadius: Radii.mdAll),
-                ),
-                child: working
-                    ? SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: c.onPrimary),
-                      )
-                    : Text(cta!,
-                        style: AppText.bodyStrong
-                            .copyWith(fontWeight: FontWeight.w700)),
+    return AdaptiveBottomBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (cta != null) ...[
+            FilledButton(
+              onPressed: working ? null : onBuy,
+              style: FilledButton.styleFrom(
+                backgroundColor: c.primary,
+                foregroundColor: c.onPrimary,
+                minimumSize: const Size.fromHeight(54),
+                shape: const RoundedRectangleBorder(borderRadius: Radii.mdAll),
               ),
-              const SizedBox(height: Space.sm),
-              Text(disclosure ?? '',
-                  textAlign: TextAlign.center,
-                  style: AppText.caption.copyWith(color: c.mutedInk)),
-            ],
-            if (adLabel != null)
-              TextButton(
-                onPressed: working ? null : onAd,
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: Text(adLabel!),
-              ),
+              child: working
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: c.onPrimary),
+                    )
+                  : Text(cta!,
+                      style: AppText.bodyStrong
+                          .copyWith(fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(height: Space.sm),
+            Text(disclosure ?? '',
+                textAlign: TextAlign.center,
+                style: AppText.caption.copyWith(color: c.mutedInk)),
           ],
-        ),
+          if (adLabel != null)
+            TextButton(
+              onPressed: working ? null : onAd,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(adLabel!),
+            ),
+        ],
       ),
     );
   }

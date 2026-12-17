@@ -10,6 +10,8 @@ final documentRepositoryProvider = Provider<DocumentRepository>((ref) {
   return repo;
 });
 
+enum UserGoal { unset, exams, govtId, tools }
+
 final highContrastProvider = StateProvider<bool>((ref) {
   return false;
 });
@@ -17,3 +19,15 @@ final highContrastProvider = StateProvider<bool>((ref) {
 final themeModeProvider = StateProvider<ThemeMode>((ref) {
   return ThemeMode.system;
 });
+
+final userGoalProvider = StateProvider<UserGoal>((ref) => UserGoal.unset);
+
+/// True once the user selects or dismisses the first-run goal picker.
+/// Defaults to true until [DocumentShrinkingApp] restores real device settings.
+final onboardingDoneProvider = StateProvider<bool>((ref) => true);
+
+final ratingPromptDoneProvider = StateProvider<bool>((ref) => false);
+
+final appLocaleCodeProvider = StateProvider<String>((ref) => 'en');
+
+final dismissedUpdateVersionProvider = StateProvider<int?>((ref) => null);

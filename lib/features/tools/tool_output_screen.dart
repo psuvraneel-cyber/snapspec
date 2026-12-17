@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
@@ -15,7 +15,9 @@ import '../../core/security/file_validator.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/temp_files.dart';
+import '../../core/widgets/fullscreen_preview.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/responsive_layout.dart';
 import '../../models/document_models.dart';
 import 'widgets/tool_common.dart';
 
@@ -26,6 +28,7 @@ class ToolOutputScreen extends ConsumerStatefulWidget {
   final String summary;
   final List<ToolOutput> outputs;
   final List<String> warnings;
+  final String? shareNote;
 
   const ToolOutputScreen({
     super.key,
@@ -33,6 +36,7 @@ class ToolOutputScreen extends ConsumerStatefulWidget {
     required this.summary,
     required this.outputs,
     this.warnings = const [],
+    this.shareNote,
   });
 
   @override
@@ -72,109 +76,13 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
       }
     }
     if (!mounted) return;
-    var page = 0;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModal) {
-          final c = AppColors.of(ctx);
-          return Dialog.fullscreen(
-            backgroundColor: c.canvas,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Space.md, vertical: Space.sm),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            output.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.section.copyWith(color: c.ink),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close preview',
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          icon: Icon(Icons.close, color: c.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: output.isImage
-                        ? InteractiveViewer(
-                            minScale: 1.0,
-                            maxScale: 6.0,
-                            child: Center(
-                              child: Image.memory(
-                                output.bytes,
-                                fit: BoxFit.contain,
-                                gaplessPlayback: true,
-                              ),
-                            ),
-                          )
-                        : output.isPdf
-                            ? InteractiveViewer(
-                                minScale: 1.0,
-                                maxScale: 5.0,
-                                child: Center(
-                                  child: PdfPageThumb(
-                                    key: ValueKey('out_prev_$page'),
-                                    pdf: output.bytes,
-                                    page: page,
-                                    maxSide: 900,
-                                  ),
-                                ),
-                              )
-                            : SingleChildScrollView(
-                                padding: const EdgeInsets.all(Space.lg),
-                                child: SelectableText(
-                                  utf8.decode(output.bytes,
-                                      allowMalformed: true),
-                                  style: AppText.body.copyWith(color: c.ink),
-                                ),
-                              ),
-                  ),
-                  if (output.isPdf && pdfPages > 1)
-                    Padding(
-                      padding: const EdgeInsets.all(Space.md),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            tooltip: 'Previous page',
-                            onPressed:
-                                page > 0 ? () => setModal(() => page--) : null,
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: Space.md),
-                            child: Text(
-                              '${page + 1} / $pdfPages',
-                              style: AppText.numbers.copyWith(color: c.ink),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Next page',
-                            onPressed: page + 1 < pdfPages
-                                ? () => setModal(() => page++)
-                                : null,
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+    await FullscreenPreviewDialog.show(
+      context,
+      title: output.name,
+      bytes: output.bytes,
+      isPdf: output.isPdf,
+      isText: !output.isPdf && !output.isImage,
+      totalPdfPages: pdfPages,
     );
   }
 
@@ -304,7 +212,7 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
       await Share.shareXFiles([
         for (var i = 0; i < files.length; i++)
           XFile(files[i].path, mimeType: _outs[i].mime),
-      ]);
+      ], text: widget.shareNote);
     } catch (e) {
       if (mounted) showToolSnack(context, 'Could not share: $e', error: true);
     } finally {
@@ -319,124 +227,129 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: SnapAppBar(title: widget.title),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding:
-              const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.md),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border:
-                Border(top: BorderSide(color: c.border, width: c.borderWidth)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : _save,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.primary,
-                    foregroundColor: c.onPrimary,
-                    disabledBackgroundColor: _busy ? c.primary : c.primaryWash,
-                    disabledForegroundColor: _busy ? c.onPrimary : c.mutedInk,
-                    minimumSize: const Size.fromHeight(52),
-                    shape:
-                        const RoundedRectangleBorder(borderRadius: Radii.mdAll),
-                  ),
-                  icon: Icon(_allImages
-                      ? Icons.add_photo_alternate_outlined
-                      : Icons.download_outlined),
-                  label: Text(_allImages ? 'Save to Gallery' : 'Save'),
+      bottomNavigationBar: AdaptiveBottomBar(
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _busy ? null : _save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
+                  disabledBackgroundColor: _busy ? c.primary : c.primaryWash,
+                  disabledForegroundColor: _busy ? c.onPrimary : c.mutedInk,
+                  minimumSize: const Size.fromHeight(52),
+                  shape:
+                      const RoundedRectangleBorder(borderRadius: Radii.mdAll),
                 ),
+                icon: Icon(_allImages
+                    ? Icons.add_photo_alternate_outlined
+                    : Icons.download_outlined),
+                label: Text(_allImages ? 'Save to Gallery' : 'Save'),
               ),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _share,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    side: BorderSide(color: c.primary, width: c.borderWidth),
-                    shape:
-                        const RoundedRectangleBorder(borderRadius: Radii.mdAll),
-                  ),
-                  icon: const Icon(Icons.share_outlined),
-                  label: const Text('Share'),
+            ),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _share,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  side: BorderSide(color: c.primary, width: c.borderWidth),
+                  shape:
+                      const RoundedRectangleBorder(borderRadius: Radii.mdAll),
                 ),
+                icon: const Icon(Icons.share_outlined),
+                label: const Text('Share'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-      body: ListView(
-        padding:
-            const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(Space.lg),
-            decoration: BoxDecoration(
-              color: widget.warnings.isEmpty ? c.verifiedWash : c.warningWash,
-              borderRadius: Radii.xlAll,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                    widget.warnings.isEmpty
-                        ? Icons.check_circle
-                        : Icons.error_outline,
-                    color: widget.warnings.isEmpty ? c.verified : c.warning,
-                    size: 36),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sidePad = math.max(
+            Space.xl,
+            (constraints.maxWidth - AppBreakpoints.maxContentWidth) / 2,
+          );
+          return ListView(
+            padding: EdgeInsets.fromLTRB(sidePad, Space.xs, sidePad, Space.xxl),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(Space.lg),
+                decoration: BoxDecoration(
+                  color:
+                      widget.warnings.isEmpty ? c.verifiedWash : c.warningWash,
+                  borderRadius: Radii.xlAll,
+                  border: c.highContrast
+                      ? c.cardBorder(
+                          widget.warnings.isEmpty ? c.verified : c.warning)
+                      : null,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                        widget.warnings.isEmpty
+                            ? Icons.check_circle
+                            : Icons.error_outline,
+                        color: widget.warnings.isEmpty ? c.verified : c.warning,
+                        size: 36),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.summary,
+                              style: AppText.bodyStrong.copyWith(
+                                  color: c.ink, fontWeight: FontWeight.w700)),
+                          Text(
+                              '${_outs.length} file${_outs.length == 1 ? '' : 's'} · ${formatBytes(total)}',
+                              style:
+                                  AppText.caption.copyWith(color: c.mutedInk)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final w in widget.warnings)
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.sm),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.summary,
-                          style: AppText.bodyStrong.copyWith(
-                              color: c.ink, fontWeight: FontWeight.w700)),
-                      Text(
-                          '${_outs.length} file${_outs.length == 1 ? '' : 's'} · ${formatBytes(total)}',
-                          style: AppText.caption.copyWith(color: c.mutedInk)),
+                      Icon(Icons.error_outline, size: 18, color: c.warning),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                          child: Text(w,
+                              style: AppText.caption.copyWith(color: c.ink))),
                     ],
                   ),
                 ),
+              const SizedBox(height: Space.lg),
+              for (var i = 0; i < _outs.length; i++)
+                _OutputTile(
+                  output: _outs[i],
+                  onTap: () => _preview(_outs[i]),
+                  onRename: () => _renameAt(i),
+                ),
+              if (_hasVaultable) ...[
+                const SizedBox(height: Space.sm),
+                OutlinedButton.icon(
+                  onPressed: (_busy || _savedToVault) ? null : _saveToVault,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    side: BorderSide(color: c.border, width: c.borderWidth),
+                  ),
+                  icon: Icon(_savedToVault
+                      ? Icons.check_circle_outline
+                      : Icons.folder_special_outlined),
+                  label:
+                      Text(_savedToVault ? 'Saved in Vault' : 'Keep in Vault'),
+                ),
               ],
-            ),
-          ),
-          for (final w in widget.warnings)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.sm),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.error_outline, size: 18, color: c.warning),
-                  const SizedBox(width: Space.sm),
-                  Expanded(
-                      child: Text(w,
-                          style: AppText.caption.copyWith(color: c.ink))),
-                ],
-              ),
-            ),
-          const SizedBox(height: Space.lg),
-          for (var i = 0; i < _outs.length; i++)
-            _OutputTile(
-              output: _outs[i],
-              onTap: () => _preview(_outs[i]),
-              onRename: () => _renameAt(i),
-            ),
-          if (_hasVaultable) ...[
-            const SizedBox(height: Space.sm),
-            OutlinedButton.icon(
-              onPressed: (_busy || _savedToVault) ? null : _saveToVault,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-                side: BorderSide(color: c.border, width: c.borderWidth),
-              ),
-              icon: Icon(_savedToVault
-                  ? Icons.check_circle_outline
-                  : Icons.folder_special_outlined),
-              label: Text(_savedToVault ? 'Saved in Vault' : 'Keep in Vault'),
-            ),
-          ],
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -544,6 +457,8 @@ class _RenameFileDialogState extends State<_RenameFileDialog> {
       content: TextField(
         controller: _ctrl,
         autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (v) => Navigator.pop(context, v.trim()),
         decoration: InputDecoration(
           labelText: 'File name',
           suffixText: widget.ext,

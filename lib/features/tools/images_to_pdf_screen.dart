@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
+import '../../core/monetization/entitlement.dart';
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/photo/image_converter.dart';
 import '../../core/theme/app_palette.dart';
@@ -25,7 +27,7 @@ PdfPageSize defaultPageSize([ui.Locale? locale]) {
 }
 
 /// Photos or scanned pages → one PDF.
-class ImagesToPdfScreen extends StatefulWidget {
+class ImagesToPdfScreen extends ConsumerStatefulWidget {
   final List<PickedFile> initialImages;
   final bool fromScanner;
 
@@ -36,13 +38,14 @@ class ImagesToPdfScreen extends StatefulWidget {
   });
 
   @override
-  State<ImagesToPdfScreen> createState() => _ImagesToPdfScreenState();
+  ConsumerState<ImagesToPdfScreen> createState() => _ImagesToPdfScreenState();
 }
 
-class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
+class _ImagesToPdfScreenState extends ConsumerState<ImagesToPdfScreen> {
   late final List<PickedFile> _images = [...widget.initialImages];
   late PdfPageSize _size = defaultPageSize();
   int? _limitKb;
+  bool _includeShareNote = true;
   bool _busy = false;
   bool _picking = false;
   String _stage = '';
@@ -144,6 +147,7 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
       if (!mounted) return;
       final name =
           widget.fromScanner ? 'scan_snapspec.pdf' : 'images_snapspec.pdf';
+      final isPro = ref.read(isProProvider);
       await pass.deliver(
         context,
         (_) => ToolOutputScreen(
@@ -152,6 +156,9 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
               'PDF ready · ${_images.length} page${_images.length == 1 ? '' : 's'}',
           outputs: [ToolOutput(name, pdf, 'application/pdf')],
           warnings: warnings,
+          shareNote: (!isPro && _includeShareNote)
+              ? 'Made offline with SnapSpec: https://play.google.com/store/apps/details?id=com.suvraneel.snapspec'
+              : null,
         ),
       );
     } on PdfToolException catch (e) {
@@ -306,6 +313,17 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
                 ),
               ],
             ),
+            if (!ref.watch(isProProvider)) ...[
+              const SizedBox(height: Space.sm),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Add SnapSpec share note'),
+                subtitle: const Text(
+                    'Includes a Play Store link when sharing (your PDF file stays untouched)'),
+                value: _includeShareNote,
+                onChanged: (v) => setState(() => _includeShareNote = v),
+              ),
+            ],
           ],
         ),
       ],
@@ -340,6 +358,11 @@ class _CustomKbDialogState extends State<_CustomKbDialog> {
         autofocus: true,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textInputAction: TextInputAction.done,
+        onSubmitted: (raw) {
+          final v = int.tryParse(raw.trim());
+          if (v != null && v > 0 && v <= 51200) Navigator.pop(context, v);
+        },
         decoration: const InputDecoration(
           labelText: 'Max size',
           suffixText: 'KB',

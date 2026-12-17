@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/legal.dart';
@@ -55,68 +57,78 @@ class PrivacyPromiseScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: const SnapAppBar(title: 'Privacy promise'),
-      body: ListView(
-        padding:
-            const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.xl, Space.xxl),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(Space.lg),
-            decoration: BoxDecoration(
-              color: c.verifiedWash,
-              borderRadius: Radii.xlAll,
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.verified_user_outlined, color: c.verified, size: 36),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Text(
-                    'Nothing you open in SnapSpec is uploaded.',
-                    style: AppText.title
-                        .copyWith(color: c.ink, fontWeight: FontWeight.w800),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sidePad = math.max(
+            Space.xl,
+            (constraints.maxWidth - AppBreakpoints.maxContentWidth) / 2,
+          );
+          return ListView(
+            padding: EdgeInsets.fromLTRB(sidePad, Space.sm, sidePad, Space.xxl),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(Space.lg),
+                decoration: BoxDecoration(
+                  color: c.verifiedWash,
+                  borderRadius: Radii.xlAll,
+                  border: c.highContrast ? c.cardBorder(c.verified) : null,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.verified_user_outlined,
+                        color: c.verified, size: 36),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: Text(
+                        'Nothing you open in SnapSpec is uploaded.',
+                        style: AppText.title.copyWith(
+                            color: c.ink, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Space.lg),
+              for (final (icon, title, body) in points)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.lg),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(Space.sm),
+                        decoration: BoxDecoration(
+                            color: c.primaryWash, borderRadius: Radii.smAll),
+                        child: Icon(icon, color: c.primary),
+                      ),
+                      const SizedBox(width: Space.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title,
+                                style: AppText.bodyStrong.copyWith(
+                                    color: c.ink, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: Space.xs),
+                            Text(body,
+                                style:
+                                    AppText.body.copyWith(color: c.mutedInk)),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Space.lg),
-          for (final (icon, title, body) in points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.lg),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(Space.sm),
-                    decoration: BoxDecoration(
-                        color: c.primaryWash, borderRadius: Radii.smAll),
-                    child: Icon(icon, color: c.primary),
-                  ),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title,
-                            style: AppText.bodyStrong.copyWith(
-                                color: c.ink, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: Space.xs),
-                        Text(body,
-                            style: AppText.body.copyWith(color: c.mutedInk)),
-                      ],
-                    ),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: () => Legal.open(context, Legal.privacyUrl),
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48)),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Read the full privacy policy'),
               ),
-            ),
-          OutlinedButton.icon(
-            onPressed: () => Legal.open(context, Legal.privacyUrl),
-            style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48)),
-            icon: const Icon(Icons.open_in_new),
-            label: const Text('Read the full privacy policy'),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

@@ -26,7 +26,17 @@ class _SkeletonBoxState extends State<SkeletonBox>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -38,18 +48,22 @@ class _SkeletonBoxState extends State<SkeletonBox>
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final base = colors.highContrast ? colors.trackMuted : colors.border;
+    final box = Container(
+      width: widget.width,
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: base,
+        borderRadius: BorderRadius.circular(widget.radius),
+      ),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return ExcludeSemantics(child: box);
+    }
     return ExcludeSemantics(
       child: FadeTransition(
         opacity: Tween(begin: 0.45, end: 1.0)
-            .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
-        child: Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: base,
-            borderRadius: BorderRadius.circular(widget.radius),
-          ),
-        ),
+            .animate(CurvedAnimation(parent: _c, curve: AppMotion.easeInOut)),
+        child: box,
       ),
     );
   }

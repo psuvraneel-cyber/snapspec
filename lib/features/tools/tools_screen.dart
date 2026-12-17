@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/ads/ad_banner.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/pressable.dart';
 import '../quick_tools/quick_tool_screen.dart';
 import 'convert_image_screen.dart';
 import 'ocr_screen.dart';
@@ -169,27 +172,31 @@ class _ToolsScreenState extends State<ToolsScreen> {
                 children: [
                   for (var i = 0; i < tools.length; i++) ...[
                     if (i > 0) Divider(height: 1, color: c.border),
-                    ListTile(
-                      leading: Container(
-                        padding: const EdgeInsets.all(Space.sm),
-                        decoration: BoxDecoration(
-                            color: c.primaryWash, borderRadius: Radii.smAll),
-                        child: Icon(tools[i].icon, color: c.primary),
+                    Pressable(
+                      pressedScale: 0.99,
+                      child: ListTile(
+                        leading: Container(
+                          padding: const EdgeInsets.all(Space.sm),
+                          decoration: BoxDecoration(
+                              color: c.primaryWash, borderRadius: Radii.smAll),
+                          child: Icon(tools[i].icon, color: c.primary),
+                        ),
+                        title: Wrap(
+                          spacing: Space.sm,
+                          runSpacing: Space.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(tools[i].title,
+                                style:
+                                    AppText.bodyStrong.copyWith(color: c.ink)),
+                            if (tools[i].isPremium) const PremiumTag(),
+                          ],
+                        ),
+                        subtitle: Text(tools[i].subtitle,
+                            style: AppText.caption.copyWith(color: c.mutedInk)),
+                        trailing: Icon(Icons.chevron_right, color: c.mutedInk),
+                        onTap: () => tools[i].open(context),
                       ),
-                      title: Wrap(
-                        spacing: Space.sm,
-                        runSpacing: Space.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(tools[i].title,
-                              style: AppText.bodyStrong.copyWith(color: c.ink)),
-                          if (tools[i].isPremium) const PremiumTag(),
-                        ],
-                      ),
-                      subtitle: Text(tools[i].subtitle,
-                          style: AppText.caption.copyWith(color: c.mutedInk)),
-                      trailing: Icon(Icons.chevron_right, color: c.mutedInk),
-                      onTap: () => tools[i].open(context),
                     ),
                   ],
                 ],
@@ -216,71 +223,110 @@ class _ToolsScreenState extends State<ToolsScreen> {
               ),
             )
           : null,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.xxl),
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: Space.sm),
-            child: FreeUsesNote(),
-          ),
-          const SizedBox(height: Space.sm),
-          TextField(
-            controller: _searchCtrl,
-            decoration: InputDecoration(
-              hintText: 'Search tools (merge, sign, OCR, passport…)',
-              prefixIcon: Icon(Icons.search, color: c.primary),
-              suffixIcon: _query.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'Clear search',
-                      icon: Icon(Icons.clear, color: c.mutedInk),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() => _query = '');
-                      },
-                    )
-                  : null,
-              filled: true,
-              fillColor: c.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                  horizontal: Space.lg, vertical: Space.md),
-              border: OutlineInputBorder(
-                borderRadius: Radii.pillAll,
-                borderSide: BorderSide(color: c.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: Radii.pillAll,
-                borderSide: BorderSide(color: c.border),
-              ),
-            ),
-            onChanged: (v) => setState(() => _query = v),
-          ),
-          if (filteredPdf.isEmpty && filteredPhoto.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xxl),
-              child: Center(
-                child: Text(
-                  'No tools match "${_query.trim()}".',
-                  style: AppText.body.copyWith(color: c.mutedInk),
-                ),
-              ),
-            )
-          else ...[
-            if (filteredPdf.isNotEmpty) section('PDF', filteredPdf),
-            if (filteredPhoto.isNotEmpty) section('Photos', filteredPhoto),
-          ],
-          const SizedBox(height: Space.lg),
-          Row(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 760;
+          final maxW = wide
+              ? AppBreakpoints.maxWideLayoutWidth
+              : AppBreakpoints.maxContentWidth;
+          final sidePad = math.max(Space.lg, (constraints.maxWidth - maxW) / 2);
+          return ListView(
+            padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, Space.xxl),
             children: [
-              Icon(Icons.lock_outline, size: 16, color: c.verified),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: Text(
-                    'Every tool works on your phone. Files are never uploaded.',
-                    style: AppText.caption.copyWith(color: c.mutedInk)),
+              const Padding(
+                padding: EdgeInsets.only(top: Space.sm),
+                child: FreeUsesNote(),
+              ),
+              const SizedBox(height: Space.sm),
+              TextField(
+                controller: _searchCtrl,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search tools (merge, sign, OCR, passport…)',
+                  prefixIcon: Icon(Icons.search, color: c.primary),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          icon: Icon(Icons.clear, color: c.mutedInk),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: c.surface,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: Space.lg, vertical: Space.md),
+                  border: OutlineInputBorder(
+                    borderRadius: Radii.pillAll,
+                    borderSide:
+                        BorderSide(color: c.border, width: c.borderWidth),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: Radii.pillAll,
+                    borderSide:
+                        BorderSide(color: c.border, width: c.borderWidth),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: Radii.pillAll,
+                    borderSide: BorderSide(color: c.primary, width: 2),
+                  ),
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              if (filteredPdf.isEmpty && filteredPhoto.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.xxl),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Text(
+                          'No tools match "${_query.trim()}".',
+                          style: AppText.body.copyWith(color: c.mutedInk),
+                        ),
+                        const SizedBox(height: Space.sm),
+                        TextButton(
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                          child: const Text('Clear search'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (wide &&
+                  filteredPdf.isNotEmpty &&
+                  filteredPhoto.isNotEmpty)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: section('PDF', filteredPdf)),
+                    const SizedBox(width: Space.xl),
+                    Expanded(child: section('Photos', filteredPhoto)),
+                  ],
+                )
+              else ...[
+                if (filteredPdf.isNotEmpty) section('PDF', filteredPdf),
+                if (filteredPhoto.isNotEmpty) section('Photos', filteredPhoto),
+              ],
+              const SizedBox(height: Space.lg),
+              Row(
+                children: [
+                  Icon(Icons.lock_outline, size: 16, color: c.verified),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Text(
+                        'Every tool works on your phone. Files are never uploaded.',
+                        style: AppText.caption.copyWith(color: c.mutedInk)),
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

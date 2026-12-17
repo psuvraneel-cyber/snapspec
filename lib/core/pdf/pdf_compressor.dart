@@ -88,14 +88,16 @@ class PdfCompressor {
     // pdfrx document objects: those stream large files through a callback).
     final _CompressOutcome out;
     try {
-      out = await PdfrxEntryFunctions.instance.compute(_compressInWorker, (
-        pdf: pdf,
-        module: Pdfrx.pdfiumModulePath,
-        minBytes: minKb * 1024,
-        maxBytes: maxKb * 1024,
-        targetDpi: targetDpi,
-        pixelBudget: pixelBudget,
-      ));
+      out = await PdfTools.runSerialized(
+        () => PdfrxEntryFunctions.instance.compute(_compressInWorker, (
+          pdf: pdf,
+          module: Pdfrx.pdfiumModulePath,
+          minBytes: minKb * 1024,
+          maxBytes: maxKb * 1024,
+          targetDpi: targetDpi,
+          pixelBudget: pixelBudget,
+        )),
+      );
     } catch (_) {
       // Anything unexpected (out of memory, a PDFium quirk): don't fail the
       // job, let the caller rebuild the pages as images instead.

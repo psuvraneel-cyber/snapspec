@@ -134,6 +134,7 @@ class PortalProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       label: '$done of $total documents ready',
       excludeSemantics: true,
@@ -146,8 +147,8 @@ class PortalProgressRing extends StatelessWidget {
             SizedBox.expand(
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: total == 0 ? 0 : done / total),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
+                duration: reduceMotion ? Duration.zero : AppMotion.ring,
+                curve: AppMotion.easeOut,
                 builder: (context, v, _) => CircularProgressIndicator(
                   value: v,
                   strokeWidth: 5,

@@ -283,9 +283,11 @@ class _CornerEditorState extends State<_CornerEditor> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final maxPreviewH =
+        (MediaQuery.sizeOf(context).height * 0.48).clamp(220.0, 440.0);
     return LayoutBuilder(builder: (context, box) {
-      final scale =
-          math.min(box.maxWidth / widget.imageWidth, 440 / widget.imageHeight);
+      final scale = math.min(
+          box.maxWidth / widget.imageWidth, maxPreviewH / widget.imageHeight);
       final w = widget.imageWidth * scale, h = widget.imageHeight * scale;
       final activePt =
           _activeCorner == null ? null : widget.corners[_activeCorner!];

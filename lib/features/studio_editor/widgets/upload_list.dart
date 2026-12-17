@@ -28,6 +28,8 @@ class UploadList extends StatelessWidget {
   final VoidCallback onAdd;
   final void Function(int oldIndex, int newIndex)? onReorder;
   final ValueChanged<int>? onEditImage;
+  final ValueChanged<int>? onOrganizePdf;
+  final ValueChanged<int>? onPreview;
 
   const UploadList({
     super.key,
@@ -38,6 +40,8 @@ class UploadList extends StatelessWidget {
     required this.onAdd,
     this.onReorder,
     this.onEditImage,
+    this.onOrganizePdf,
+    this.onPreview,
   });
 
   @override
@@ -58,29 +62,41 @@ class UploadList extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: Space.sm),
               child: Row(
                 children: [
-                  UploadThumb(upload: uploads[i]),
-                  const SizedBox(width: Space.md),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isPdfSlot && uploads.length > 1
-                              ? 'Page ${i + 1}'
-                              : uploads[i].name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.bodyStrong.copyWith(color: c.ink),
-                        ),
-                        Text(
-                          '${(uploads[i].bytes.lengthInBytes / 1024).toStringAsFixed(1)} KB'
-                          '${uploads[i].isPdf ? ' • PDF' : ''}',
-                          style: AppText.caption.copyWith(
-                            color: c.mutedInk,
-                            fontFeatures: AppType.numbers.fontFeatures,
+                    child: InkWell(
+                      borderRadius: Radii.smAll,
+                      onTap: onPreview == null ? null : () => onPreview!(i),
+                      child: Row(
+                        children: [
+                          UploadThumb(upload: uploads[i]),
+                          const SizedBox(width: Space.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isPdfSlot && uploads.length > 1
+                                      ? 'Page ${i + 1}'
+                                      : uploads[i].name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      AppText.bodyStrong.copyWith(color: c.ink),
+                                ),
+                                Text(
+                                  '${(uploads[i].bytes.lengthInBytes / 1024).toStringAsFixed(1)} KB'
+                                  '${uploads[i].isPdf ? ' • PDF' : ''}'
+                                  '${onPreview != null ? ' • Tap to view' : ''}',
+                                  style: AppText.caption.copyWith(
+                                    color: c.mutedInk,
+                                    fontFeatures: AppType.numbers.fontFeatures,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   if (isPdfSlot && uploads.length > 1 && onReorder != null) ...[
@@ -102,6 +118,12 @@ class UploadList extends StatelessWidget {
                       tooltip: 'Crop & rotate',
                       icon: Icon(Icons.crop_rotate_outlined, color: c.primary),
                       onPressed: () => onEditImage!(i),
+                    ),
+                  if (isPdfSlot && uploads[i].isPdf && onOrganizePdf != null)
+                    IconButton(
+                      tooltip: 'Organise PDF pages',
+                      icon: Icon(Icons.layers_outlined, color: c.primary),
+                      onPressed: () => onOrganizePdf!(i),
                     ),
                   IconButton(
                     tooltip: 'Remove',

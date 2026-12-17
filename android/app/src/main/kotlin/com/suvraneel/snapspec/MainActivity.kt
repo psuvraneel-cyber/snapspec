@@ -18,11 +18,13 @@ import java.util.concurrent.Executors
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var updateController: PlayUpdateController? = null
     private var initialHandled = false
     private val shareExecutor = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        updateController = PlayUpdateController(this, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -60,7 +62,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (updateController?.onActivityResult(requestCode, resultCode, data) == true) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onDestroy() {
+        updateController?.dispose()
+        updateController = null
         shareExecutor.shutdownNow()
         super.onDestroy()
     }

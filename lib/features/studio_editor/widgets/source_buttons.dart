@@ -1,5 +1,6 @@
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/tokens.dart';
+import '../../tools/widgets/tool_common.dart' show PdfPageThumb;
 import 'package:flutter/material.dart';
 import 'upload_list.dart';
 
@@ -72,11 +73,14 @@ class UploadThumb extends StatelessWidget {
       borderRadius: Radii.smAll,
     );
     if (upload.isPdf) {
-      return Container(
-        width: 52,
-        height: 52,
-        decoration: box,
-        child: Icon(Icons.picture_as_pdf_outlined, color: c.danger),
+      return ClipRRect(
+        borderRadius: Radii.smAll,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: box,
+          child: PdfPageThumb(pdf: upload.bytes, page: 0, maxSide: 140),
+        ),
       );
     }
     return ClipRRect(

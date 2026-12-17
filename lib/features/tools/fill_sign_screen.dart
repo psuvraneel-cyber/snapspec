@@ -1,9 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
@@ -58,6 +61,9 @@ class _FillSignScreenState extends State<FillSignScreen> {
   PlacedStamp? _selected;
   Color _ink = StampRenderer.ink;
   bool _zoomMode = false;
+  bool _drawMode = false;
+  bool _highlighter = false;
+  final List<List<Offset>> _drawStrokes = [];
   bool _busy = false;
   bool _picking = false;
 
@@ -66,10 +72,56 @@ class _FillSignScreenState extends State<FillSignScreen> {
   @override
   void initState() {
     super.initState();
+    _loadSavedSignature();
     final f = widget.initialFile;
     if (f != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _load([f]));
     }
+  }
+
+  Future<File> _signatureFile() async => File(
+      '${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}saved_signature.json');
+
+  Future<void> _loadSavedSignature() async {
+    if (_lastSavedStrokes != null) return;
+    try {
+      final f = await _signatureFile();
+      if (!await f.exists()) return;
+      final raw = jsonDecode(await f.readAsString());
+      if (raw is! Map) return;
+      final strokesRaw = raw['strokes'];
+      if (strokesRaw is! List) return;
+      final loaded = <List<Offset>>[
+        for (final s in strokesRaw)
+          if (s is List)
+            [
+              for (final p in s)
+                if (p is List && p.length >= 2)
+                  Offset((p[0] as num).toDouble(), (p[1] as num).toDouble()),
+            ],
+      ];
+      if (loaded.any((s) => s.length >= 2)) {
+        _lastSavedStrokes = loaded;
+        final inkVal = raw['ink'];
+        if (inkVal is int) _ink = Color(inkVal);
+        if (mounted) setState(() {});
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistSignature(List<List<Offset>> strokes, Color ink) async {
+    try {
+      final f = await _signatureFile();
+      await f.writeAsString(jsonEncode({
+        'ink': ink.toARGB32(),
+        'strokes': [
+          for (final s in strokes)
+            [
+              for (final p in s) [p.dx, p.dy],
+            ],
+        ],
+      }));
+    } catch (_) {}
   }
 
   Future<void> _pick() async {
@@ -140,6 +192,7 @@ class _FillSignScreenState extends State<FillSignScreen> {
     _lastSavedStrokes = [
       for (final s in res.strokes) [...s]
     ];
+    _persistSignature(_lastSavedStrokes!, _ink);
     _place(sigImg, width: 0.32);
   }
 
@@ -240,6 +293,63 @@ class _FillSignScreenState extends State<FillSignScreen> {
         _render(_page);
       }
     });
+  }
+
+  Future<void> _commitDrawing() async {
+    if (_drawStrokes.isEmpty) {
+      setState(() => _drawMode = false);
+      return;
+    }
+    final pts = [for (final s in _drawStrokes) ...s];
+    if (pts.length < 2) {
+      setState(() {
+        _drawStrokes.clear();
+        _drawMode = false;
+      });
+      return;
+    }
+    var minX = pts.first.dx, maxX = minX, minY = pts.first.dy, maxY = minY;
+    for (final p in pts) {
+      minX = math.min(minX, p.dx);
+      maxX = math.max(maxX, p.dx);
+      minY = math.min(minY, p.dy);
+      maxY = math.max(maxY, p.dy);
+    }
+    const padSpace = 500.0;
+    final scaled = [
+      for (final s in _drawStrokes)
+        [
+          for (final p in s)
+            Offset(p.dx * padSpace, p.dy * padSpace / _pageAspect),
+        ],
+    ];
+    final color = _highlighter ? const Color(0x88FACC15) : _ink;
+    final strokeW = _highlighter ? 18.0 : 4.0;
+    final imgStamp = await StampRenderer.signature(scaled,
+        color: color, strokeWidth: strokeW);
+    if (!mounted) return;
+    if (imgStamp != null) {
+      final widthFrac = (maxX - minX).clamp(0.05, 0.98);
+      final s = PlacedStamp(
+        _page,
+        imgStamp,
+        left: minX.clamp(0.0, 1.0 - widthFrac),
+        top: minY.clamp(0.0, 1.0),
+        width: widthFrac,
+      );
+      setState(() {
+        _redoStamps.clear();
+        _stamps.add(s);
+        _selected = s;
+        _drawStrokes.clear();
+        _drawMode = false;
+      });
+    } else {
+      setState(() {
+        _drawStrokes.clear();
+        _drawMode = false;
+      });
+    }
   }
 
   Future<void> _save() async {
@@ -352,10 +462,50 @@ class _FillSignScreenState extends State<FillSignScreen> {
                   label: const Text('Tick'),
                   onPressed: _addCheck),
               FilterChip(
+                avatar: Icon(
+                  _drawMode ? Icons.check_circle_outline : Icons.edit_outlined,
+                  size: 18,
+                ),
+                label: Text(_drawMode ? 'Done ink' : 'Draw ink'),
+                selected: _drawMode,
+                onSelected: (v) async {
+                  if (v) {
+                    setState(() {
+                      _drawMode = true;
+                      _zoomMode = false;
+                      _selected = null;
+                    });
+                  } else {
+                    await _commitDrawing();
+                  }
+                },
+              ),
+              if (_drawMode) ...[
+                ChoiceChip(
+                  label: const Text('Pen'),
+                  selected: !_highlighter,
+                  onSelected: (_) => setState(() => _highlighter = false),
+                ),
+                ChoiceChip(
+                  label: const Text('Highlight'),
+                  selected: _highlighter,
+                  onSelected: (_) => setState(() => _highlighter = true),
+                ),
+                if (_drawStrokes.isNotEmpty)
+                  ActionChip(
+                    avatar: const Icon(Icons.backspace_outlined, size: 18),
+                    label: const Text('Undo stroke'),
+                    onPressed: () => setState(() => _drawStrokes.removeLast()),
+                  ),
+              ],
+              FilterChip(
                 avatar: const Icon(Icons.zoom_in, size: 18),
                 label: Text(_zoomMode ? 'Done zoom' : 'Zoom'),
                 selected: _zoomMode,
-                onSelected: (v) => setState(() => _zoomMode = v),
+                onSelected: (v) async {
+                  if (v && _drawMode) await _commitDrawing();
+                  if (mounted) setState(() => _zoomMode = v);
+                },
               ),
             ],
           ),
@@ -376,9 +526,11 @@ class _FillSignScreenState extends State<FillSignScreen> {
                 const SizedBox(width: Space.xs),
                 Expanded(
                   child: Text(
-                    _zoomMode
-                        ? 'Pinch to zoom, drag to pan page'
-                        : '${_stamps.length} item${_stamps.length == 1 ? '' : 's'} placed',
+                    _drawMode
+                        ? 'Draw ${_highlighter ? 'highlight' : 'pen ink'} on page, then tap Done ink'
+                        : _zoomMode
+                            ? 'Pinch to zoom, drag to pan page'
+                            : '${_stamps.length} item${_stamps.length == 1 ? '' : 's'} placed',
                     style: AppText.caption.copyWith(color: c.mutedInk),
                   ),
                 ),
@@ -405,6 +557,7 @@ class _FillSignScreenState extends State<FillSignScreen> {
                 selected: _selected,
                 onSelect: (s) => setState(() => _selected = s),
                 onChanged: () => setState(() {}),
+                interactive: false,
               ),
             )
           else
@@ -418,6 +571,15 @@ class _FillSignScreenState extends State<FillSignScreen> {
               selected: _selected,
               onSelect: (s) => setState(() => _selected = s),
               onChanged: () => setState(() {}),
+              interactive: !_drawMode,
+              drawMode: _drawMode,
+              drawColor: _highlighter ? const Color(0x88FACC15) : _ink,
+              drawStrokeWidth: _highlighter ? 12.0 : 3.0,
+              drawStrokes: _drawStrokes,
+              onDrawStart: (p) => setState(() => _drawStrokes.add([p])),
+              onDrawUpdate: (p) => setState(() {
+                if (_drawStrokes.isNotEmpty) _drawStrokes.last.add(p);
+              }),
             ),
           if (_selected != null && _selected!.page == _page) ...[
             const SizedBox(height: Space.sm),
@@ -438,7 +600,10 @@ class _FillSignScreenState extends State<FillSignScreen> {
                   tooltip: 'Delete selected item',
                   icon: Icon(Icons.delete_outline, color: c.danger),
                   onPressed: () => setState(() {
-                    _stamps.remove(_selected);
+                    final removed = _selected;
+                    if (removed != null && _stamps.remove(removed)) {
+                      _redoStamps.add(removed);
+                    }
                     _selected = null;
                   }),
                 ),
@@ -462,8 +627,21 @@ class _FillSignScreenState extends State<FillSignScreen> {
                     : null,
                 icon: const Icon(Icons.chevron_left),
               ),
-              Text('Page ${_page + 1} of ${_sizes.length}',
-                  style: AppText.bodyStrong.copyWith(color: c.ink)),
+              Expanded(
+                child: Builder(builder: (context) {
+                  final onThisPage =
+                      _stamps.where((s) => s.page == _page).length;
+                  return Text(
+                    onThisPage > 0
+                        ? 'Page ${_page + 1} of ${_sizes.length} · $onThisPage item${onThisPage == 1 ? '' : 's'}'
+                        : 'Page ${_page + 1} of ${_sizes.length}',
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.bodyStrong.copyWith(color: c.ink),
+                  );
+                }),
+              ),
               IconButton(
                 tooltip: 'Next page',
                 onPressed: _page < _sizes.length - 1
@@ -497,6 +675,13 @@ class _PageCanvas extends StatelessWidget {
   final PlacedStamp? selected;
   final ValueChanged<PlacedStamp?> onSelect;
   final VoidCallback onChanged;
+  final bool interactive;
+  final bool drawMode;
+  final Color drawColor;
+  final double drawStrokeWidth;
+  final List<List<Offset>> drawStrokes;
+  final ValueChanged<Offset>? onDrawStart;
+  final ValueChanged<Offset>? onDrawUpdate;
 
   const _PageCanvas({
     required this.render,
@@ -505,6 +690,13 @@ class _PageCanvas extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onChanged,
+    this.interactive = true,
+    this.drawMode = false,
+    this.drawColor = StampRenderer.ink,
+    this.drawStrokeWidth = 3.0,
+    this.drawStrokes = const [],
+    this.onDrawStart,
+    this.onDrawUpdate,
   });
 
   @override
@@ -513,63 +705,163 @@ class _PageCanvas extends StatelessWidget {
     return LayoutBuilder(builder: (context, box) {
       final w = box.maxWidth;
       final h = w / pageAspect;
+      Offset norm(Offset local) => Offset(
+          (local.dx / w).clamp(0.0, 1.0), (local.dy / h).clamp(0.0, 1.0));
       return Container(
         decoration: BoxDecoration(border: c.cardBorder()),
         child: SizedBox(
           width: w,
           height: h,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  onTap: () => onSelect(null),
-                  child: RepaintBoundary(
-                    child: Image.memory(render,
-                        fit: BoxFit.fill, gaplessPlayback: true),
+          child: GestureDetector(
+            onPanStart: drawMode && onDrawStart != null
+                ? (d) => onDrawStart!(norm(d.localPosition))
+                : null,
+            onPanUpdate: drawMode && onDrawUpdate != null
+                ? (d) => onDrawUpdate!(norm(d.localPosition))
+                : null,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    excludeFromSemantics: true,
+                    onTap: drawMode || selected == null
+                        ? null
+                        : () => onSelect(null),
+                    child: RepaintBoundary(
+                      child: Image.memory(render,
+                          fit: BoxFit.fill, gaplessPlayback: true),
+                    ),
                   ),
                 ),
-              ),
-              for (final s in stamps)
-                Positioned(
-                  left: s.left * w,
-                  top: s.top * h,
-                  width: math.max(48.0, s.width * w),
-                  height: math.max(48.0, s.heightFor(pageAspect) * h),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: () => onSelect(s),
-                    onPanStart: (_) => onSelect(s),
-                    onPanUpdate: (d) {
-                      s.left =
-                          (s.left + d.delta.dx / w).clamp(0.0, 1 - s.width);
-                      s.top = (s.top + d.delta.dy / h).clamp(
-                          0.0, (1 - s.heightFor(pageAspect)).clamp(0.0, 1.0));
-                      onChanged();
-                    },
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: SizedBox(
-                        width: s.width * w,
-                        height: s.heightFor(pageAspect) * h,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: identical(s, selected)
-                                ? Border.all(color: c.primary, width: 2)
-                                : null,
+                for (final s in stamps)
+                  Positioned(
+                    left: s.left * w,
+                    top: s.top * h,
+                    width: math.max(48.0, s.width * w),
+                    height: math.max(48.0, s.heightFor(pageAspect) * h),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: interactive ? () => onSelect(s) : null,
+                      onPanStart: interactive ? (_) => onSelect(s) : null,
+                      onPanUpdate: interactive
+                          ? (d) {
+                              s.left = (s.left + d.delta.dx / w)
+                                  .clamp(0.0, 1 - s.width);
+                              s.top = (s.top + d.delta.dy / h).clamp(
+                                  0.0,
+                                  (1 - s.heightFor(pageAspect))
+                                      .clamp(0.0, 1.0));
+                              onChanged();
+                            }
+                          : null,
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: s.width * w,
+                          height: s.heightFor(pageAspect) * h,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: identical(s, selected)
+                                  ? Border.all(color: c.primary, width: 2)
+                                  : null,
+                            ),
+                            child: Image.memory(s.image.png,
+                                fit: BoxFit.fill, gaplessPlayback: true),
                           ),
-                          child: Image.memory(s.image.png,
-                              fit: BoxFit.fill, gaplessPlayback: true),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+                if (interactive && selected != null)
+                  () {
+                    final sel = selected!;
+                    final selH = sel.heightFor(pageAspect);
+                    return Positioned(
+                      left: ((sel.left + sel.width) * w - 24)
+                          .clamp(0.0, math.max(0.0, w - 48)),
+                      top: ((sel.top + selH) * h - 24)
+                          .clamp(0.0, math.max(0.0, h - 48)),
+                      width: 48,
+                      height: 48,
+                      child: Semantics(
+                        label: 'Resize selected item',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onPanUpdate: (d) {
+                            sel.width = (sel.width + d.delta.dx / w)
+                                .clamp(0.03, (0.9 - sel.left).clamp(0.03, 0.9));
+                            onChanged();
+                          },
+                          child: Center(
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: c.primary,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: c.onPrimary, width: 2),
+                              ),
+                              child: Icon(Icons.open_in_full,
+                                  size: 12, color: c.onPrimary),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }(),
+                if (drawStrokes.isNotEmpty)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _NormalizedInkPainter(
+                          strokes: drawStrokes,
+                          color: drawColor,
+                          strokeWidth: drawStrokeWidth,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       );
     });
   }
+}
+
+class _NormalizedInkPainter extends CustomPainter {
+  final List<List<Offset>> strokes;
+  final Color color;
+  final double strokeWidth;
+  const _NormalizedInkPainter({
+    required this.strokes,
+    required this.color,
+    required this.strokeWidth,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final s in strokes) {
+      if (s.length < 2) continue;
+      final path = Path()
+        ..moveTo(s.first.dx * size.width, s.first.dy * size.height);
+      for (final q in s.skip(1)) {
+        path.lineTo(q.dx * size.width, q.dy * size.height);
+      }
+      canvas.drawPath(path, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NormalizedInkPainter old) => true;
 }
 
 /// Draw-with-your-finger signature pad.
@@ -595,26 +887,29 @@ class _SignaturePadState extends State<_SignaturePad> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 340,
-            height: 180,
-            child: ClipRRect(
-              borderRadius: Radii.mdAll,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: c.border),
-                  borderRadius: Radii.mdAll,
-                ),
-                child: ClipRect(
-                  child: GestureDetector(
-                    onPanStart: (d) =>
-                        setState(() => _strokes.add([d.localPosition])),
-                    onPanUpdate: (d) =>
-                        setState(() => _strokes.last.add(d.localPosition)),
-                    child: CustomPaint(
-                      painter: _PadPainter(_strokes, _ink),
-                      size: Size.infinite,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: SizedBox(
+              width: double.maxFinite,
+              height: 180,
+              child: ClipRRect(
+                borderRadius: Radii.mdAll,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: c.border),
+                    borderRadius: Radii.mdAll,
+                  ),
+                  child: ClipRect(
+                    child: GestureDetector(
+                      onPanStart: (d) =>
+                          setState(() => _strokes.add([d.localPosition])),
+                      onPanUpdate: (d) =>
+                          setState(() => _strokes.last.add(d.localPosition)),
+                      child: CustomPaint(
+                        painter: _PadPainter(_strokes, _ink),
+                        size: Size.infinite,
+                      ),
                     ),
                   ),
                 ),
@@ -669,7 +964,12 @@ class _PadPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
     for (final s in strokes) {
-      if (s.length < 2) continue;
+      if (s.isEmpty) continue;
+      if (s.length == 1) {
+        canvas.drawCircle(s.first, 1.5, p..style = PaintingStyle.fill);
+        p.style = PaintingStyle.stroke;
+        continue;
+      }
       final path = Path()..moveTo(s.first.dx, s.first.dy);
       for (final q in s.skip(1)) {
         path.lineTo(q.dx, q.dy);

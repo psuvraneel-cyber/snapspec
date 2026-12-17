@@ -7,13 +7,18 @@ import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/legal.dart';
 import '../../core/providers.dart';
+import '../gate/internet_gate.dart';
+import '../portal/spec_card_share.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
 import '../../core/utils/temp_files.dart';
+import '../../core/widgets/fullscreen_preview.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/responsive_layout.dart';
 import '../../models/document_models.dart';
 import '../../models/portal_preset.dart';
 import '../tools/widgets/tool_common.dart';
@@ -223,66 +228,56 @@ class _VerificationReportScreenState
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: const SnapAppBar(title: 'Result'),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding:
-              const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.md),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border:
-                Border(top: BorderSide(color: c.border, width: c.borderWidth)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _busy ? null : _save,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: c.primary,
-                        foregroundColor: c.onPrimary,
-                        minimumSize: const Size.fromHeight(52),
-                        shape: const RoundedRectangleBorder(
-                            borderRadius: Radii.mdAll),
-                      ),
-                      icon: Icon(_isPdf
-                          ? Icons.download_outlined
-                          : Icons.add_photo_alternate_outlined),
-                      label: Text(_isPdf ? 'Save PDF' : 'Save to Gallery'),
+      bottomNavigationBar: AdaptiveBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : _save,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: c.primary,
+                      foregroundColor: c.onPrimary,
+                      minimumSize: const Size.fromHeight(52),
+                      shape: const RoundedRectangleBorder(
+                          borderRadius: Radii.mdAll),
                     ),
+                    icon: Icon(_isPdf
+                        ? Icons.download_outlined
+                        : Icons.add_photo_alternate_outlined),
+                    label: Text(_isPdf ? 'Save PDF' : 'Save to Gallery'),
                   ),
-                  const SizedBox(width: Space.sm),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _busy ? null : _share,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        side:
-                            BorderSide(color: c.primary, width: c.borderWidth),
-                        shape: const RoundedRectangleBorder(
-                            borderRadius: Radii.mdAll),
-                      ),
-                      icon: const Icon(Icons.share_outlined),
-                      label: const Text('Share'),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _share,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      side: BorderSide(color: c.primary, width: c.borderWidth),
+                      shape: const RoundedRectangleBorder(
+                          borderRadius: Radii.mdAll),
                     ),
+                    icon: const Icon(Icons.share_outlined),
+                    label: const Text('Share'),
                   ),
-                ],
-              ),
-              TextButton(
-                onPressed: (_busy || _inVault) ? null : _vaultOnly,
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: Text(_inVault ? 'In your Vault' : 'Keep in Vault only'),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            TextButton(
+              onPressed: (_busy || _inVault) ? null : _vaultOnly,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(_inVault ? 'In your Vault' : 'Keep in Vault only'),
+            ),
+          ],
         ),
       ),
-      body: ListView(
+      body: AdaptiveTwoPane(
         padding:
             const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
-        children: [
+        left: [
           _ResultHero(
             ok: ok,
             title: !ok
@@ -314,11 +309,27 @@ class _VerificationReportScreenState
                 Center(
                   child: _InteractivePreview(
                     isPdf: _isPdf,
+                    title: preset.slotName,
                     result: result,
                     sourcePreviewBytes: widget.sourcePreviewBytes,
                   ),
                 ),
-                const SizedBox(height: Space.sm),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+        ],
+        right: [
+          Container(
+            padding: const EdgeInsets.all(Space.md),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: Radii.xlAll,
+              border: c.cardBorder(),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 for (final check in _report.checks) _CheckRow(check: check),
               ],
             ),
@@ -351,6 +362,55 @@ class _VerificationReportScreenState
             const _Note(
                 text:
                     'These portal sizes are from our catalogue. Confirm them in the official notice.'),
+          if (ok &&
+              ref.watch(settingsRestoredProvider) &&
+              !ref.watch(ratingPromptDoneProvider)) ...[
+            const SizedBox(height: Space.md),
+            Container(
+              padding: const EdgeInsets.all(Space.md),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: Radii.lgAll,
+                border: c.cardBorder(c.primary),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'All checks passed! Finding SnapSpec helpful?',
+                    style: AppText.bodyStrong.copyWith(color: c.ink),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    'A quick Play Store review helps other students find offline privacy-first tools.',
+                    style: AppText.caption.copyWith(color: c.mutedInk),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  Wrap(
+                    spacing: Space.sm,
+                    runSpacing: Space.xs,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () {
+                          ref.read(ratingPromptDoneProvider.notifier).state =
+                              true;
+                          Legal.open(context, SpecCardShare.playStoreUrl);
+                        },
+                        icon: const Icon(Icons.star_outline, size: 18),
+                        label: const Text('Rate on Play Store'),
+                      ),
+                      TextButton(
+                        onPressed: () => ref
+                            .read(ratingPromptDoneProvider.notifier)
+                            .state = true,
+                        child: const Text('Not now'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -359,11 +419,13 @@ class _VerificationReportScreenState
 
 class _InteractivePreview extends StatefulWidget {
   final bool isPdf;
+  final String title;
   final ShrinkResult result;
   final Uint8List? sourcePreviewBytes;
 
   const _InteractivePreview({
     required this.isPdf,
+    required this.title,
     required this.result,
     this.sourcePreviewBytes,
   });
@@ -376,171 +438,24 @@ class _InteractivePreviewState extends State<_InteractivePreview> {
   int _page = 0;
 
   void _openPdfModal(BuildContext context, int totalPages) {
-    var modalPage = _page;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) {
-          final c = AppColors.of(ctx);
-          return Dialog.fullscreen(
-            backgroundColor: c.canvas,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Space.md, vertical: Space.sm),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Page ${modalPage + 1} of $totalPages',
-                            style: AppText.section.copyWith(color: c.ink),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close preview',
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          icon: Icon(Icons.close, color: c.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: InteractiveViewer(
-                      minScale: 1.0,
-                      maxScale: 5.0,
-                      child: Center(
-                        child: PdfPageThumb(
-                          key: ValueKey('modal_pdf_$modalPage'),
-                          pdf: widget.result.outputBytes,
-                          page: modalPage,
-                          maxSide: 900,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (totalPages > 1)
-                    Padding(
-                      padding: const EdgeInsets.all(Space.md),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            tooltip: 'Previous page',
-                            onPressed: modalPage > 0
-                                ? () => setModalState(() => modalPage--)
-                                : null,
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: Space.md),
-                            child: Text(
-                              '${modalPage + 1} / $totalPages',
-                              style: AppText.numbers.copyWith(color: c.ink),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Next page',
-                            onPressed: modalPage + 1 < totalPages
-                                ? () => setModalState(() => modalPage++)
-                                : null,
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+    FullscreenPreviewDialog.show(
+      context,
+      title: widget.title,
+      bytes: widget.result.outputBytes,
+      isPdf: true,
+      initialPage: _page,
+      totalPdfPages: totalPages,
     );
   }
 
   void _openImageModal(BuildContext context) {
-    final before = widget.sourcePreviewBytes;
-    var showAfter = true;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) {
-          final c = AppColors.of(ctx);
-          final bytes = (showAfter || before == null)
-              ? widget.result.outputBytes
-              : before;
-          return Dialog.fullscreen(
-            backgroundColor: c.canvas,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Space.md, vertical: Space.sm),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            before != null
-                                ? 'Before / After inspection'
-                                : 'Fitted preview',
-                            style: AppText.section.copyWith(color: c.ink),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close preview',
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          icon: Icon(Icons.close, color: c.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (before != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.sm),
-                      child: SegmentedButton<bool>(
-                        segments: const [
-                          ButtonSegment(value: false, label: Text('Before')),
-                          ButtonSegment(value: true, label: Text('After')),
-                        ],
-                        selected: {showAfter},
-                        onSelectionChanged: (s) =>
-                            setModalState(() => showAfter = s.first),
-                      ),
-                    ),
-                  Expanded(
-                    child: InteractiveViewer(
-                      minScale: 1.0,
-                      maxScale: 6.0,
-                      child: Center(
-                        child: Image.memory(
-                          bytes,
-                          fit: BoxFit.contain,
-                          gaplessPlayback: true,
-                          errorBuilder: (_, __, ___) => Icon(
-                            Icons.broken_image_outlined,
-                            size: 48,
-                            color: c.mutedInk,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(Space.md),
-                    child: Text(
-                      'Pinch or drag to inspect details',
-                      style: AppText.caption.copyWith(color: c.mutedInk),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+    FullscreenPreviewDialog.show(
+      context,
+      title: widget.sourcePreviewBytes != null
+          ? 'Before / After inspection'
+          : 'Fitted preview',
+      bytes: widget.result.outputBytes,
+      beforeBytes: widget.sourcePreviewBytes,
     );
   }
 
@@ -588,11 +503,14 @@ class _InteractivePreviewState extends State<_InteractivePreview> {
                       : null,
                   icon: const Icon(Icons.chevron_left),
                 ),
-              Text(
-                widget.result.pageCount == null
-                    ? 'PDF ready • Tap to inspect'
-                    : 'Page ${currentPage + 1} of $totalPages • Tap to inspect',
-                style: AppText.caption.copyWith(color: c.mutedInk),
+              Flexible(
+                child: Text(
+                  widget.result.pageCount == null
+                      ? 'PDF ready • Tap to inspect'
+                      : 'Page ${currentPage + 1} of $totalPages • Tap to inspect',
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(color: c.mutedInk),
+                ),
               ),
               if (totalPages > 1)
                 IconButton(
@@ -640,11 +558,14 @@ class _InteractivePreviewState extends State<_InteractivePreview> {
                 children: [
                   Icon(Icons.zoom_in, size: 15, color: c.mutedInk),
                   const SizedBox(width: Space.xs),
-                  Text(
-                    widget.sourcePreviewBytes != null
-                        ? 'Tap preview to zoom & compare Before / After'
-                        : 'Tap preview to zoom',
-                    style: AppText.caption.copyWith(color: c.mutedInk),
+                  Flexible(
+                    child: Text(
+                      widget.sourcePreviewBytes != null
+                          ? 'Tap preview to zoom & compare Before / After'
+                          : 'Tap preview to zoom',
+                      textAlign: TextAlign.center,
+                      style: AppText.caption.copyWith(color: c.mutedInk),
+                    ),
                   ),
                 ],
               ),
@@ -754,23 +675,30 @@ class _ResultHero extends StatelessWidget {
       ),
       child: Row(
         children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 650),
-            curve: Curves.elasticOut,
-            builder: (context, t, child) =>
-                Transform.scale(scale: 0.4 + 0.6 * t, child: child),
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: Icon(
-                ok ? Icons.check_rounded : Icons.priority_high_rounded,
-                color: c.onPrimary,
-                size: 30,
+          Builder(builder: (context) {
+            final reduceMotion = MediaQuery.disableAnimationsOf(context);
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: reduceMotion ? AppMotion.fast : AppMotion.modal,
+              curve: AppMotion.easeOut,
+              builder: (context, t, child) => Opacity(
+                opacity: t.clamp(0.0, 1.0),
+                child: reduceMotion
+                    ? child
+                    : Transform.scale(scale: 0.90 + 0.10 * t, child: child),
               ),
-            ),
-          ),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: Icon(
+                  ok ? Icons.check_rounded : Icons.priority_high_rounded,
+                  color: c.onPrimary,
+                  size: 30,
+                ),
+              ),
+            );
+          }),
           const SizedBox(width: Space.md),
           Expanded(
             child: Column(

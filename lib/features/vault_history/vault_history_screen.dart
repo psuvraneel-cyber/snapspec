@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -9,11 +10,13 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_banner.dart';
 import '../../core/database/document_repository.dart';
+import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/temp_files.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/fullscreen_preview.dart';
 import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 import '../../main.dart';
@@ -125,57 +128,34 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
       final bytes = await _requireBytes(repo, v);
       if (!mounted) return;
       final isPdf = v.outputMimeType == 'application/pdf';
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) {
-          final c = AppColors.of(ctx);
-          return Dialog.fullscreen(
-            backgroundColor: c.canvas,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Space.md, vertical: Space.sm),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.section.copyWith(color: c.ink),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close preview',
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          icon: Icon(Icons.close, color: c.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: InteractiveViewer(
-                      minScale: 1.0,
-                      maxScale: 5.0,
-                      child: Center(
-                        child: isPdf
-                            ? PdfPageThumb(pdf: bytes, page: 0, maxSide: 900)
-                            : Image.memory(bytes,
-                                fit: BoxFit.contain, gaplessPlayback: true),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+      int pages = 1;
+      if (isPdf) {
+        try {
+          pages = await PdfTools.pageCount(bytes);
+        } catch (_) {
+          pages = 1;
+        }
+      }
+      if (!mounted) return;
+      await FullscreenPreviewDialog.show(
+        context,
+        title: title,
+        bytes: bytes,
+        isPdf: isPdf,
+        totalPdfPages: pages,
       );
     } catch (e) {
       _snack('Could not open preview: $e', error: true);
     }
+  }
+
+  Future<void> _renameItem(DocumentRepository repo, DocumentRecord doc) async {
+    final next = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameVaultDialog(initialTitle: doc.title),
+    );
+    if (next == null || next.isEmpty) return;
+    await repo.renameDocument(doc.documentId, next);
   }
 
   Future<void> _confirmDelete(
@@ -220,56 +200,67 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
       showDragHandle: true,
       backgroundColor: c.surface,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.visibility_outlined, color: c.primary),
-              title: const Text('View file'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _viewFile(repo, v, title);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.download_outlined, color: c.primary),
-              title: Text(v.outputMimeType == 'application/pdf'
-                  ? 'Save PDF'
-                  : 'Save to Gallery'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _saveToDevice(repo, v);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.share_outlined, color: c.primary),
-              title: const Text('Share'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _share(repo, v);
-              },
-            ),
-            if (preset != null)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: Icon(Icons.tune, color: c.primary),
-                title: const Text('Redo in Studio'),
+                leading: Icon(Icons.visibility_outlined, color: c.primary),
+                title: const Text('View file'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => StudioEditorScreen(preset: preset),
-                  ));
+                  _viewFile(repo, v, title);
                 },
               ),
-            ListTile(
-              leading: Icon(Icons.delete_outline, color: c.danger),
-              title: Text('Delete', style: TextStyle(color: c.danger)),
-              onTap: () {
-                Navigator.pop(ctx);
-                _confirmDelete(repo, v);
-              },
-            ),
-            const SizedBox(height: Space.sm),
-          ],
+              ListTile(
+                leading: Icon(Icons.download_outlined, color: c.primary),
+                title: Text(v.outputMimeType == 'application/pdf'
+                    ? 'Save PDF'
+                    : 'Save to Gallery'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _saveToDevice(repo, v);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.share_outlined, color: c.primary),
+                title: const Text('Share'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _share(repo, v);
+                },
+              ),
+              if (repo.documentFor(v) case final doc?)
+                ListTile(
+                  leading: Icon(Icons.edit_outlined, color: c.primary),
+                  title: const Text('Rename'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _renameItem(repo, doc);
+                  },
+                ),
+              if (preset != null)
+                ListTile(
+                  leading: Icon(Icons.tune, color: c.primary),
+                  title: const Text('Redo in Studio'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => StudioEditorScreen(preset: preset),
+                    ));
+                  },
+                ),
+              ListTile(
+                leading: Icon(Icons.delete_outline, color: c.danger),
+                title: Text('Delete', style: TextStyle(color: c.danger)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _confirmDelete(repo, v);
+                },
+              ),
+              const SizedBox(height: Space.sm),
+            ],
+          ),
         ),
       ),
     );
@@ -319,108 +310,122 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
                       : null,
                   onAction: widget.onGoHome,
                 )
-              : ListView(
-                  padding: const EdgeInsets.all(Space.md),
-                  children: [
-                    TextField(
-                      controller: _searchCtrl,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: 'Search saved files…',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchCtrl.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                onPressed: () =>
-                                    setState(() => _searchCtrl.clear()),
-                                icon: const Icon(Icons.close),
-                              ),
-                        filled: true,
-                        fillColor: c.surface,
-                        border: OutlineInputBorder(
-                          borderRadius: Radii.mdAll,
-                          borderSide:
-                              BorderSide(color: c.border, width: c.borderWidth),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: Space.sm),
-                    Wrap(
-                      spacing: Space.sm,
-                      runSpacing: Space.xs,
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final sidePad = math.max(
+                      Space.md,
+                      (constraints.maxWidth - AppBreakpoints.maxContentWidth) /
+                          2,
+                    );
+                    return ListView(
+                      padding: EdgeInsets.fromLTRB(
+                          sidePad, Space.md, sidePad, Space.xxl),
                       children: [
-                        for (final f in [
-                          (filter: _VaultFilter.all, label: 'All'),
-                          (filter: _VaultFilter.photos, label: 'Photos'),
-                          (filter: _VaultFilter.pdfs, label: 'PDFs'),
-                        ])
-                          ChoiceChip(
-                            label: Text(
-                              f.label,
-                              style: AppText.caption.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: _filter == f.filter ? c.primary : c.ink,
-                              ),
+                        TextField(
+                          controller: _searchCtrl,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            hintText: 'Search saved files…',
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _searchCtrl.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: () =>
+                                        setState(() => _searchCtrl.clear()),
+                                    icon: const Icon(Icons.close),
+                                  ),
+                            filled: true,
+                            fillColor: c.surface,
+                            border: OutlineInputBorder(
+                              borderRadius: Radii.mdAll,
+                              borderSide: BorderSide(
+                                  color: c.border, width: c.borderWidth),
                             ),
-                            selected: _filter == f.filter,
-                            selectedColor: c.primaryWash,
-                            backgroundColor: c.surface,
-                            side: BorderSide(
-                              color: _filter == f.filter ? c.primary : c.border,
-                              width: c.borderWidth,
-                            ),
-                            onSelected: (_) =>
-                                setState(() => _filter = f.filter),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: Space.md),
-                    if (filtered.isEmpty)
-                      Padding(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: Space.xxl),
-                        child: Column(
+                        ),
+                        const SizedBox(height: Space.sm),
+                        Wrap(
+                          spacing: Space.sm,
+                          runSpacing: Space.xs,
                           children: [
-                            Text(
-                              'No matching files in your Vault',
-                              style: AppText.bodyStrong.copyWith(color: c.ink),
-                            ),
-                            const SizedBox(height: Space.xs),
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _searchCtrl.clear();
-                                _filter = _VaultFilter.all;
-                              }),
-                              child: const Text('Clear filters'),
-                            ),
+                            for (final f in [
+                              (filter: _VaultFilter.all, label: 'All'),
+                              (filter: _VaultFilter.photos, label: 'Photos'),
+                              (filter: _VaultFilter.pdfs, label: 'PDFs'),
+                            ])
+                              ChoiceChip(
+                                label: Text(
+                                  f.label,
+                                  style: AppText.caption.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color:
+                                        _filter == f.filter ? c.primary : c.ink,
+                                  ),
+                                ),
+                                selected: _filter == f.filter,
+                                selectedColor: c.primaryWash,
+                                backgroundColor: c.surface,
+                                side: BorderSide(
+                                  color: _filter == f.filter
+                                      ? c.primary
+                                      : c.border,
+                                  width: c.borderWidth,
+                                ),
+                                onSelected: (_) =>
+                                    setState(() => _filter = f.filter),
+                              ),
                           ],
                         ),
-                      ),
-                    for (final v in filtered)
-                      _VaultItemCard(
-                        version: v,
-                        preset: repo.presetById(v.presetId),
-                        title: repo.documentFor(v)?.title ??
-                            repo.presetById(v.presetId)?.portalName ??
-                            'Saved file',
-                        bytesFuture: _bytesFor(repo, v),
-                        dateLabel: _formatDate(v.createdAt),
-                        containerBg: containerBg,
-                        onTap: () => _openActions(
-                          repo,
-                          v,
-                          repo.presetById(v.presetId),
-                          repo.documentFor(v)?.title ??
-                              repo.presetById(v.presetId)?.portalName ??
-                              'Saved file',
-                        ),
-                        onShare: () => _share(repo, v),
-                        onDelete: () => _confirmDelete(repo, v),
-                      ),
-                    const SizedBox(height: Space.lg),
-                    const AdBannerSlot(placement: BannerPlacement.inline),
-                  ],
+                        const SizedBox(height: Space.md),
+                        if (filtered.isEmpty)
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(vertical: Space.xxl),
+                            child: Column(
+                              children: [
+                                Text(
+                                  'No matching files in your Vault',
+                                  style:
+                                      AppText.bodyStrong.copyWith(color: c.ink),
+                                ),
+                                const SizedBox(height: Space.xs),
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    _searchCtrl.clear();
+                                    _filter = _VaultFilter.all;
+                                  }),
+                                  child: const Text('Clear filters'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        for (final v in filtered)
+                          _VaultItemCard(
+                            version: v,
+                            preset: repo.presetById(v.presetId),
+                            title: repo.documentFor(v)?.title ??
+                                repo.presetById(v.presetId)?.portalName ??
+                                'Saved file',
+                            bytesFuture: _bytesFor(repo, v),
+                            dateLabel: _formatDate(v.createdAt),
+                            containerBg: containerBg,
+                            onTap: () => _openActions(
+                              repo,
+                              v,
+                              repo.presetById(v.presetId),
+                              repo.documentFor(v)?.title ??
+                                  repo.presetById(v.presetId)?.portalName ??
+                                  'Saved file',
+                            ),
+                            onShare: () => _share(repo, v),
+                            onDelete: () => _confirmDelete(repo, v),
+                          ),
+                        const SizedBox(height: Space.lg),
+                        const AdBannerSlot(placement: BannerPlacement.inline),
+                      ],
+                    );
+                  },
                 ),
         );
       },
@@ -560,17 +565,63 @@ class _VaultItemCard extends StatelessWidget {
                     icon: const Icon(Icons.share_outlined),
                     onPressed: onShare,
                   ),
-                  IconButton(
-                    tooltip: 'Delete',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: onDelete,
-                  ),
+                  if (!(MediaQuery.sizeOf(context).width < 340 &&
+                      MediaQuery.textScalerOf(context).scale(1) >= 1.8))
+                    IconButton(
+                      tooltip: 'Delete',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: onDelete,
+                    ),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RenameVaultDialog extends StatefulWidget {
+  final String initialTitle;
+  const _RenameVaultDialog({required this.initialTitle});
+
+  @override
+  State<_RenameVaultDialog> createState() => _RenameVaultDialogState();
+}
+
+class _RenameVaultDialogState extends State<_RenameVaultDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initialTitle);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Rename saved file'),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (val) => Navigator.pop(context, val.trim()),
+        decoration: const InputDecoration(
+          labelText: 'Title',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel')),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+            child: const Text('Save')),
+      ],
     );
   }
 }

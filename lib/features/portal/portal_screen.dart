@@ -1,20 +1,26 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_banner.dart';
 import '../../core/database/document_repository.dart';
+import '../../core/pdf/pdf_tools.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/temp_files.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/fullscreen_preview.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/pressable.dart';
+import '../../core/widgets/responsive_layout.dart';
 import '../../models/document_models.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../studio_editor/studio_editor_screen.dart';
-import '../tools/widgets/tool_common.dart';
+import 'spec_card_share.dart';
 
 /// One portal as a checklist: every required document with its status.
 class PortalScreen extends ConsumerWidget {
@@ -77,6 +83,62 @@ class PortalScreen extends ConsumerWidget {
     return null;
   }
 
+  Future<void> _saveSlotToDevice(
+    BuildContext context,
+    DocumentRepository repo,
+    PortalPreset slot,
+    DocumentVersion version,
+  ) async {
+    final c = AppColors.of(context);
+    try {
+      final bytes = await repo.readOutput(version);
+      if (bytes == null) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Saved file is no longer on this device.'),
+            behavior: SnackBarBehavior.floating,
+          ));
+        }
+        return;
+      }
+      final isPdf = version.outputMimeType == 'application/pdf';
+      final safe = slot.presetId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      if (isPdf) {
+        final saved = await FilePicker.saveFile(
+          dialogTitle: 'Save PDF',
+          fileName: '${safe}_snapspec.pdf',
+          type: FileType.custom,
+          allowedExtensions: const ['pdf'],
+          bytes: bytes,
+        );
+        if (saved != null && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('PDF saved to device'),
+            behavior: SnackBarBehavior.floating,
+          ));
+        }
+      } else {
+        if (!await Gal.hasAccess()) await Gal.requestAccess();
+        await Gal.putImageBytes(bytes, name: '${safe}_snapspec');
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Saved to your Gallery'),
+            behavior: SnackBarBehavior.floating,
+          ));
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:
+              Text('Could not save: $e', style: TextStyle(color: c.onPrimary)),
+          backgroundColor: c.danger,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    }
+  }
+
   Future<void> _openSlotActions(
     BuildContext context,
     DocumentRepository repo,
@@ -84,110 +146,87 @@ class PortalScreen extends ConsumerWidget {
     DocumentVersion version,
   ) async {
     final c = AppColors.of(context);
+    final isPdf = version.outputMimeType == 'application/pdf';
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       backgroundColor: c.surface,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.visibility_outlined, color: c.primary),
-              title: const Text('View saved file'),
-              subtitle: Text(
-                  '${version.outputSizeKb.toStringAsFixed(1)} KB · ${version.complianceStatus == 'PASSED' ? 'Passed' : 'Needs check'}'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final bytes = await repo.readOutput(version);
-                if (!context.mounted) return;
-                if (bytes == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Saved file is no longer on this device.'),
-                    behavior: SnackBarBehavior.floating,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.visibility_outlined, color: c.primary),
+                title: const Text('View saved file'),
+                subtitle: Text(
+                    '${version.outputSizeKb.toStringAsFixed(1)} KB · ${version.complianceStatus == 'PASSED' ? 'Passed' : 'Needs check'}'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final bytes = await repo.readOutput(version);
+                  if (!context.mounted) return;
+                  if (bytes == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Saved file is no longer on this device.'),
+                      behavior: SnackBarBehavior.floating,
+                    ));
+                    return;
+                  }
+                  int pages = 1;
+                  if (isPdf) {
+                    try {
+                      pages = await PdfTools.pageCount(bytes);
+                    } catch (_) {
+                      pages = 1;
+                    }
+                  }
+                  if (!context.mounted) return;
+                  await FullscreenPreviewDialog.show(
+                    context,
+                    title: slot.slotName,
+                    bytes: bytes,
+                    isPdf: isPdf,
+                    totalPdfPages: pages,
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.download_outlined, color: c.primary),
+                title: Text(isPdf ? 'Save PDF' : 'Save to Gallery'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _saveSlotToDevice(context, repo, slot, version);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.share_outlined, color: c.primary),
+                title: const Text('Share saved file'),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final bytes = await repo.readOutput(version);
+                  if (bytes == null || !context.mounted) return;
+                  final ext = isPdf ? 'pdf' : 'jpg';
+                  final file = await TempFiles.writeForShare(
+                      '${slot.presetId}.$ext', bytes);
+                  await Share.shareXFiles(
+                    [XFile(file.path, mimeType: version.outputMimeType)],
+                    text: '${slot.portalName} - ${slot.slotName}',
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.tune, color: c.primary),
+                title: const Text('Redo in Studio'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => StudioEditorScreen(preset: slot),
                   ));
-                  return;
-                }
-                showDialog<void>(
-                  context: context,
-                  builder: (dctx) => Dialog(
-                    backgroundColor: c.surface,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              Space.lg, Space.md, Space.sm, Space.xs),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  slot.slotName,
-                                  style:
-                                      AppText.bodyStrong.copyWith(color: c.ink),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Close',
-                                icon: const Icon(Icons.close),
-                                onPressed: () => Navigator.pop(dctx),
-                              ),
-                            ],
-                          ),
-                        ),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(
-                              maxHeight: 420, maxWidth: 360),
-                          child: Padding(
-                            padding: const EdgeInsets.all(Space.md),
-                            child: version.outputMimeType == 'application/pdf'
-                                ? PdfPageThumb(
-                                    pdf: bytes, page: 0, maxSide: 520)
-                                : InteractiveViewer(
-                                    minScale: 1,
-                                    maxScale: 4,
-                                    child: Image.memory(bytes,
-                                        fit: BoxFit.contain),
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.share_outlined, color: c.primary),
-              title: const Text('Share saved file'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final bytes = await repo.readOutput(version);
-                if (bytes == null || !context.mounted) return;
-                final ext =
-                    version.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
-                final file = await TempFiles.writeForShare(
-                    '${slot.presetId}.$ext', bytes);
-                await Share.shareXFiles(
-                  [XFile(file.path, mimeType: version.outputMimeType)],
-                  text: '${slot.portalName} - ${slot.slotName}',
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.tune, color: c.primary),
-              title: const Text('Redo in Studio'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => StudioEditorScreen(preset: slot),
-                ));
-              },
-            ),
-            const SizedBox(height: Space.sm),
-          ],
+                },
+              ),
+              const SizedBox(height: Space.sm),
+            ],
+          ),
         ),
       ),
     );
@@ -226,10 +265,10 @@ class PortalScreen extends ConsumerWidget {
                   message:
                       'No document specifications are currently listed for this portal.',
                 )
-              : ListView(
+              : AdaptiveTwoPane(
                   padding: const EdgeInsets.fromLTRB(
                       Space.xl, Space.xs, Space.xl, Space.xxl),
-                  children: [
+                  left: [
                     Row(
                       children: [
                         Hero(
@@ -298,6 +337,17 @@ class PortalScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(height: Space.md),
+                    OutlinedButton.icon(
+                      onPressed: () => SpecCardShare.shareChecklist(
+                          context, portalName, slots),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        side: BorderSide(color: c.border, width: c.borderWidth),
+                      ),
+                      icon: const Icon(Icons.ios_share_outlined),
+                      label: const Text('Share checklist card'),
+                    ),
                     if (savedCount >= 2) ...[
                       const SizedBox(height: Space.md),
                       OutlinedButton.icon(
@@ -312,6 +362,8 @@ class PortalScreen extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: Space.xl),
+                  ],
+                  right: [
                     for (final slot in slots)
                       Builder(
                         builder: (context) {
@@ -332,6 +384,8 @@ class PortalScreen extends ConsumerWidget {
                           );
                         },
                       ),
+                  ],
+                  footer: [
                     if (isSscLivePhoto) ...[
                       const SizedBox(height: Space.xs),
                       Row(
@@ -406,73 +460,75 @@ class _SlotCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.sm),
-      child: Material(
-        color: c.surface,
-        borderRadius: Radii.lgAll,
-        child: InkWell(
+      child: Pressable(
+        child: Material(
+          color: c.surface,
           borderRadius: Radii.lgAll,
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(Space.md),
-            decoration: BoxDecoration(
-              borderRadius: Radii.lgAll,
-              border: c.cardBorder(
-                done ? c.verified : (hasWarning ? c.warning : null),
+          child: InkWell(
+            borderRadius: Radii.lgAll,
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(Space.md),
+              decoration: BoxDecoration(
+                borderRadius: Radii.lgAll,
+                border: c.cardBorder(
+                  done ? c.verified : (hasWarning ? c.warning : null),
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: done
-                        ? c.tint(TintKey.emerald).wash
-                        : (hasWarning
-                            ? c.warningWash
-                            : c.tint(TintKey.blue).wash),
-                    borderRadius: Radii.mdAll,
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: done
+                          ? c.tint(TintKey.emerald).wash
+                          : (hasWarning
+                              ? c.warningWash
+                              : c.tint(TintKey.blue).wash),
+                      borderRadius: Radii.mdAll,
+                    ),
+                    child: Icon(
+                      done
+                          ? Icons.check_rounded
+                          : (hasWarning ? Icons.warning_amber_rounded : _icon),
+                      color: done
+                          ? c.tint(TintKey.emerald).ink
+                          : (hasWarning ? c.warning : c.tint(TintKey.blue).ink),
+                    ),
                   ),
-                  child: Icon(
-                    done
-                        ? Icons.check_rounded
-                        : (hasWarning ? Icons.warning_amber_rounded : _icon),
-                    color: done
-                        ? c.tint(TintKey.emerald).ink
-                        : (hasWarning ? c.warning : c.tint(TintKey.blue).ink),
-                  ),
-                ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        slot.slotName,
-                        style: AppText.bodyStrong.copyWith(color: c.ink),
-                      ),
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        spec,
-                        style: AppText.caption.copyWith(
-                          color: c.mutedInk,
-                          fontFeatures: AppType.numbers.fontFeatures,
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          slot.slotName,
+                          style: AppText.bodyStrong.copyWith(color: c.ink),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          spec,
+                          style: AppText.caption.copyWith(
+                            color: c.mutedInk,
+                            fontFeatures: AppType.numbers.fontFeatures,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: Space.sm),
-                Text(
-                  done ? 'Redo' : (hasWarning ? 'Check' : 'Start'),
-                  style: AppText.bodyStrong.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: done
-                        ? c.mutedInk
-                        : (hasWarning ? c.warning : c.primary),
+                  const SizedBox(width: Space.sm),
+                  Text(
+                    done ? 'Redo' : (hasWarning ? 'Check' : 'Start'),
+                    style: AppText.bodyStrong.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: done
+                          ? c.mutedInk
+                          : (hasWarning ? c.warning : c.primary),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

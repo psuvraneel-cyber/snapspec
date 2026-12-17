@@ -306,6 +306,13 @@ class _CustomIntDialogState extends State<_CustomIntDialog> {
         autofocus: true,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        textInputAction: TextInputAction.done,
+        onSubmitted: (raw) {
+          final v = int.tryParse(raw.trim());
+          if (v != null && v > 0 && v <= widget.max) {
+            Navigator.pop(context, v);
+          }
+        },
         decoration: InputDecoration(
           labelText: widget.label,
           suffixText: widget.suffix,

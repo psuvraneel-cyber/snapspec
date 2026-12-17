@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -11,6 +12,7 @@ import '../../../core/photo/platform_decode.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/responsive_layout.dart';
 
 /// A file chosen by the user.
 class PickedFile {
@@ -60,6 +62,10 @@ class ToolPickers {
       if (r == null) return const [];
       final out = <PickedFile>[];
       for (final f in r.files.take(ToolLimits.maxFiles)) {
+        if (f.size > ToolLimits.maxPdfBytes) {
+          onError('${f.name} is over 100 MB. Pick a smaller PDF.');
+          continue;
+        }
         var bytes = f.bytes;
         if (bytes == null && f.path != null) {
           bytes = await File(f.path!).readAsBytes();
@@ -152,6 +158,10 @@ class ToolPickers {
         );
         for (final f
             in r?.files.take(ToolLimits.maxFiles) ?? <PlatformFile>[]) {
+          if (f.size > ToolLimits.maxImageBytes) {
+            onError('${f.name} is over 25 MB. Pick a smaller image.');
+            continue;
+          }
           var bytes = f.bytes;
           if (bytes == null && f.path != null) {
             bytes = await File(f.path!).readAsBytes();
@@ -245,64 +255,62 @@ class ToolScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: c.canvas,
       appBar: SnapAppBar(title: title, subtitle: subtitle),
-      body: ListView(
-        padding:
-            const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.xxl),
-        children: children,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sidePad = math.max(
+            Space.xl,
+            (constraints.maxWidth - AppBreakpoints.maxContentWidth) / 2,
+          );
+          return ListView(
+            padding: EdgeInsets.fromLTRB(sidePad, Space.md, sidePad, Space.xxl),
+            children: children,
+          );
+        },
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding:
-              const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.lg),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border:
-                Border(top: BorderSide(color: c.border, width: c.borderWidth)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (hint != null && !busy)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Text(hint!,
-                      textAlign: TextAlign.center,
-                      style: AppText.caption.copyWith(
-                          fontWeight: FontWeight.w600, color: c.warning)),
-                ),
-              FilledButton(
-                onPressed: busy ? null : onPrimary,
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.primary,
-                  foregroundColor: c.onPrimary,
-                  disabledBackgroundColor: busy ? c.primary : c.primaryWash,
-                  disabledForegroundColor: busy ? c.onPrimary : c.mutedInk,
-                  minimumSize: const Size.fromHeight(54),
-                  shape:
-                      const RoundedRectangleBorder(borderRadius: Radii.mdAll),
-                ),
-                child: busy
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: c.onPrimary),
-                          ),
-                          const SizedBox(width: Space.md),
-                          Flexible(
-                              child: Text(busyLabel ?? 'Working…',
-                                  overflow: TextOverflow.ellipsis)),
-                        ],
-                      )
-                    : Text(primaryLabel,
-                        style: AppText.bodyStrong
-                            .copyWith(fontWeight: FontWeight.w700)),
+      bottomNavigationBar: AdaptiveBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hint != null && !busy)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: Text(hint!,
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(
+                        fontWeight: FontWeight.w600, color: c.warning)),
               ),
-            ],
-          ),
+            FilledButton(
+              onPressed: busy ? null : onPrimary,
+              style: FilledButton.styleFrom(
+                animationDuration: Duration.zero,
+                backgroundColor: c.primary,
+                foregroundColor: c.onPrimary,
+                disabledBackgroundColor: busy ? c.primary : c.primaryWash,
+                disabledForegroundColor: busy ? c.onPrimary : c.mutedInk,
+                minimumSize: const Size.fromHeight(54),
+                shape: const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+              ),
+              child: busy
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: c.onPrimary),
+                        ),
+                        const SizedBox(width: Space.md),
+                        Flexible(
+                            child: Text(busyLabel ?? 'Working…',
+                                overflow: TextOverflow.ellipsis)),
+                      ],
+                    )
+                  : Text(primaryLabel,
+                      style: AppText.bodyStrong
+                          .copyWith(fontWeight: FontWeight.w700)),
+            ),
+          ],
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/responsive_layout.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/portal_group.dart';
 import 'home_header.dart';
@@ -15,27 +16,36 @@ class PopularGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (int i = 0; i < groups.length; i += 2) {
-      rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: Space.sm),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: PortalTile(groups[i], onOpen: onOpen)),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: i + 1 < groups.length
-                    ? PortalTile(groups[i + 1], onOpen: onOpen)
-                    : const SizedBox.shrink(),
-              ),
-            ],
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(builder: (context, box) {
+      final singleCol =
+          box.maxWidth < 330 || (textScale >= 1.8 && box.maxWidth < 360);
+      final cols = singleCol
+          ? 1
+          : adaptiveGridColumns(box.maxWidth, textScale: textScale);
+      final rows = <Widget>[];
+      for (int i = 0; i < groups.length; i += cols) {
+        rows.add(Padding(
+          padding: const EdgeInsets.only(bottom: Space.sm),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int j = 0; j < cols; j++) ...[
+                  if (j > 0) const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: i + j < groups.length
+                        ? PortalTile(groups[i + j], onOpen: onOpen)
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
-      ));
-    }
-    return Column(children: rows);
+        ));
+      }
+      return Column(children: rows);
+    });
   }
 }
 

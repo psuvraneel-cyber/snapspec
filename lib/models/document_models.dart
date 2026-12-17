@@ -25,6 +25,20 @@ class DocumentRecord {
     required this.createdAt,
   });
 
+  DocumentRecord copyWith({String? title}) => DocumentRecord(
+        documentId: documentId,
+        userId: userId,
+        title: title ?? this.title,
+        sourceMimeType: sourceMimeType,
+        originalLocalUri: originalLocalUri,
+        originalSizeBytes: originalSizeBytes,
+        originalWidthPx: originalWidthPx,
+        originalHeightPx: originalHeightPx,
+        originalDpi: originalDpi,
+        sha256Checksum: sha256Checksum,
+        createdAt: createdAt,
+      );
+
   Map<String, dynamic> toJson() => {
         'document_id': documentId,
         'user_id': userId,

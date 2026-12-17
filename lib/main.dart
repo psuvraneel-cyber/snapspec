@@ -8,6 +8,7 @@ import 'core/ads/ad_service.dart';
 import 'core/billing/billing_service.dart';
 import 'core/billing/pro_controller.dart';
 import 'core/billing/revenuecat_billing_service.dart';
+import 'core/database/document_repository.dart';
 import 'core/monetization/allowance.dart';
 import 'core/monetization/entitlement.dart';
 import 'core/providers.dart';
@@ -138,6 +139,88 @@ ThemeData buildAppTheme({
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
     }),
     dividerColor: c.border,
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: c.primary,
+      selectionColor: c.primaryWash,
+      selectionHandleColor: c.primary,
+    ),
+    scrollbarTheme: ScrollbarThemeData(
+      radius: Radii.rSm,
+      thickness: const WidgetStatePropertyAll(6),
+      thumbColor: WidgetStatePropertyAll(c.mutedInk.withValues(alpha: 0.35)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: c.surface,
+      labelStyle: AppText.body.copyWith(color: c.mutedInk),
+      hintStyle: AppText.body.copyWith(color: c.mutedInk),
+      border: OutlineInputBorder(
+        borderRadius: Radii.mdAll,
+        borderSide: BorderSide(color: c.border, width: c.borderWidth),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: Radii.mdAll,
+        borderSide: BorderSide(color: c.border, width: c.borderWidth),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: Radii.mdAll,
+        borderSide: BorderSide(color: c.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: Radii.mdAll,
+        borderSide: BorderSide(color: c.danger, width: c.borderWidth),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      brightness: isDark ? Brightness.dark : Brightness.light,
+      backgroundColor: c.surface,
+      selectedColor: c.primaryWash,
+      secondarySelectedColor: c.primaryWash,
+      checkmarkColor: c.primary,
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 6),
+      shape: const RoundedRectangleBorder(borderRadius: Radii.pillAll),
+      side: BorderSide(color: c.border, width: c.borderWidth),
+      labelStyle: AppText.caption.copyWith(
+        fontWeight: FontWeight.w600,
+        color: c.ink,
+      ),
+      secondaryLabelStyle: AppText.caption.copyWith(
+        fontWeight: FontWeight.w600,
+        color: c.primary,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.primary,
+        side: BorderSide(color: c.border, width: c.borderWidth),
+        shape: const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: c.primary,
+      ),
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: c.primary,
+      inactiveTrackColor: c.trackMuted,
+      thumbColor: c.primary,
+      overlayColor: c.primary.withValues(alpha: 0.14),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: c.highContrast ? Colors.white : c.surface,
+      indicatorColor: c.highContrast ? const Color(0xFFD6DEFF) : c.primaryWash,
+      selectedIconTheme: IconThemeData(color: c.primary),
+      unselectedIconTheme: IconThemeData(color: c.mutedInk),
+      selectedLabelTextStyle: AppText.caption.copyWith(
+        fontWeight: FontWeight.w700,
+        color: c.ink,
+      ),
+      unselectedLabelTextStyle: AppText.caption.copyWith(
+        fontWeight: FontWeight.w500,
+        color: c.mutedInk,
+      ),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.highContrast ? Colors.white : c.surface,
       surfaceTintColor: Colors.transparent,
@@ -172,6 +255,20 @@ ThemeMode _decodeThemeMode(Object? raw) => switch (raw) {
       _ => ThemeMode.system,
     };
 
+String _encodeUserGoal(UserGoal goal) => switch (goal) {
+      UserGoal.exams => 'exams',
+      UserGoal.govtId => 'govt_id',
+      UserGoal.tools => 'tools',
+      UserGoal.unset => 'unset',
+    };
+
+UserGoal _decodeUserGoal(Object? raw) => switch (raw) {
+      'exams' => UserGoal.exams,
+      'govt_id' => UserGoal.govtId,
+      'tools' => UserGoal.tools,
+      _ => UserGoal.unset,
+    };
+
 class DocumentShrinkingApp extends ConsumerStatefulWidget {
   /// Injectable for tests; defaults to the on-device settings file.
   final SettingsStoreBase? settingsStore;
@@ -186,11 +283,25 @@ class DocumentShrinkingApp extends ConsumerStatefulWidget {
 class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
   late final SettingsStoreBase _settings =
       widget.settingsStore ?? SettingsStore();
+  late final DocumentRepository _repo;
 
   @override
   void initState() {
     super.initState();
+    _repo = ref.read(documentRepositoryProvider)
+      ..addListener(_saveCustomPresets);
     _restoreSettings();
+  }
+
+  @override
+  void dispose() {
+    _repo.removeListener(_saveCustomPresets);
+    super.dispose();
+  }
+
+  void _saveCustomPresets() {
+    if (!mounted || !ref.read(settingsRestoredProvider)) return;
+    _settings.save({'custom_presets': _repo.exportCustomPresetsJson()});
   }
 
   Future<void> _restoreSettings() async {
@@ -203,6 +314,27 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
       ref.read(themeModeProvider.notifier).state =
           _decodeThemeMode(saved['theme_mode']);
     }
+    if (saved['user_goal'] != null) {
+      ref.read(userGoalProvider.notifier).state =
+          _decodeUserGoal(saved['user_goal']);
+    }
+    ref.read(onboardingDoneProvider.notifier).state =
+        saved['onboarding_done'] == true;
+    if (saved['rating_prompt_done'] == true) {
+      ref.read(ratingPromptDoneProvider.notifier).state = true;
+    }
+    final locale = saved['app_locale'];
+    if (locale == 'en' || locale == 'hi') {
+      ref.read(appLocaleCodeProvider.notifier).state = locale as String;
+    }
+    final dismissedVer = saved['dismissed_update_version'];
+    if (dismissedVer is num) {
+      ref.read(dismissedUpdateVersionProvider.notifier).state =
+          dismissedVer.toInt();
+    }
+    ref
+        .read(documentRepositoryProvider)
+        .loadCustomPresetsFromJson(saved['custom_presets']);
     ref.read(allowanceProvider.notifier).restore(saved);
     ref.read(entitlementProvider.notifier).restore(saved);
     ref.read(settingsRestoredProvider.notifier).state = true;
@@ -218,6 +350,31 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     ref.listen<ThemeMode>(themeModeProvider, (prev, next) {
       if (prev != next) {
         _settings.save({'theme_mode': _encodeThemeMode(next)});
+      }
+    });
+    ref.listen<UserGoal>(userGoalProvider, (prev, next) {
+      if (prev != next && ref.read(settingsRestoredProvider)) {
+        _settings.save({'user_goal': _encodeUserGoal(next)});
+      }
+    });
+    ref.listen<bool>(onboardingDoneProvider, (prev, next) {
+      if (prev != next && ref.read(settingsRestoredProvider)) {
+        _settings.save({'onboarding_done': next});
+      }
+    });
+    ref.listen<bool>(ratingPromptDoneProvider, (prev, next) {
+      if (prev != next && ref.read(settingsRestoredProvider)) {
+        _settings.save({'rating_prompt_done': next});
+      }
+    });
+    ref.listen<String>(appLocaleCodeProvider, (prev, next) {
+      if (prev != next && ref.read(settingsRestoredProvider)) {
+        _settings.save({'app_locale': next});
+      }
+    });
+    ref.listen<int?>(dismissedUpdateVersionProvider, (prev, next) {
+      if (prev != next && ref.read(settingsRestoredProvider)) {
+        _settings.save({'dismissed_update_version': next});
       }
     });
     ref.listen<AllowanceState>(allowanceProvider, (prev, next) {
@@ -236,11 +393,12 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     });
     final highContrast = ref.watch(highContrastProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final localeCode = ref.watch(appLocaleCodeProvider);
 
     return MaterialApp(
       title: 'SnapSpec: Photo & PDF Tools',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('en'),
+      locale: Locale(localeCode),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: buildAppTheme(

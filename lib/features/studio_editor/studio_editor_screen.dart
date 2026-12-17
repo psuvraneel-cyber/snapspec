@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show compute;
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart' hide PickedFile;
 
+import '../../core/photo/platform_decode.dart';
 import '../../core/security/file_validator.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -14,16 +16,19 @@ import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
 import '../../core/utils/pdf_rasterizer.dart';
 import '../../core/pdf/pdf_compressor.dart';
-import '../../core/pdf/pdf_tools.dart' show PdfToolException;
+import '../../core/pdf/pdf_tools.dart' show PdfTools, PdfToolException;
 import '../../core/utils/pdf_shrinker.dart';
 import '../../core/utils/slate_renderer.dart';
+import '../../core/widgets/fullscreen_preview.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/responsive_layout.dart';
 import '../../models/input_file.dart';
 import '../../models/portal_group.dart';
 import '../../models/portal_preset.dart';
 import '../../core/monetization/tool_tier.dart';
 import '../pro/job_gate.dart';
 import '../pro/pro_widgets.dart';
+import '../tools/organize_pdf_screen.dart';
 import '../tools/split_pdf_screen.dart';
 import '../tools/unlock_pdf_screen.dart';
 import '../tools/widgets/tool_common.dart' show PickedFile;
@@ -46,6 +51,63 @@ class StudioEditorScreen extends StatefulWidget {
   /// Combined upload limit for one PDF job, so 20 large files can't exhaust
   /// the phone's memory while pages are decoded.
   static const int maxTotalBytes = 60 * 1024 * 1024;
+
+  /// Parses BMP or WebP (`VP8X` / `VP8L` / `VP8`) header dimensions without
+  /// decoding pixel buffers.
+  static (int, int)? parseBmpOrWebpDims(Uint8List bytes) {
+    if (bytes.length >= 26 && bytes[0] == 0x42 && bytes[1] == 0x4D) {
+      final bd = ByteData.sublistView(bytes);
+      final w = bd.getInt32(18, Endian.little).abs();
+      final h = bd.getInt32(22, Endian.little).abs();
+      if (w > 0 && h > 0) return (w, h);
+    }
+    if (bytes.length >= 30 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      // VP8X (extended WebP): width - 1 at 24..26, height - 1 at 27..29 (24-bit LE).
+      if (bytes[12] == 0x56 &&
+          bytes[13] == 0x50 &&
+          bytes[14] == 0x38 &&
+          bytes[15] == 0x58) {
+        final w = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+        final h = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+        if (w > 0 && h > 0) return (w, h);
+      }
+      // VP8L (lossless): bits 0..13 width-1, 14..27 height-1 starting at byte 21.
+      if (bytes[12] == 0x56 &&
+          bytes[13] == 0x50 &&
+          bytes[14] == 0x38 &&
+          bytes[15] == 0x4C &&
+          bytes[20] == 0x2F) {
+        final bits = bytes[21] |
+            (bytes[22] << 8) |
+            (bytes[23] << 16) |
+            (bytes[24] << 24);
+        final w = (bits & 0x3FFF) + 1;
+        final h = ((bits >> 14) & 0x3FFF) + 1;
+        if (w > 0 && h > 0) return (w, h);
+      }
+      // VP8 (lossy): 14-bit LE width at 26..27 and height at 28..29.
+      if (bytes[12] == 0x56 &&
+          bytes[13] == 0x50 &&
+          bytes[14] == 0x38 &&
+          bytes[15] == 0x20 &&
+          bytes[23] == 0x9D &&
+          bytes[24] == 0x01 &&
+          bytes[25] == 0x2A) {
+        final w = (bytes[26] | (bytes[27] << 8)) & 0x3FFF;
+        final h = (bytes[28] | (bytes[29] << 8)) & 0x3FFF;
+        if (w > 0 && h > 0) return (w, h);
+      }
+    }
+    return null;
+  }
 
   StudioEditorScreen({
     super.key,
@@ -105,13 +167,26 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     _cleanWhiteBg = p.requiresWhiteBgClean;
     _nameCtrl.addListener(() => setState(() {}));
     _dateCtrl.addListener(() => setState(() {}));
-    final rejected = widget.initialFiles
-        .where((f) => !_addFile(f.bytes, f.name, silent: true))
-        .length;
-    if (rejected > 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showSnack(
-          '$rejected shared file${rejected == 1 ? ' was' : 's were'} skipped. Only JPG, PNG and PDF up to 25 MB are supported.',
-          error: true));
+    final failed = <InputFile>[];
+    for (final f in widget.initialFiles) {
+      if (!_addFile(f.bytes, f.name, silent: true)) {
+        failed.add(f);
+      }
+    }
+    if (failed.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        var skipped = 0;
+        for (final f in failed) {
+          if (!await _addFileAsync(f.bytes, f.name, silent: true)) {
+            skipped++;
+          }
+        }
+        if (skipped > 0 && mounted) {
+          _showSnack(
+              '$skipped shared file${skipped == 1 ? ' was' : 's were'} skipped. Only images and PDFs up to 25 MB are supported.',
+              error: true);
+        }
+      });
     }
   }
 
@@ -154,11 +229,46 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     }
   }
 
+  /// Adds an image or PDF, decoding HEIC/WebP/other image formats via the
+  /// device decoder when magic bytes aren't already JPG/PNG/PDF.
+  Future<bool> _addFileAsync(Uint8List bytes, String name,
+      {bool silent = false}) async {
+    if (bytes.isEmpty) {
+      if (!silent) {
+        _showSnack('The selected file is empty (0 bytes).', error: true);
+      }
+      return false;
+    }
+    if (bytes.lengthInBytes > FileInputValidator.maxAllowedBytes) {
+      if (!silent) {
+        _showSnack('File exceeds the 25 MB safety limit.', error: true);
+      }
+      return false;
+    }
+    try {
+      FileInputValidator.validateMagicBytes(bytes);
+      return _addFile(bytes, name, silent: silent);
+    } on FileValidationException {
+      final readable = await PlatformDecode.toReadable(bytes);
+      if (!mounted) return false;
+      if (readable == null) {
+        if (!silent) {
+          _showSnack('$name isn\'t an image or PDF SnapSpec can open.',
+              error: true);
+        }
+        return false;
+      }
+      return _addFile(readable, name, silent: silent);
+    }
+  }
+
   Future<void> _pickCamera() async {
     try {
       final file = await _picker.pickImage(
           source: ImageSource.camera, maxWidth: 3000, maxHeight: 3000);
-      if (file != null) _addFile(await file.readAsBytes(), file.name);
+      if (file != null) {
+        await _addFileAsync(await file.readAsBytes(), file.name);
+      }
     } catch (e) {
       _showSnack('Camera error: $e', error: true);
     }
@@ -170,12 +280,14 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         final files =
             await _picker.pickMultiImage(maxWidth: 3000, maxHeight: 3000);
         for (final f in files) {
-          _addFile(await f.readAsBytes(), f.name);
+          await _addFileAsync(await f.readAsBytes(), f.name);
         }
       } else {
         final file = await _picker.pickImage(
             source: ImageSource.gallery, maxWidth: 3000, maxHeight: 3000);
-        if (file != null) _addFile(await file.readAsBytes(), file.name);
+        if (file != null) {
+          await _addFileAsync(await file.readAsBytes(), file.name);
+        }
       }
     } catch (e) {
       _showSnack('Gallery error: $e', error: true);
@@ -186,17 +298,32 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+        allowedExtensions: const [
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+          'webp',
+          'heic',
+          'heif',
+          'gif',
+          'bmp',
+        ],
         allowMultiple: _isPdfSlot,
         withData: true,
       );
       if (result == null) return;
       for (final f in result.files) {
+        if (f.size > FileInputValidator.maxAllowedBytes) {
+          _showSnack('${f.name} is over 25 MB. Pick a smaller file.',
+              error: true);
+          continue;
+        }
         var bytes = f.bytes;
         if (bytes == null && f.path != null) {
           bytes = await File(f.path!).readAsBytes();
         }
-        if (bytes != null) _addFile(bytes, f.name);
+        if (bytes != null) await _addFileAsync(bytes, f.name);
       }
     } catch (e) {
       _showSnack('File picker error: $e', error: true);
@@ -304,6 +431,52 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     }
   }
 
+  Future<void> _previewUpload(int index) async {
+    if (index < 0 || index >= _uploads.length) return;
+    final u = _uploads[index];
+    int pages = 1;
+    if (u.isPdf) {
+      try {
+        pages = await PdfTools.pageCount(u.bytes, name: u.name);
+      } catch (_) {
+        pages = 1;
+      }
+    }
+    if (!mounted) return;
+    await FullscreenPreviewDialog.show(
+      context,
+      title: u.name,
+      bytes: u.bytes,
+      isPdf: u.isPdf,
+      totalPdfPages: pages,
+    );
+  }
+
+  (int, int)? _imageDims(StudioUpload u) {
+    if (u.isPdf) return null;
+    if (u.mime == SupportedDocMime.jpeg) {
+      return ComplianceChecker.jpegDimensions(u.bytes);
+    }
+    if (u.mime == SupportedDocMime.png && u.bytes.length >= 24) {
+      final bd = ByteData.sublistView(u.bytes);
+      final w = bd.getUint32(16);
+      final h = bd.getUint32(20);
+      if (w > 0 && h > 0) return (w, h);
+    }
+    return StudioEditorScreen.parseBmpOrWebpDims(u.bytes);
+  }
+
+  String? get _lowResWarning {
+    if (_isPdfSlot || p.flexibleSize || _uploads.isEmpty) return null;
+    final dims = _imageDims(_uploads.first);
+    if (dims == null) return null;
+    final (w, h) = dims;
+    if (w < p.targetWidthPx || h < p.targetHeightPx) {
+      return 'Your photo ($w×$h px) is smaller than ${p.targetWidthPx}×${p.targetHeightPx} px, so enlarging it may look soft.';
+    }
+    return null;
+  }
+
   Future<void> _editUploadImage(int index) async {
     if (index < 0 || index >= _uploads.length) return;
     final upload = _uploads[index];
@@ -316,6 +489,24 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         lockedAspectRatio: (!_isPdfSlot && !p.flexibleSize)
             ? p.targetWidthPx / p.targetHeightPx
             : null,
+      ),
+    );
+    if (edited == null || !mounted) return;
+    setState(() {
+      _uploads[index] = StudioUpload(edited, upload.name, upload.mime);
+    });
+  }
+
+  Future<void> _organizeUploadPdf(int index) async {
+    if (index < 0 || index >= _uploads.length) return;
+    final upload = _uploads[index];
+    if (!upload.isPdf) return;
+    final edited = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (_) => OrganizePdfScreen(
+          initialFile: PickedFile(upload.bytes, upload.name),
+          returnBytesOnApply: true,
+        ),
       ),
     );
     if (edited == null || !mounted) return;
@@ -625,80 +816,77 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
         title: shortSlotName(p.slotName),
         subtitle: PortalNaming.shortName(p.portalName),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding:
-              const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.lg),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border:
-                Border(top: BorderSide(color: c.border, width: c.borderWidth)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (blocking != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Text(
-                    blocking,
-                    textAlign: TextAlign.center,
-                    style: AppText.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: c.warning,
-                    ),
+      bottomNavigationBar: AdaptiveBottomBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (blocking != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: Text(
+                  blocking,
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: c.warning,
                   ),
-                ),
-              Semantics(
-                button: true,
-                label: 'Fit to portal spec',
-                child: FilledButton(
-                  onPressed: (_processing || blocking != null) ? null : _run,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: c.primary,
-                    foregroundColor: c.onPrimary,
-                    // Keep active solid contrast during processing, and
-                    // muted readable contrast when disabled before upload.
-                    disabledBackgroundColor:
-                        _processing ? c.primary : c.primaryWash,
-                    disabledForegroundColor:
-                        _processing ? c.onPrimary : c.mutedInk,
-                    minimumSize: const Size.fromHeight(54),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: Radii.mdAll,
-                    ),
-                  ),
-                  child: _processing
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: c.onPrimary),
-                            ),
-                            const SizedBox(width: Space.md),
-                            Flexible(
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                child: Text(
-                                  _stage,
-                                  key: ValueKey(_stage),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : Text(
-                          'Fit to portal spec',
-                          style: AppText.bodyStrong
-                              .copyWith(fontWeight: FontWeight.w700),
-                        ),
                 ),
               ),
+            Semantics(
+              button: true,
+              label: 'Fit to portal spec',
+              child: FilledButton(
+                onPressed: (_processing || blocking != null) ? null : _run,
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.primary,
+                  foregroundColor: c.onPrimary,
+                  // Keep active solid contrast during processing, and
+                  // muted readable contrast when disabled before upload.
+                  disabledBackgroundColor:
+                      _processing ? c.primary : c.primaryWash,
+                  disabledForegroundColor:
+                      _processing ? c.onPrimary : c.mutedInk,
+                  minimumSize: const Size.fromHeight(54),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: Radii.mdAll,
+                  ),
+                ),
+                child: _processing
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: c.onPrimary),
+                          ),
+                          const SizedBox(width: Space.md),
+                          Flexible(
+                            child: AnimatedSwitcher(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : AppMotion.fast,
+                              switchInCurve: AppMotion.easeOut,
+                              switchOutCurve: AppMotion.easeOut,
+                              child: Text(
+                                _stage,
+                                key: ValueKey(_stage),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        'Fit to portal spec',
+                        style: AppText.bodyStrong
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
+              ),
+            ),
+            if (!isCompactHeight(context)) ...[
               const SizedBox(height: Space.sm),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -714,13 +902,13 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                 ],
               ),
             ],
-          ),
+          ],
         ),
       ),
-      body: ListView(
+      body: AdaptiveTwoPane(
         padding:
             const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
-        children: [
+        left: [
           SpecCard(preset: p),
           const SizedBox(height: Space.lg),
           _uploads.isEmpty
@@ -733,7 +921,13 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                   onAdd: _showSourceSheet,
                   onReorder: _reorderUpload,
                   onEditImage: _editUploadImage,
+                  onOrganizePdf: _organizeUploadPdf,
+                  onPreview: _previewUpload,
                 ),
+          if (_lowResWarning case final warn?) ...[
+            const SizedBox(height: Space.md),
+            StudioNote(icon: Icons.warning_amber_rounded, text: warn),
+          ],
           if (_isPdfSlot) ...[
             const SizedBox(height: Space.md),
             StudioNote(
@@ -745,8 +939,10 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                       : 'Pages are rebuilt as images to reach the size limit. Text in the PDF will not be selectable afterwards.',
             ),
           ],
+          const SizedBox(height: Space.md),
+        ],
+        right: [
           if (_isPdfSlot && _uploads.any((u) => !u.isPdf)) ...[
-            const SizedBox(height: Space.lg),
             OptionCard(
               children: [
                 SwitchListTile(
@@ -761,10 +957,10 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: Space.md),
           ],
           if (!_isPdfSlot) ...[
-            const SizedBox(height: Space.lg),
-            if (!p.flexibleSize)
+            if (!p.flexibleSize) ...[
               OptionCard(
                 children: [
                   SwitchListTile(
@@ -777,46 +973,58 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                     value: _addSlate,
                     onChanged: (v) => setState(() => _addSlate = v),
                   ),
-                  if (_addSlate)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          Space.lg, 0, Space.lg, Space.lg),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: _nameCtrl,
-                            textCapitalization: TextCapitalization.characters,
-                            decoration: const InputDecoration(
-                              labelText: 'Candidate name',
-                              hintText: 'As printed on your application',
-                              border: OutlineInputBorder(),
+                  AnimatedSize(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : AppMotion.ui,
+                    curve: AppMotion.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: _addSlate
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                Space.lg, 0, Space.lg, Space.lg),
+                            child: Column(
+                              children: [
+                                TextField(
+                                  controller: _nameCtrl,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Candidate name',
+                                    hintText: 'As printed on your application',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                                const SizedBox(height: Space.md),
+                                TextField(
+                                  controller: _dateCtrl,
+                                  keyboardType: TextInputType.datetime,
+                                  decoration: InputDecoration(
+                                    labelText:
+                                        'Date of photograph (DD-MM-YYYY)',
+                                    border: const OutlineInputBorder(),
+                                    suffixIcon: IconButton(
+                                      tooltip: 'Pick date',
+                                      icon: const Icon(
+                                          Icons.calendar_today_outlined),
+                                      onPressed: _pickSlateDate,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: Space.md),
+                                _SlatePreview(
+                                  name: _nameCtrl.text,
+                                  date: _dateCtrl.text,
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: Space.md),
-                          TextField(
-                            controller: _dateCtrl,
-                            keyboardType: TextInputType.datetime,
-                            decoration: InputDecoration(
-                              labelText: 'Date of photograph (DD-MM-YYYY)',
-                              border: const OutlineInputBorder(),
-                              suffixIcon: IconButton(
-                                tooltip: 'Pick date',
-                                icon: const Icon(Icons.calendar_today_outlined),
-                                onPressed: _pickSlateDate,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: Space.md),
-                          _SlatePreview(
-                            name: _nameCtrl.text,
-                            date: _dateCtrl.text,
-                          ),
-                        ],
-                      ),
-                    ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               ),
-            const SizedBox(height: Space.md),
+              const SizedBox(height: Space.md),
+            ],
             OptionCard(
               children: [
                 SwitchListTile(
@@ -832,9 +1040,11 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: Space.lg),
           ],
-          const SizedBox(height: Space.lg),
-          const FreeUsesNote(),
+        ],
+        footer: const [
+          FreeUsesNote(),
         ],
       ),
     );
@@ -1088,27 +1298,96 @@ class _StudioCropDialogState extends State<_StudioCropDialog> {
     });
   }
 
-  void _resizeBottomRight(Offset delta, double boxW, double boxH) {
+  void _resizeCorner(
+    Alignment corner,
+    Offset delta,
+    double boxW,
+    double boxH,
+  ) {
     const minSide = 0.15;
     final target = widget.lockedAspectRatio;
-    double nextW =
-        (_crop.width + delta.dx / boxW).clamp(minSide, 1.0 - _crop.left);
+    final normRatio = (target != null && _imgW > 0 && _imgH > 0)
+        ? target / (_imgW / _imgH)
+        : null;
+    final dx = delta.dx / boxW;
+    final dy = delta.dy / boxH;
+
+    final fixedRight =
+        corner == Alignment.topLeft || corner == Alignment.bottomLeft;
+    final fixedBottom =
+        corner == Alignment.topLeft || corner == Alignment.topRight;
+
+    final anchorX = fixedRight ? _crop.right : _crop.left;
+    final anchorY = fixedBottom ? _crop.bottom : _crop.top;
+    final maxW = fixedRight ? anchorX : 1.0 - anchorX;
+    final maxH = fixedBottom ? anchorY : 1.0 - anchorY;
+
+    double nextW = (_crop.width + (fixedRight ? -dx : dx)).clamp(minSide, maxW);
     double nextH =
-        (_crop.height + delta.dy / boxH).clamp(minSide, 1.0 - _crop.top);
-    if (target != null && _imgW > 0 && _imgH > 0) {
-      final normRatio = target / (_imgW / _imgH);
-      nextH = (nextW / normRatio).clamp(minSide, 1.0 - _crop.top);
-      nextW = (nextH * normRatio).clamp(minSide, 1.0 - _crop.left);
+        (_crop.height + (fixedBottom ? -dy : dy)).clamp(minSide, maxH);
+
+    if (normRatio != null) {
+      nextH = (nextW / normRatio).clamp(minSide, maxH);
+      nextW = (nextH * normRatio).clamp(minSide, maxW);
       nextH = nextW / normRatio;
     }
+
+    final left =
+        fixedRight ? (anchorX - nextW).clamp(0.0, 1.0 - minSide) : anchorX;
+    final top =
+        fixedBottom ? (anchorY - nextH).clamp(0.0, 1.0 - minSide) : anchorY;
+
     setState(() {
-      _crop = Rect.fromLTWH(_crop.left, _crop.top, nextW, nextH);
+      _crop = Rect.fromLTWH(left, top, nextW, nextH);
     });
   }
+
+  Widget _cornerHandle(
+    AppColors c, {
+    required double left,
+    required double top,
+    required Alignment corner,
+    required String label,
+    required double dispW,
+    required double dispH,
+  }) =>
+      Positioned(
+        left: left - 24,
+        top: top - 24,
+        width: 48,
+        height: 48,
+        child: Semantics(
+          label: label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanUpdate: (d) => _resizeCorner(corner, d.delta, dispW, dispH),
+            child: Center(
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: c.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c.onPrimary, width: 2.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final cropPxW = (_crop.width * _imgW).round();
+    final cropPxH = (_crop.height * _imgH).round();
     return Dialog.fullscreen(
       backgroundColor: c.canvas,
       child: SafeArea(
@@ -1167,6 +1446,7 @@ class _StudioCropDialogState extends State<_StudioCropDialog> {
                               width: dispW,
                               height: dispH,
                               child: Stack(
+                                clipBehavior: Clip.none,
                                 fit: StackFit.expand,
                                 children: [
                                   Image.memory(
@@ -1174,44 +1454,59 @@ class _StudioCropDialogState extends State<_StudioCropDialog> {
                                     fit: BoxFit.fill,
                                     gaplessPlayback: true,
                                   ),
-                                  Positioned.fromRect(
-                                    rect: rectPx,
-                                    child: GestureDetector(
-                                      onPanUpdate: (d) =>
-                                          _panCrop(d.delta, dispW, dispH),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: c.primary, width: 2.5),
-                                          color: c.primaryWash.withAlpha(40),
-                                        ),
-                                        child: Align(
-                                          alignment: Alignment.bottomRight,
-                                          child: GestureDetector(
-                                            onPanUpdate: (d) =>
-                                                _resizeBottomRight(
-                                                    d.delta, dispW, dispH),
-                                            child: Container(
-                                              width: 32,
-                                              height: 32,
-                                              decoration: BoxDecoration(
-                                                color: c.primary,
-                                                borderRadius:
-                                                    const BorderRadius.only(
-                                                  topLeft:
-                                                      Radius.circular(Radii.sm),
-                                                ),
-                                              ),
-                                              child: Icon(
-                                                Icons.open_in_full,
-                                                size: 16,
-                                                color: c.onPrimary,
-                                              ),
-                                            ),
-                                          ),
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: CustomPaint(
+                                        painter: _CropOverlayPainter(
+                                          cropRect: rectPx,
+                                          borderColor: c.primary,
                                         ),
                                       ),
                                     ),
+                                  ),
+                                  Positioned.fromRect(
+                                    rect: rectPx,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.translucent,
+                                      onPanUpdate: (d) =>
+                                          _panCrop(d.delta, dispW, dispH),
+                                    ),
+                                  ),
+                                  _cornerHandle(
+                                    c,
+                                    left: rectPx.left,
+                                    top: rectPx.top,
+                                    corner: Alignment.topLeft,
+                                    label: 'Top left crop corner',
+                                    dispW: dispW,
+                                    dispH: dispH,
+                                  ),
+                                  _cornerHandle(
+                                    c,
+                                    left: rectPx.right,
+                                    top: rectPx.top,
+                                    corner: Alignment.topRight,
+                                    label: 'Top right crop corner',
+                                    dispW: dispW,
+                                    dispH: dispH,
+                                  ),
+                                  _cornerHandle(
+                                    c,
+                                    left: rectPx.left,
+                                    top: rectPx.bottom,
+                                    corner: Alignment.bottomLeft,
+                                    label: 'Bottom left crop corner',
+                                    dispW: dispW,
+                                    dispH: dispH,
+                                  ),
+                                  _cornerHandle(
+                                    c,
+                                    left: rectPx.right,
+                                    top: rectPx.bottom,
+                                    corner: Alignment.bottomRight,
+                                    label: 'Bottom right crop corner',
+                                    dispW: dispW,
+                                    dispH: dispH,
                                   ),
                                 ],
                               ),
@@ -1221,8 +1516,18 @@ class _StudioCropDialogState extends State<_StudioCropDialog> {
                       ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(Space.lg),
+            if (_working != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.xs),
+                child: Text(
+                  '$cropPxW × $cropPxH px selected',
+                  style: AppText.caption.copyWith(
+                    color: c.mutedInk,
+                    fontFeatures: AppType.numbers.fontFeatures,
+                  ),
+                ),
+              ),
+            AdaptiveBottomBar(
               child: Row(
                 children: [
                   OutlinedButton(
@@ -1256,4 +1561,46 @@ class _StudioCropDialogState extends State<_StudioCropDialog> {
       ),
     );
   }
+}
+
+class _CropOverlayPainter extends CustomPainter {
+  final Rect cropRect;
+  final Color borderColor;
+
+  _CropOverlayPainter({required this.cropRect, required this.borderColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final full = Path()..addRect(Offset.zero & size);
+    final hole = Path()..addRect(cropRect);
+    final scrim = Path.combine(PathOperation.difference, full, hole);
+    canvas.drawPath(
+      scrim,
+      Paint()..color = Colors.black.withValues(alpha: 0.52),
+    );
+
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (var i = 1; i <= 2; i++) {
+      final dx = cropRect.left + cropRect.width * (i / 3);
+      final dy = cropRect.top + cropRect.height * (i / 3);
+      canvas.drawLine(
+          Offset(dx, cropRect.top), Offset(dx, cropRect.bottom), gridPaint);
+      canvas.drawLine(
+          Offset(cropRect.left, dy), Offset(cropRect.right, dy), gridPaint);
+    }
+
+    canvas.drawRect(
+      cropRect,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CropOverlayPainter old) =>
+      old.cropRect != cropRect || old.borderColor != borderColor;
 }

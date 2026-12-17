@@ -378,9 +378,11 @@ class _GuideEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final maxPreviewH =
+        (MediaQuery.sizeOf(context).height * 0.48).clamp(220.0, 420.0);
     return LayoutBuilder(builder: (context, box) {
       final maxW = box.maxWidth;
-      final scale = math.min(maxW / imageWidth, 420 / imageHeight);
+      final scale = math.min(maxW / imageWidth, maxPreviewH / imageHeight);
       final w = imageWidth * scale, h = imageHeight * scale;
       double toImg(double v) => v / scale;
 

@@ -10,6 +10,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
+import '../../core/widgets/responsive_layout.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/portal_group.dart';
@@ -17,6 +18,7 @@ import '../../models/portal_preset.dart';
 import '../portal/portal_screen.dart';
 import '../studio_editor/studio_editor_screen.dart';
 import '../tools/tools_screen.dart';
+import 'custom_preset_dialog.dart';
 
 /// Search & browse every preset (opened from the home search bar or a
 /// category row).
@@ -77,6 +79,18 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
     });
   }
 
+  Future<void> _createCustomPreset() async {
+    final created = await CustomPresetDialog.show(context);
+    if (created == null || !mounted) return;
+    final repo = ref.read(documentRepositoryProvider);
+    repo.upsertCustomPreset(created);
+    setState(() {
+      _selectedCategory = 'All';
+      _searchCtrl.text = created.portalName;
+      _searchQuery = created.portalName;
+    });
+  }
+
   Future<void> _initCatalog() async {
     final repo = ref.read(documentRepositoryProvider);
     if (!repo.isSeeded) {
@@ -131,146 +145,198 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
       backgroundColor: c.canvas,
       appBar: SnapAppBar(
         title: widget.pickTitle ?? l10n?.findYourPortal ?? 'Search',
+        actions: [
+          if (widget.onPick == null)
+            IconButton(
+              tooltip: 'Create custom spec',
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: _createCustomPreset,
+            ),
+        ],
       ),
       bottomNavigationBar:
           (keyboardOpen || widget.onPick != null) ? null : const AdBannerSlot(),
-      body: Column(
-        children: [
-          if (widget.pickMessage != null)
+      body: AdaptiveCenter(
+        child: Column(
+          children: [
+            if (widget.pickMessage != null)
+              Padding(
+                padding:
+                    const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
+                child: Text(
+                  widget.pickMessage!,
+                  style: AppText.body.copyWith(color: c.mutedInk),
+                ),
+              ),
             Padding(
-              padding:
-                  const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
-              child: Text(
-                widget.pickMessage!,
-                style: AppText.body.copyWith(color: c.mutedInk),
+              padding: const EdgeInsets.fromLTRB(
+                  Space.lg, Space.xs, Space.lg, Space.sm),
+              child: TextField(
+                controller: _searchCtrl,
+                autofocus: widget.autofocus,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l10n?.searchExamOrId ?? 'Search exam or ID',
+                  prefixIcon: Icon(Icons.search, color: c.primary),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          icon: Icon(Icons.clear, color: c.mutedInk),
+                          onPressed: _clearSearch,
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: c.surface,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: Space.lg, vertical: Space.md),
+                  border: OutlineInputBorder(
+                    borderRadius: Radii.pillAll,
+                    borderSide:
+                        BorderSide(color: c.border, width: c.borderWidth),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: Radii.pillAll,
+                    borderSide:
+                        BorderSide(color: c.border, width: c.borderWidth),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: Radii.pillAll,
+                    borderSide: BorderSide(color: c.primary, width: 2),
+                  ),
+                ),
+                onChanged: (value) => setState(() => _searchQuery = value),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-                Space.lg, Space.xs, Space.lg, Space.sm),
-            child: TextField(
-              controller: _searchCtrl,
-              autofocus: widget.autofocus,
-              decoration: InputDecoration(
-                hintText: l10n?.searchExamOrId ?? 'Search exam or ID',
-                prefixIcon: Icon(Icons.search, color: c.primary),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        tooltip: 'Clear search',
-                        icon: Icon(Icons.clear, color: c.mutedInk),
-                        onPressed: _clearSearch,
-                      )
-                    : null,
-                filled: true,
-                fillColor: c.surface,
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: Space.lg, vertical: Space.md),
-                border: OutlineInputBorder(
-                  borderRadius: Radii.pillAll,
-                  borderSide: BorderSide(color: c.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: Radii.pillAll,
-                  borderSide: BorderSide(color: c.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: Radii.pillAll,
-                  borderSide: BorderSide(color: c.primary, width: 1.5),
-                ),
-              ),
-              onChanged: (value) => setState(() => _searchQuery = value),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-            child: Row(
-              children: [
-                for (final cat in _categories)
-                  Padding(
-                    padding: const EdgeInsets.only(right: Space.sm),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: ChoiceChip(
-                        label: Text(cat == 'All'
-                            ? 'All'
-                            : PortalNaming.categoryLabel(cat)),
-                        selected: _selectedCategory == cat,
-                        showCheckmark: false,
-                        selectedColor: c.primary,
-                        backgroundColor: c.surface,
-                        labelStyle: AppText.bodyStrong.copyWith(
-                          color: _selectedCategory == cat
-                              ? c.onPrimary
-                              : c.mutedInk,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+              child: Row(
+                children: [
+                  for (final cat in _categories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: Space.sm),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: ChoiceChip(
+                          label: Text(cat == 'All'
+                              ? 'All'
+                              : PortalNaming.categoryLabel(cat)),
+                          selected: _selectedCategory == cat,
+                          showCheckmark: false,
+                          selectedColor: c.primary,
+                          backgroundColor: c.surface,
+                          labelStyle: AppText.bodyStrong.copyWith(
+                            color: _selectedCategory == cat
+                                ? c.onPrimary
+                                : c.mutedInk,
+                          ),
+                          side: BorderSide(
+                            color:
+                                _selectedCategory == cat ? c.primary : c.border,
+                            width: c.borderWidth,
+                          ),
+                          onSelected: (_) =>
+                              setState(() => _selectedCategory = cat),
                         ),
-                        side: BorderSide(
-                          color:
-                              _selectedCategory == cat ? c.primary : c.border,
-                        ),
-                        onSelected: (_) =>
-                            setState(() => _selectedCategory = cat),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: !_loaded
-                ? const ListSkeleton()
-                : presets.isEmpty && tools.isEmpty
-                    ? EmptyState(
-                        icon: Icons.search_off_rounded,
-                        title: _searchQuery.trim().isEmpty
-                            ? 'Nothing matches'
-                            : 'No match for “${_searchQuery.trim()}”',
-                        message:
-                            'Try a tool (merge, sign, passport) or a form name (e.g. SSC CGL).',
-                        actionLabel: 'Clear search',
-                        onAction: _clearSearch,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                            Space.lg, Space.sm, Space.lg, Space.xxl),
-                        itemCount: tools.length + presets.length,
-                        itemBuilder: (context, index) {
-                          if (index < tools.length) {
-                            final t = tools[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: Space.sm),
-                              child: Material(
-                                color: c.surface,
-                                borderRadius: Radii.mdAll,
-                                child: InkWell(
+            if (_loaded && (tools.isNotEmpty || presets.isNotEmpty))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    Space.lg, Space.xs, Space.lg, Space.xs),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${tools.length + presets.length} ${tools.length + presets.length == 1 ? 'result' : 'results'}',
+                    style: AppText.caption.copyWith(
+                      color: c.mutedInk,
+                      fontFeatures: AppType.numbers.fontFeatures,
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: !_loaded
+                  ? const ListSkeleton()
+                  : presets.isEmpty && tools.isEmpty
+                      ? SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              EmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: _searchQuery.trim().isEmpty
+                                    ? 'Nothing matches'
+                                    : 'No match for “${_searchQuery.trim()}”',
+                                message:
+                                    'Try a tool (merge, sign, passport) or a form name (e.g. SSC CGL).',
+                                actionLabel: 'Clear search',
+                                onAction: _clearSearch,
+                              ),
+                              if (widget.onPick == null) ...[
+                                const SizedBox(height: Space.sm),
+                                TextButton.icon(
+                                  onPressed: _createCustomPreset,
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('Create custom spec'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                              Space.lg, Space.sm, Space.lg, Space.xxl),
+                          itemCount: tools.length + presets.length,
+                          itemBuilder: (context, index) {
+                            if (index < tools.length) {
+                              final t = tools[index];
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.only(bottom: Space.sm),
+                                child: Material(
+                                  color: c.surface,
                                   borderRadius: Radii.mdAll,
-                                  onTap: () => t.open(context),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: Radii.mdAll,
-                                      border: c.cardBorder(),
-                                    ),
-                                    child: ListTile(
-                                      leading: Icon(t.icon, color: c.primary),
-                                      title: Text(t.title),
-                                      subtitle: Text(t.subtitle),
-                                      trailing: const Icon(Icons.chevron_right),
+                                  child: InkWell(
+                                    borderRadius: Radii.mdAll,
+                                    onTap: () => t.open(context),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: Radii.mdAll,
+                                        border: c.cardBorder(),
+                                      ),
+                                      child: ListTile(
+                                        leading: Icon(t.icon, color: c.primary),
+                                        title: Text(t.title),
+                                        subtitle: Text(t.subtitle),
+                                        trailing:
+                                            const Icon(Icons.chevron_right),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              );
+                            }
+                            final p = presets[index - tools.length];
+                            return _PresetRow(
+                              preset: p,
+                              onPick: widget.onPick,
+                              portalSlotCount: slotCounts[p.portalName] ?? 1,
+                              onDeleteCustom:
+                                  DocumentRepository.isCustomPreset(p.presetId)
+                                      ? () => ref
+                                          .read(documentRepositoryProvider)
+                                          .deleteCustomPreset(p.presetId)
+                                      : null,
                             );
-                          }
-                          final p = presets[index - tools.length];
-                          return _PresetRow(
-                            preset: p,
-                            onPick: widget.onPick,
-                            portalSlotCount: slotCounts[p.portalName] ?? 1,
-                          );
-                        },
-                      ),
-          ),
-        ],
+                          },
+                        ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -280,11 +346,13 @@ class _PresetRow extends StatelessWidget {
   final PortalPreset preset;
   final int portalSlotCount;
   final void Function(PortalPreset preset)? onPick;
+  final VoidCallback? onDeleteCustom;
 
   const _PresetRow({
     required this.preset,
     required this.portalSlotCount,
     this.onPick,
+    this.onDeleteCustom,
   });
 
   @override
@@ -348,17 +416,34 @@ class _PresetRow extends StatelessWidget {
                         style: AppText.bodyStrong.copyWith(color: c.ink),
                       ),
                       const SizedBox(height: Space.xs),
-                      Text(
-                        spec,
-                        style: AppText.caption.copyWith(
-                          color: c.mutedInk,
-                          fontFeatures: AppType.numbers.fontFeatures,
-                        ),
+                      Row(
+                        children: [
+                          if (p.isVerified) ...[
+                            Icon(Icons.verified_outlined,
+                                size: 14, color: c.verified),
+                            const SizedBox(width: Space.xs),
+                          ],
+                          Expanded(
+                            child: Text(
+                              spec,
+                              style: AppText.caption.copyWith(
+                                color: c.mutedInk,
+                                fontFeatures: AppType.numbers.fontFeatures,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                if (portalSlotCount > 1 && onPick == null)
+                if (onDeleteCustom != null && onPick == null)
+                  IconButton(
+                    tooltip: 'Delete custom spec',
+                    icon: Icon(Icons.delete_outline, color: c.danger),
+                    onPressed: onDeleteCustom,
+                  )
+                else if (portalSlotCount > 1 && onPick == null)
                   IconButton(
                     tooltip: 'All $portalSlotCount documents for this portal',
                     icon: Icon(Icons.checklist_rounded, color: c.primary),

@@ -2,6 +2,17 @@ import 'package:flutter/material.dart';
 
 import 'app_palette.dart';
 
+/// Responsive layout thresholds and container widths (dp).
+abstract final class AppBreakpoints {
+  static const double mediumMin = 600;
+  static const double expandedMin = 840;
+  static const double compactHeightMax = 500;
+  static const double maxContentWidth = 840;
+  static const double maxWideLayoutWidth = 1080;
+  static const double maxFormWidth = 680;
+  static const double maxBarWidth = 680;
+}
+
 /// Consistent spacing scale (dp).
 abstract final class Space {
   static const double xs = 4;
@@ -101,4 +112,17 @@ abstract final class AppText {
     labelLarge: bodyStrong,
     bodySmall: caption,
   );
+}
+
+/// Shared motion curves and duration tokens calibrated for crisp, interruptible
+/// native Android transitions without ease-in lag or unbounded overshoot.
+abstract final class AppMotion {
+  static const Curve easeOut = Cubic(0.23, 1.0, 0.32, 1.0);
+  static const Curve easeInOut = Cubic(0.77, 0.0, 0.175, 1.0);
+  static const Duration fast = Duration(milliseconds: 150);
+  static const Duration ui = Duration(milliseconds: 220);
+  static const Duration modal = Duration(milliseconds: 280);
+  static const Duration pressDown = Duration(milliseconds: 120);
+  static const Duration pressUp = Duration(milliseconds: 180);
+  static const Duration ring = Duration(milliseconds: 650);
 }

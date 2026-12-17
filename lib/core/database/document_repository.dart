@@ -34,6 +34,7 @@ class DocumentRepository extends ChangeNotifier {
   bool get vaultLoaded => _vaultLoaded;
 
   final List<PortalPreset> _presets = [];
+  final List<PortalPreset> _customPresets = [];
   final Map<String, PortalPreset> _presetsById = {};
   List<PortalGroup>? _groupedPortals;
   final List<DocumentRecord> _documents = [];
@@ -60,13 +61,86 @@ class DocumentRepository extends ChangeNotifier {
   int _setPresets(List<PortalPreset> parsed) {
     _presets
       ..clear()
-      ..addAll(parsed);
+      ..addAll(_customPresets)
+      ..addAll(parsed.where((p) => !isCustomPreset(p.presetId)));
     _presetsById
       ..clear()
-      ..addEntries(parsed.map((p) => MapEntry(p.presetId, p)));
+      ..addEntries(_presets.map((p) => MapEntry(p.presetId, p)));
     _groupedPortals = null;
     return _presets.length;
   }
+
+  static bool isCustomPreset(String presetId) => presetId.startsWith('custom_');
+
+  List<PortalPreset> get customPresets => List.unmodifiable(_customPresets);
+
+  void upsertCustomPreset(PortalPreset preset) {
+    final normalized = preset.presetId.startsWith('custom_')
+        ? preset
+        : PortalPreset(
+            presetId: 'custom_${preset.presetId}',
+            category: preset.category,
+            portalName: preset.portalName,
+            slotName: preset.slotName,
+            docFormat: preset.docFormat,
+            targetWidthPx: preset.targetWidthPx,
+            targetHeightPx: preset.targetHeightPx,
+            targetDpi: preset.targetDpi,
+            minSizeKb: preset.minSizeKb,
+            maxSizeKb: preset.maxSizeKb,
+            requiresNameDopSlate: preset.requiresNameDopSlate,
+            requiresWhiteBgClean: preset.requiresWhiteBgClean,
+          );
+    _customPresets.removeWhere((p) => p.presetId == normalized.presetId);
+    _customPresets.insert(0, normalized);
+    _presets.removeWhere((p) => p.presetId == normalized.presetId);
+    _presets.insert(0, normalized);
+    _presetsById[normalized.presetId] = normalized;
+    _groupedPortals = null;
+    notifyListeners();
+  }
+
+  bool deleteCustomPreset(String presetId) {
+    if (!isCustomPreset(presetId)) return false;
+    final removed = _customPresets.any((p) => p.presetId == presetId);
+    _customPresets.removeWhere((p) => p.presetId == presetId);
+    _presets.removeWhere((p) => p.presetId == presetId);
+    _presetsById.remove(presetId);
+    _groupedPortals = null;
+    if (removed) notifyListeners();
+    return removed;
+  }
+
+  void loadCustomPresetsFromJson(Object? raw) {
+    if (raw is! List) return;
+    final parsed = <PortalPreset>[];
+    for (final item in raw) {
+      if (item is Map<String, dynamic>) {
+        try {
+          parsed.add(PortalPreset.fromJson(item));
+        } catch (_) {}
+      } else if (item is Map) {
+        try {
+          parsed.add(PortalPreset.fromJson(Map<String, dynamic>.from(item)));
+        } catch (_) {}
+      }
+    }
+    if (parsed.isEmpty) return;
+    _customPresets
+      ..clear()
+      ..addAll(parsed);
+    final existingIds = {for (final p in _customPresets) p.presetId};
+    _presets.removeWhere((p) => existingIds.contains(p.presetId));
+    _presets.insertAll(0, _customPresets);
+    for (final p in _customPresets) {
+      _presetsById[p.presetId] = p;
+    }
+    _groupedPortals = null;
+    notifyListeners();
+  }
+
+  List<Map<String, dynamic>> exportCustomPresetsJson() =>
+      [for (final p in _customPresets) p.toJson()];
 
   /// Fast case-insensitive search across portal name, slot name, and category
   List<PortalPreset> searchPresets({String query = '', String? category}) {
@@ -166,6 +240,16 @@ class DocumentRepository extends ChangeNotifier {
     final i = _versions.indexWhere((v) => v.versionId == versionId);
     if (i < 0 || _versions[i].exportUnlocked) return;
     _versions[i] = _versions[i].copyWith(exportUnlocked: true);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> renameDocument(String documentId, String newTitle) async {
+    final trimmed = newTitle.trim();
+    if (trimmed.isEmpty) return;
+    final i = _documents.indexWhere((d) => d.documentId == documentId);
+    if (i < 0 || _documents[i].title == trimmed) return;
+    _documents[i] = _documents[i].copyWith(title: trimmed);
     await _persist();
     notifyListeners();
   }

@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/security/file_validator.dart';
 import '../../core/share_intake.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/update/app_update_service.dart';
 import '../../models/input_file.dart';
 import '../home_search/home_search_screen.dart';
 import '../quick_tools/quick_tool_screen.dart';
 import '../studio_editor/studio_editor_screen.dart';
 
+import '../../core/widgets/responsive_layout.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_screen.dart';
 import '../tools/images_to_pdf_screen.dart';
@@ -23,23 +26,44 @@ import 'home_screen.dart';
 
 /// Root of the app: Home, Tools, Vault and Settings behind a bottom
 /// navigation bar.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell>
+    with WidgetsBindingObserver {
   int _index = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     ShareIntake.listen(_onShared);
     ShareIntake.initial().then((files) {
       if (files.isNotEmpty) _onShared(files);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateCoordinator.checkAndPrompt(context, ref);
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      AppUpdateCoordinator.checkAndPrompt(context, ref);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    AppUpdateCoordinator.disposeListener();
+    super.dispose();
   }
 
   /// A file arrived from another app: let the user choose between fitting for
@@ -248,44 +272,111 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final c = AppColors.of(context);
+    final widthClass = windowWidthClassOf(context);
+    final useRail = widthClass != WindowWidthClass.compact;
+
+    final homeLabel = l10n?.navHome ?? 'Home';
+    const toolsLabel = 'Tools';
+    final vaultLabel = l10n?.navVault ?? 'Vault';
+    final settingsLabel = l10n?.navSettings ?? 'Settings';
+
+    final body = IndexedStack(
+      index: _index,
+      children: [
+        HomeScreen(
+          onOpenVault: () => setState(() => _index = 2),
+          onOpenTools: () => setState(() => _index = 1),
+        ),
+        ToolsScreen(isActive: _index == 1),
+        VaultHistoryScreen(onGoHome: () => setState(() => _index = 0)),
+        const SettingsScreen(),
+      ],
+    );
+
+    if (useRail) {
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _index,
+              onDestinationSelected: (i) => setState(() => _index = i),
+              labelType: NavigationRailLabelType.all,
+              leading: Padding(
+                padding: const EdgeInsets.only(top: Space.md, bottom: Space.lg),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: c.primaryWash,
+                    borderRadius: Radii.smAll,
+                    border: c.highContrast ? c.cardBorder(c.primary) : null,
+                  ),
+                  child: Icon(Icons.crop_free, color: c.primary, size: 22),
+                ),
+              ),
+              destinations: [
+                NavigationRailDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home),
+                  label: Text(homeLabel),
+                ),
+                const NavigationRailDestination(
+                  icon: Icon(Icons.handyman_outlined),
+                  selectedIcon: Icon(Icons.handyman),
+                  label: Text(toolsLabel),
+                ),
+                NavigationRailDestination(
+                  icon: const Icon(Icons.folder_special_outlined),
+                  selectedIcon: const Icon(Icons.folder_special),
+                  label: Text(vaultLabel),
+                ),
+                NavigationRailDestination(
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: Text(settingsLabel),
+                ),
+              ],
+            ),
+            VerticalDivider(
+                width: 1, thickness: c.borderWidth, color: c.border),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    final width = MediaQuery.sizeOf(context).width;
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          HomeScreen(
-            onOpenVault: () => setState(() => _index = 2),
-            onOpenTools: () => setState(() => _index = 1),
-          ),
-          ToolsScreen(isActive: _index == 1),
-          VaultHistoryScreen(onGoHome: () => setState(() => _index = 0)),
-          const SettingsScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l10n?.navHome ?? 'Home',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.handyman_outlined),
-            selectedIcon: Icon(Icons.handyman),
-            label: 'Tools',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.folder_special_outlined),
-            selectedIcon: const Icon(Icons.folder_special),
-            label: l10n?.navVault ?? 'Vault',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: l10n?.navSettings ?? 'Settings',
-          ),
-        ],
+      body: body,
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: width < 360 ? 1.0 : 1.25,
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: homeLabel,
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.handyman_outlined),
+              selectedIcon: Icon(Icons.handyman),
+              label: toolsLabel,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.folder_special_outlined),
+              selectedIcon: const Icon(Icons.folder_special),
+              label: vaultLabel,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings),
+              label: settingsLabel,
+            ),
+          ],
+        ),
       ),
     );
   }

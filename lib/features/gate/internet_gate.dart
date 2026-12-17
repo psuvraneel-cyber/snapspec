@@ -116,6 +116,7 @@ class _InternetGateState extends ConsumerState<InternetGate>
     ref.listen<bool>(settingsRestoredProvider, (_, restored) {
       if (restored) _maybeStartAds();
     });
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Stack(
       children: [
         widget.child,
@@ -123,9 +124,9 @@ class _InternetGateState extends ConsumerState<InternetGate>
           child: IgnorePointer(
             ignoring: !_booting,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
+              duration: reduceMotion ? AppMotion.fast : AppMotion.ui,
+              switchInCurve: AppMotion.easeOut,
+              switchOutCurve: AppMotion.easeOut,
               child: _booting
                   ? const BootScreen(key: ValueKey('boot'))
                   : const SizedBox.shrink(key: ValueKey('none')),
@@ -163,44 +164,49 @@ class BootScreen extends StatelessWidget {
                 height: 150,
                 filterQuality: FilterQuality.medium,
               ),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 500),
-                curve: Curves.easeOut,
-                builder: (context, t, child) => Opacity(
-                  opacity: t,
-                  child: Transform.translate(
-                    offset: Offset(0, 8 * (1 - t)),
-                    child: child,
+              Builder(builder: (context) {
+                final reduceMotion = MediaQuery.disableAnimationsOf(context);
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: reduceMotion ? AppMotion.fast : AppMotion.modal,
+                  curve: AppMotion.easeOut,
+                  builder: (context, t, child) => Opacity(
+                    opacity: t,
+                    child: reduceMotion
+                        ? child
+                        : Transform.translate(
+                            offset: Offset(0, 8 * (1 - t)),
+                            child: child,
+                          ),
                   ),
-                ),
-                child: Column(
-                  children: [
-                    const SizedBox(height: Space.xl),
-                    Text(
-                      'SnapSpec',
-                      style: AppText.display.copyWith(color: Colors.white),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      'Private PDF & photo tools',
-                      style: AppText.body.copyWith(color: splashSubtitle),
-                    ),
-                    const SizedBox(height: Space.xxl),
-                    const SizedBox(
-                      width: 120,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.all(Radius.circular(4)),
-                        child: LinearProgressIndicator(
-                          minHeight: 3,
-                          color: Colors.white,
-                          backgroundColor: splashTrack,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: Space.xl),
+                      Text(
+                        'SnapSpec',
+                        style: AppText.display.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        'Private PDF & photo tools',
+                        style: AppText.body.copyWith(color: splashSubtitle),
+                      ),
+                      const SizedBox(height: Space.xxl),
+                      const SizedBox(
+                        width: 120,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.all(Radius.circular(4)),
+                          child: LinearProgressIndicator(
+                            minHeight: 3,
+                            color: Colors.white,
+                            backgroundColor: splashTrack,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                    ],
+                  ),
+                );
+              }),
             ],
           ),
         ),

@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/fullscreen_preview.dart';
 import 'tool_output_screen.dart';
 import '../../core/monetization/tool_tier.dart';
 import '../pro/job_gate.dart';
@@ -12,7 +15,16 @@ import 'widgets/tool_common.dart';
 class OrganizePdfScreen extends StatefulWidget {
   /// Starts with this PDF loaded (share intake and tests).
   final PickedFile? initialFile;
-  const OrganizePdfScreen({super.key, this.initialFile});
+
+  /// When true, tapping Save returns the arranged PDF bytes to the caller via
+  /// `Navigator.pop` instead of opening [ToolOutputScreen].
+  final bool returnBytesOnApply;
+
+  const OrganizePdfScreen({
+    super.key,
+    this.initialFile,
+    this.returnBytesOnApply = false,
+  });
 
   @override
   State<OrganizePdfScreen> createState() => _OrganizePdfScreenState();
@@ -85,53 +97,14 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
   Future<void> _previewPage(_OrgItem item) async {
     final f = _file;
     if (f == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        final c = AppColors.of(ctx);
-        return Dialog.fullscreen(
-          backgroundColor: c.canvas,
-          child: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Space.md, vertical: Space.sm),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Original page ${item.edit.sourceIndex + 1}',
-                          style: AppText.section.copyWith(color: c.ink),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Close preview',
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: Icon(Icons.close, color: c.ink),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: InteractiveViewer(
-                    minScale: 1,
-                    maxScale: 5,
-                    child: Center(
-                      child: PdfPageThumb(
-                        pdf: f.bytes,
-                        page: item.edit.sourceIndex,
-                        quarterTurns: item.edit.quarterTurns,
-                        maxSide: 900,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    await FullscreenPreviewDialog.show(
+      context,
+      title: 'Original page ${item.edit.sourceIndex + 1}',
+      bytes: f.bytes,
+      isPdf: true,
+      initialPage: item.edit.sourceIndex,
+      totalPdfPages: _original,
+      quarterTurns: item.edit.quarterTurns,
     );
   }
 
@@ -155,10 +128,15 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
     try {
       final out =
           await PdfTools.organize(f.bytes, [for (final x in _items) x.edit]);
+      if (!mounted) return;
+      if (widget.returnBytesOnApply) {
+        pass.end();
+        Navigator.of(context).pop<Uint8List>(out);
+        return;
+      }
       final base = f.name.toLowerCase().endsWith('.pdf')
           ? f.name.substring(0, f.name.length - 4)
           : f.name;
-      if (!mounted) return;
       await pass.deliver(
         context,
         (_) => ToolOutputScreen(
@@ -189,7 +167,7 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
     final f = _file;
     return ToolScaffold(
       title: 'Organise pages',
-      primaryLabel: 'Save PDF',
+      primaryLabel: widget.returnBytesOnApply ? 'Apply changes' : 'Save PDF',
       onPrimary: f != null && _items.isNotEmpty && _changed ? _save : null,
       busy: _busy,
       busyLabel: 'Saving…',
@@ -208,28 +186,35 @@ class _OrganizePdfScreenState extends State<OrganizePdfScreen> {
           )
         else ...[
           ToolCard(children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${_items.length} of $_original pages kept'),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: _changed
-                        ? () => setState(() {
-                              _nextId = 0;
-                              _items = [
-                                for (var i = 0; i < _original; i++)
-                                  _OrgItem(_nextId++, PageEdit(i))
-                              ];
-                            })
-                        : null,
-                    child: const Text('Reset'),
-                  ),
-                  TextButton(onPressed: _pick, child: const Text('Change')),
-                ],
-              ),
+            Text(
+              f.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.bodyStrong.copyWith(color: c.ink),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${_items.length} of $_original pages kept',
+              style: AppText.caption.copyWith(color: c.mutedInk),
+            ),
+            const SizedBox(height: Space.xs),
+            Wrap(
+              spacing: Space.xs,
+              children: [
+                TextButton(
+                  onPressed: _changed
+                      ? () => setState(() {
+                            _nextId = 0;
+                            _items = [
+                              for (var i = 0; i < _original; i++)
+                                _OrgItem(_nextId++, PageEdit(i))
+                            ];
+                          })
+                      : null,
+                  child: const Text('Reset'),
+                ),
+                TextButton(onPressed: _pick, child: const Text('Change')),
+              ],
             ),
           ]),
           Text('Tap thumbnail to inspect. Drag handle to reorder.',
