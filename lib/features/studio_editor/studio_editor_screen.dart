@@ -31,7 +31,8 @@ import '../pro/pro_widgets.dart';
 import '../tools/organize_pdf_screen.dart';
 import '../tools/split_pdf_screen.dart';
 import '../tools/unlock_pdf_screen.dart';
-import '../tools/widgets/tool_common.dart' show PickedFile;
+import '../tools/widgets/tool_common.dart'
+    show PickedFile, confirmDiscardChanges;
 import '../verification_report/verification_report_screen.dart';
 import 'widgets/spec_card.dart';
 import 'widgets/upload_list.dart';
@@ -810,242 +811,256 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     final c = AppColors.of(context);
     final blocking = _blockingReason;
 
-    return Scaffold(
-      backgroundColor: c.canvas,
-      appBar: SnapAppBar(
-        title: shortSlotName(p.slotName),
-        subtitle: PortalNaming.shortName(p.portalName),
-      ),
-      bottomNavigationBar: AdaptiveBottomBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (blocking != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.sm),
-                child: Text(
-                  blocking,
-                  textAlign: TextAlign.center,
-                  style: AppText.caption.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: c.warning,
-                  ),
-                ),
-              ),
-            Semantics(
-              button: true,
-              label: 'Fit to portal spec',
-              child: FilledButton(
-                onPressed: (_processing || blocking != null) ? null : _run,
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.primary,
-                  foregroundColor: c.onPrimary,
-                  // Keep active solid contrast during processing, and
-                  // muted readable contrast when disabled before upload.
-                  disabledBackgroundColor:
-                      _processing ? c.primary : c.primaryWash,
-                  disabledForegroundColor:
-                      _processing ? c.onPrimary : c.mutedInk,
-                  minimumSize: const Size.fromHeight(54),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: Radii.mdAll,
-                  ),
-                ),
-                child: _processing
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: c.onPrimary),
-                          ),
-                          const SizedBox(width: Space.md),
-                          Flexible(
-                            child: AnimatedSwitcher(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : AppMotion.fast,
-                              switchInCurve: AppMotion.easeOut,
-                              switchOutCurve: AppMotion.easeOut,
-                              child: Text(
-                                _stage,
-                                key: ValueKey(_stage),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        'Fit to portal spec',
-                        style: AppText.bodyStrong
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-              ),
-            ),
-            if (!isCompactHeight(context)) ...[
-              const SizedBox(height: Space.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.lock_outline, size: 14, color: c.verified),
-                  const SizedBox(width: Space.sm),
-                  Flexible(
-                    child: Text(
-                      'Your documents are processed on your phone, never uploaded.',
-                      style: AppText.caption.copyWith(color: c.mutedInk),
+    final hasUnsaved = _uploads.isNotEmpty;
+    return PopScope(
+      canPop: !hasUnsaved && !_processing,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _processing) return;
+        final discard = await confirmDiscardChanges(
+          context,
+          message: 'Your selected files and options will be cleared.',
+        );
+        if (discard && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        backgroundColor: c.canvas,
+        appBar: SnapAppBar(
+          title: shortSlotName(p.slotName),
+          subtitle: PortalNaming.shortName(p.portalName),
+        ),
+        bottomNavigationBar: AdaptiveBottomBar(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (blocking != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.sm),
+                  child: Text(
+                    blocking,
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: c.warning,
                     ),
                   ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-      body: AdaptiveTwoPane(
-        padding:
-            const EdgeInsets.fromLTRB(Space.xl, Space.xs, Space.xl, Space.xxl),
-        left: [
-          SpecCard(preset: p),
-          const SizedBox(height: Space.lg),
-          _uploads.isEmpty
-              ? _emptyUpload(c)
-              : UploadList(
-                  uploads: _uploads,
-                  isPdfSlot: _isPdfSlot,
-                  canAddMore: _uploads.length < _maxPages,
-                  onRemove: (i) => setState(() => _uploads.removeAt(i)),
-                  onAdd: _showSourceSheet,
-                  onReorder: _reorderUpload,
-                  onEditImage: _editUploadImage,
-                  onOrganizePdf: _organizeUploadPdf,
-                  onPreview: _previewUpload,
                 ),
-          if (_lowResWarning case final warn?) ...[
-            const SizedBox(height: Space.md),
-            StudioNote(icon: Icons.warning_amber_rounded, text: warn),
-          ],
-          if (_isPdfSlot) ...[
-            const SizedBox(height: Space.md),
-            StudioNote(
-              icon: Icons.info_outline,
-              text: _keepsOriginalPdf
-                  ? 'Your PDF already fits the size limit, so it will be kept exactly as it is.'
-                  : (_uploads.length == 1 && _uploads.first.isPdf)
-                      ? 'The pictures inside your PDF are shrunk; its text, links and bookmarks stay as they are. If that can\'t reach the limit, pages are rebuilt as images and the text can\'t be selected.'
-                      : 'Pages are rebuilt as images to reach the size limit. Text in the PDF will not be selectable afterwards.',
-            ),
-          ],
-          const SizedBox(height: Space.md),
-        ],
-        right: [
-          if (_isPdfSlot && _uploads.any((u) => !u.isPdf)) ...[
-            OptionCard(
-              children: [
-                SwitchListTile(
-                  title: const Text(
-                    'Scanner look for photos',
-                    style: AppText.bodyStrong,
+              Semantics(
+                button: true,
+                label: 'Fit to portal spec',
+                child: FilledButton(
+                  onPressed: (_processing || blocking != null) ? null : _run,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.primary,
+                    foregroundColor: c.onPrimary,
+                    // Keep active solid contrast during processing, and
+                    // muted readable contrast when disabled before upload.
+                    disabledBackgroundColor:
+                        _processing ? c.primary : c.primaryWash,
+                    disabledForegroundColor:
+                        _processing ? c.onPrimary : c.mutedInk,
+                    minimumSize: const Size.fromHeight(54),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: Radii.mdAll,
+                    ),
                   ),
-                  subtitle: const Text(
-                      'Removes shadows and makes the paper white, so text stays sharp at small sizes'),
-                  value: _scanLook,
-                  onChanged: (v) => setState(() => _scanLook = v),
+                  child: _processing
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: c.onPrimary),
+                            ),
+                            const SizedBox(width: Space.md),
+                            Flexible(
+                              child: AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : AppMotion.fast,
+                                switchInCurve: AppMotion.easeOut,
+                                switchOutCurve: AppMotion.easeOut,
+                                child: Text(
+                                  _stage,
+                                  key: ValueKey(_stage),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          'Fit to portal spec',
+                          style: AppText.bodyStrong
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                ),
+              ),
+              if (!isCompactHeight(context)) ...[
+                const SizedBox(height: Space.sm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.lock_outline, size: 14, color: c.verified),
+                    const SizedBox(width: Space.sm),
+                    Flexible(
+                      child: Text(
+                        'Your documents are processed on your phone, never uploaded.',
+                        style: AppText.caption.copyWith(color: c.mutedInk),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
+            ],
+          ),
+        ),
+        body: AdaptiveTwoPane(
+          padding: const EdgeInsets.fromLTRB(
+              Space.xl, Space.xs, Space.xl, Space.xxl),
+          left: [
+            SpecCard(preset: p),
+            const SizedBox(height: Space.lg),
+            _uploads.isEmpty
+                ? _emptyUpload(c)
+                : UploadList(
+                    uploads: _uploads,
+                    isPdfSlot: _isPdfSlot,
+                    canAddMore: _uploads.length < _maxPages,
+                    onRemove: (i) => setState(() => _uploads.removeAt(i)),
+                    onAdd: _showSourceSheet,
+                    onReorder: _reorderUpload,
+                    onEditImage: _editUploadImage,
+                    onOrganizePdf: _organizeUploadPdf,
+                    onPreview: _previewUpload,
+                  ),
+            if (_lowResWarning case final warn?) ...[
+              const SizedBox(height: Space.md),
+              StudioNote(icon: Icons.warning_amber_rounded, text: warn),
+            ],
+            if (_isPdfSlot) ...[
+              const SizedBox(height: Space.md),
+              StudioNote(
+                icon: Icons.info_outline,
+                text: _keepsOriginalPdf
+                    ? 'Your PDF already fits the size limit, so it will be kept exactly as it is.'
+                    : (_uploads.length == 1 && _uploads.first.isPdf)
+                        ? 'The pictures inside your PDF are shrunk; its text, links and bookmarks stay as they are. If that can\'t reach the limit, pages are rebuilt as images and the text can\'t be selected.'
+                        : 'Pages are rebuilt as images to reach the size limit. Text in the PDF will not be selectable afterwards.',
+              ),
+            ],
             const SizedBox(height: Space.md),
           ],
-          if (!_isPdfSlot) ...[
-            if (!p.flexibleSize) ...[
+          right: [
+            if (_isPdfSlot && _uploads.any((u) => !u.isPdf)) ...[
               OptionCard(
                 children: [
                   SwitchListTile(
                     title: const Text(
-                      'Add Candidate Name & Date of Photo Slate',
+                      'Scanner look for photos',
                       style: AppText.bodyStrong,
                     ),
                     subtitle: const Text(
-                        'Adds a name and date strip below the photo'),
-                    value: _addSlate,
-                    onChanged: (v) => setState(() => _addSlate = v),
-                  ),
-                  AnimatedSize(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : AppMotion.ui,
-                    curve: AppMotion.easeOut,
-                    alignment: Alignment.topCenter,
-                    child: _addSlate
-                        ? Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                                Space.lg, 0, Space.lg, Space.lg),
-                            child: Column(
-                              children: [
-                                TextField(
-                                  controller: _nameCtrl,
-                                  textCapitalization:
-                                      TextCapitalization.characters,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Candidate name',
-                                    hintText: 'As printed on your application',
-                                    border: OutlineInputBorder(),
-                                  ),
-                                ),
-                                const SizedBox(height: Space.md),
-                                TextField(
-                                  controller: _dateCtrl,
-                                  keyboardType: TextInputType.datetime,
-                                  decoration: InputDecoration(
-                                    labelText:
-                                        'Date of photograph (DD-MM-YYYY)',
-                                    border: const OutlineInputBorder(),
-                                    suffixIcon: IconButton(
-                                      tooltip: 'Pick date',
-                                      icon: const Icon(
-                                          Icons.calendar_today_outlined),
-                                      onPressed: _pickSlateDate,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: Space.md),
-                                _SlatePreview(
-                                  name: _nameCtrl.text,
-                                  date: _dateCtrl.text,
-                                ),
-                              ],
-                            ),
-                          )
-                        : const SizedBox.shrink(),
+                        'Removes shadows and makes the paper white, so text stays sharp at small sizes'),
+                    value: _scanLook,
+                    onChanged: (v) => setState(() => _scanLook = v),
                   ),
                 ],
               ),
               const SizedBox(height: Space.md),
             ],
-            OptionCard(
-              children: [
-                SwitchListTile(
-                  title: const Text(
-                    'Clean white paper',
-                    style: AppText.bodyStrong,
-                  ),
-                  subtitle: Text(p.requiresWhiteBgClean
-                      ? 'Removes shadows, makes the paper white and crops to the ink'
-                      : 'Removes shadows and makes the paper white'),
-                  value: _cleanWhiteBg,
-                  onChanged: (v) => setState(() => _cleanWhiteBg = v),
+            if (!_isPdfSlot) ...[
+              if (!p.flexibleSize) ...[
+                OptionCard(
+                  children: [
+                    SwitchListTile(
+                      title: const Text(
+                        'Add Candidate Name & Date of Photo Slate',
+                        style: AppText.bodyStrong,
+                      ),
+                      subtitle: const Text(
+                          'Adds a name and date strip below the photo'),
+                      value: _addSlate,
+                      onChanged: (v) => setState(() => _addSlate = v),
+                    ),
+                    AnimatedSize(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : AppMotion.ui,
+                      curve: AppMotion.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: _addSlate
+                          ? Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  Space.lg, 0, Space.lg, Space.lg),
+                              child: Column(
+                                children: [
+                                  TextField(
+                                    controller: _nameCtrl,
+                                    textCapitalization:
+                                        TextCapitalization.characters,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Candidate name',
+                                      hintText:
+                                          'As printed on your application',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                  const SizedBox(height: Space.md),
+                                  TextField(
+                                    controller: _dateCtrl,
+                                    keyboardType: TextInputType.datetime,
+                                    decoration: InputDecoration(
+                                      labelText:
+                                          'Date of photograph (DD-MM-YYYY)',
+                                      border: const OutlineInputBorder(),
+                                      suffixIcon: IconButton(
+                                        tooltip: 'Pick date',
+                                        icon: const Icon(
+                                            Icons.calendar_today_outlined),
+                                        onPressed: _pickSlateDate,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: Space.md),
+                                  _SlatePreview(
+                                    name: _nameCtrl.text,
+                                    date: _dateCtrl.text,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: Space.md),
               ],
-            ),
-            const SizedBox(height: Space.lg),
+              OptionCard(
+                children: [
+                  SwitchListTile(
+                    title: const Text(
+                      'Clean white paper',
+                      style: AppText.bodyStrong,
+                    ),
+                    subtitle: Text(p.requiresWhiteBgClean
+                        ? 'Removes shadows, makes the paper white and crops to the ink'
+                        : 'Removes shadows and makes the paper white'),
+                    value: _cleanWhiteBg,
+                    onChanged: (v) => setState(() => _cleanWhiteBg = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.lg),
+            ],
           ],
-        ],
-        footer: const [
-          FreeUsesNote(),
-        ],
+          footer: const [
+            FreeUsesNote(),
+          ],
+        ),
       ),
     );
   }

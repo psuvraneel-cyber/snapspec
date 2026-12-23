@@ -1,0 +1,13 @@
+﻿=== Test 1: missing REVENUECAT_ANDROID_KEY (must FAIL) ===
+exit=1
+FAILURE: Build failed with an exception.
+REVENUECAT_ANDROID_KEY is missing or blank for bundleRelease. Build with scripts/build_release.ps1 (it passes --dart-define-from-file=config/revenuecat.json).
+BUILD FAILED in 1m 52s
+=== Test 2: SNAPSPEC_DEMO_PLANS=true (must FAIL) ===
+exit=1
+FAILURE: Build failed with an exception.
+SNAPSPEC_DEMO_PLANS=true is forbidden in bundleRelease. Remove it before building a Play Store bundle.
+BUILD FAILED in 29s
+=== Test 3: ENV=prod + REVENUECAT_ANDROID_KEY (must PASS dry-run) ===
+exit=0
+BUILD SUCCESSFUL in 24s

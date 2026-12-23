@@ -17,19 +17,52 @@ import '../../core/monetization/entitlement.dart';
 import '../privacy/privacy_promise_screen.dart';
 import '../pro/pro_widgets.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  AdService? _ads;
+  Future<bool>? _privacyOptionsFuture;
+
+  void _refreshPrivacyOptions() {
+    final ads = _ads;
+    if (ads == null) return;
+    setState(() {
+      _privacyOptionsFuture = ads.privacyOptionsRequired();
+    });
+  }
+
+  void _onAdsReadyChanged() {
+    if (!mounted) return;
+    _refreshPrivacyOptions();
+  }
+
+  @override
+  void dispose() {
+    _ads?.ready.removeListener(_onAdsReadyChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final l10n = AppLocalizations.of(context);
     final highContrast = ref.watch(highContrastProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final localeCode = ref.watch(appLocaleCodeProvider);
     final userGoal = ref.watch(userGoalProvider);
     final ads = ref.watch(adServiceProvider);
     final isPro = ref.watch(isProProvider);
+
+    if (!identical(_ads, ads)) {
+      _ads?.ready.removeListener(_onAdsReadyChanged);
+      _ads = ads;
+      _ads!.ready.addListener(_onAdsReadyChanged);
+      _privacyOptionsFuture = ads.privacyOptionsRequired();
+    }
 
     Widget card(List<Widget> children) => Container(
           margin: const EdgeInsets.only(bottom: Space.lg),
@@ -102,7 +135,7 @@ class SettingsScreen extends ConsumerWidget {
                 ],
                 if (!isPro)
                   FutureBuilder<bool>(
-                    future: ads.privacyOptionsRequired(),
+                    future: _privacyOptionsFuture,
                     builder: (context, snap) {
                       if (snap.data != true) return const SizedBox.shrink();
                       return Column(
@@ -113,7 +146,10 @@ class SettingsScreen extends ConsumerWidget {
                             title: const Text('Privacy choices'),
                             subtitle: const Text('Change your ad consent'),
                             trailing: const Icon(Icons.chevron_right),
-                            onTap: () => ads.showPrivacyOptions(),
+                            onTap: () async {
+                              await ads.showPrivacyOptions();
+                              if (mounted) _refreshPrivacyOptions();
+                            },
                           ),
                         ],
                       );
@@ -172,39 +208,13 @@ class SettingsScreen extends ConsumerWidget {
                       ref.read(highContrastProvider.notifier).state = v,
                 ),
               ]),
-              label('Language & focus'),
+              label('Focus & language'),
               card([
                 Padding(
                   padding: const EdgeInsets.all(Space.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Language',
-                        style: AppText.caption.copyWith(color: c.mutedInk),
-                      ),
-                      const SizedBox(height: Space.xs),
-                      Wrap(
-                        spacing: Space.sm,
-                        runSpacing: Space.sm,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('English'),
-                            selected: localeCode == 'en',
-                            onSelected: (_) => ref
-                                .read(appLocaleCodeProvider.notifier)
-                                .state = 'en',
-                          ),
-                          ChoiceChip(
-                            label: const Text('हिन्दी'),
-                            selected: localeCode == 'hi',
-                            onSelected: (_) => ref
-                                .read(appLocaleCodeProvider.notifier)
-                                .state = 'hi',
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: Space.md),
                       Text(
                         'Primary focus',
                         style: AppText.caption.copyWith(color: c.mutedInk),
@@ -236,6 +246,11 @@ class SettingsScreen extends ConsumerWidget {
                                 .state = UserGoal.tools,
                           ),
                         ],
+                      ),
+                      const SizedBox(height: Space.md),
+                      Text(
+                        'Language: English (full Hindi translation coming soon).',
+                        style: AppText.caption.copyWith(color: c.mutedInk),
                       ),
                     ],
                   ),
@@ -274,6 +289,7 @@ class SettingsScreen extends ConsumerWidget {
                       'Removes temporary share copies from your phone'),
                   onTap: () async {
                     await TempFiles.purgeShareDir();
+                    await TempFiles.purgeInboundShareDir();
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text('Temporary cache cleared'),
@@ -359,7 +375,7 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   leading: Icon(Icons.info_outline, color: c.primary),
                   title: const Text('Version'),
-                  subtitle: const Text('SnapSpec 1.0.2+5 • Offline-first'),
+                  subtitle: const Text('SnapSpec 1.0.3+6 • Offline-first'),
                   onTap: () => AppUpdateCoordinator.checkAndPrompt(
                     context,
                     ref,

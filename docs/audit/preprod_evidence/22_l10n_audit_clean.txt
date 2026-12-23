@@ -1,0 +1,40 @@
+﻿Total UI dart files scanned: 49
+Files calling AppLocalizations.of(context): 8
+  L10N: lib/features/home/home_screen.dart
+  L10N: lib/features/home/home_shell.dart
+  L10N: lib/features/home/widgets/continue_section.dart
+  L10N: lib/features/home/widgets/home_header.dart
+  L10N: lib/features/home/widgets/popular_grid.dart
+  L10N: lib/features/home_search/home_search_screen.dart
+  L10N: lib/features/settings/settings_screen.dart
+  L10N: lib/features/vault_history/vault_history_screen.dart
+Files with ZERO AppLocalizations usage: 41
+Approximate hardcoded English string literals (Text/tooltip/hintText/labelText): 333
+Top 20 files by hardcoded literals:
+    34 | l10n=True  | lib/features/settings/settings_screen.dart
+    26 | l10n=False | lib/features/tools/fill_sign_screen.dart
+    22 | l10n=False | lib/features/home_search/custom_preset_dialog.dart
+    20 | l10n=False | lib/features/studio_editor/studio_editor_screen.dart
+    19 | l10n=True  | lib/features/vault_history/vault_history_screen.dart
+    16 | l10n=True  | lib/features/home/home_shell.dart
+    14 | l10n=False | lib/features/portal/portal_screen.dart
+    13 | l10n=False | lib/features/pro/pro_screen.dart
+    12 | l10n=False | lib/features/tools/redact_pdf_screen.dart
+    12 | l10n=False | lib/features/tools/images_to_pdf_screen.dart
+     9 | l10n=False | lib/features/tools/watermark_pdf_screen.dart
+     8 | l10n=False | lib/features/verification_report/verification_report_screen.dart
+     8 | l10n=False | lib/features/tools/split_pdf_screen.dart
+     8 | l10n=False | lib/features/tools/organize_pdf_screen.dart
+     8 | l10n=False | lib/features/tools/ocr_screen.dart
+     8 | l10n=False | lib/features/tools/convert_image_screen.dart
+     8 | l10n=False | lib/features/home/widgets/goal_picker_banner.dart
+     7 | l10n=False | lib/features/tools/straighten_screen.dart
+     7 | l10n=False | lib/features/studio_editor/widgets/upload_list.dart
+     6 | l10n=True  | lib/features/home_search/home_search_screen.dart
+
+app_en.arb keys: 24
+app_hi.arb keys: 24
+Missing in hi: []
+Extra in hi: []
+ARB keys referenced via l10n.<key> in lib/: 17 / 24
+Unused ARB keys in lib/: ['appTitle', 'searchHint', 'addNameDopSlate', 'shrinkAndVerify', 'compliancePassed', 'saveToVault', 'savedSuccess']

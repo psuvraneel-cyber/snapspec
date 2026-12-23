@@ -74,6 +74,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get navHome => 'होम';
 
   @override
+  String get navTools => 'टूल्स';
+
+  @override
   String get navVault => 'वॉल्ट';
 
   @override

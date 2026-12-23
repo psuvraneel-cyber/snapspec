@@ -414,140 +414,168 @@ class _FillSignScreenState extends State<FillSignScreen> {
     final c = AppColors.of(context);
     final f = _file;
     final render = _renders[_page];
-    return ToolScaffold(
-      title: 'Fill & sign',
-      primaryLabel: 'Save signed PDF',
-      onPrimary: f != null && _stamps.isNotEmpty ? _save : null,
-      busy: _busy,
-      busyLabel: 'Saving…',
-      hint: f == null
-          ? 'Pick a PDF'
-          : (_stamps.isEmpty ? 'Add a signature, text, date or tick' : null),
-      children: [
-        if (f == null)
-          AddFilesButton(
-            icon: Icons.draw_outlined,
-            label: 'Pick a PDF to sign',
-            caption: 'Add your signature, name, date or ticks.',
-            onTap: _pick,
-          )
-        else ...[
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              ActionChip(
-                  avatar: const Icon(Icons.gesture, size: 18),
-                  label: const Text('Signature'),
-                  onPressed: _addSignature),
-              if (_lastSavedStrokes != null)
-                ActionChip(
-                    avatar: const Icon(Icons.replay, size: 18),
-                    label: const Text('Reuse last'),
-                    onPressed: _reuseLastSignature),
-              ActionChip(
-                  avatar: const Icon(Icons.image_outlined, size: 18),
-                  label: const Text('Sign photo'),
-                  onPressed: _addImageSignature),
-              ActionChip(
-                  avatar: const Icon(Icons.text_fields, size: 18),
-                  label: const Text('Text'),
-                  onPressed: _addText),
-              ActionChip(
-                  avatar: const Icon(Icons.today_outlined, size: 18),
-                  label: const Text('Date'),
-                  onPressed: _addDate),
-              ActionChip(
-                  avatar: const Icon(Icons.check, size: 18),
-                  label: const Text('Tick'),
-                  onPressed: _addCheck),
-              FilterChip(
-                avatar: Icon(
-                  _drawMode ? Icons.check_circle_outline : Icons.edit_outlined,
-                  size: 18,
-                ),
-                label: Text(_drawMode ? 'Done ink' : 'Draw ink'),
-                selected: _drawMode,
-                onSelected: (v) async {
-                  if (v) {
-                    setState(() {
-                      _drawMode = true;
-                      _zoomMode = false;
-                      _selected = null;
-                    });
-                  } else {
-                    await _commitDrawing();
-                  }
-                },
-              ),
-              if (_drawMode) ...[
-                ChoiceChip(
-                  label: const Text('Pen'),
-                  selected: !_highlighter,
-                  onSelected: (_) => setState(() => _highlighter = false),
-                ),
-                ChoiceChip(
-                  label: const Text('Highlight'),
-                  selected: _highlighter,
-                  onSelected: (_) => setState(() => _highlighter = true),
-                ),
-                if (_drawStrokes.isNotEmpty)
-                  ActionChip(
-                    avatar: const Icon(Icons.backspace_outlined, size: 18),
-                    label: const Text('Undo stroke'),
-                    onPressed: () => setState(() => _drawStrokes.removeLast()),
-                  ),
-              ],
-              FilterChip(
-                avatar: const Icon(Icons.zoom_in, size: 18),
-                label: Text(_zoomMode ? 'Done zoom' : 'Zoom'),
-                selected: _zoomMode,
-                onSelected: (v) async {
-                  if (v && _drawMode) await _commitDrawing();
-                  if (mounted) setState(() => _zoomMode = v);
-                },
-              ),
-            ],
-          ),
-          if (_stamps.isNotEmpty || _redoStamps.isNotEmpty) ...[
-            const SizedBox(height: Space.xs),
-            Row(
+    final hasUnsaved = _stamps.isNotEmpty || _drawStrokes.isNotEmpty;
+    return PopScope(
+      canPop: !hasUnsaved && !_busy,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _busy) return;
+        final discard = await confirmDiscardChanges(
+          context,
+          message: 'Your placed signature and stamps will be lost.',
+        );
+        if (discard && context.mounted) Navigator.of(context).pop();
+      },
+      child: ToolScaffold(
+        title: 'Fill & sign',
+        primaryLabel: 'Save signed PDF',
+        onPrimary: f != null && _stamps.isNotEmpty ? _save : null,
+        busy: _busy,
+        busyLabel: 'Saving…',
+        hint: f == null
+            ? 'Pick a PDF'
+            : (_stamps.isEmpty ? 'Add a signature, text, date or tick' : null),
+        children: [
+          if (f == null)
+            AddFilesButton(
+              icon: Icons.draw_outlined,
+              label: 'Pick a PDF to sign',
+              caption: 'Add your signature, name, date or ticks.',
+              onTap: _pick,
+            )
+          else ...[
+            Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
               children: [
-                IconButton(
-                  tooltip: 'Undo stamp',
-                  onPressed: _stamps.isNotEmpty ? _undo : null,
-                  icon: const Icon(Icons.undo),
-                ),
-                IconButton(
-                  tooltip: 'Redo stamp',
-                  onPressed: _redoStamps.isNotEmpty ? _redo : null,
-                  icon: const Icon(Icons.redo),
-                ),
-                const SizedBox(width: Space.xs),
-                Expanded(
-                  child: Text(
+                ActionChip(
+                    avatar: const Icon(Icons.gesture, size: 18),
+                    label: const Text('Signature'),
+                    onPressed: _addSignature),
+                if (_lastSavedStrokes != null)
+                  ActionChip(
+                      avatar: const Icon(Icons.replay, size: 18),
+                      label: const Text('Reuse last'),
+                      onPressed: _reuseLastSignature),
+                ActionChip(
+                    avatar: const Icon(Icons.image_outlined, size: 18),
+                    label: const Text('Sign photo'),
+                    onPressed: _addImageSignature),
+                ActionChip(
+                    avatar: const Icon(Icons.text_fields, size: 18),
+                    label: const Text('Text'),
+                    onPressed: _addText),
+                ActionChip(
+                    avatar: const Icon(Icons.today_outlined, size: 18),
+                    label: const Text('Date'),
+                    onPressed: _addDate),
+                ActionChip(
+                    avatar: const Icon(Icons.check, size: 18),
+                    label: const Text('Tick'),
+                    onPressed: _addCheck),
+                FilterChip(
+                  avatar: Icon(
                     _drawMode
-                        ? 'Draw ${_highlighter ? 'highlight' : 'pen ink'} on page, then tap Done ink'
-                        : _zoomMode
-                            ? 'Pinch to zoom, drag to pan page'
-                            : '${_stamps.length} item${_stamps.length == 1 ? '' : 's'} placed',
-                    style: AppText.caption.copyWith(color: c.mutedInk),
+                        ? Icons.check_circle_outline
+                        : Icons.edit_outlined,
+                    size: 18,
                   ),
+                  label: Text(_drawMode ? 'Done ink' : 'Draw ink'),
+                  selected: _drawMode,
+                  onSelected: (v) async {
+                    if (v) {
+                      setState(() {
+                        _drawMode = true;
+                        _zoomMode = false;
+                        _selected = null;
+                      });
+                    } else {
+                      await _commitDrawing();
+                    }
+                  },
+                ),
+                if (_drawMode) ...[
+                  ChoiceChip(
+                    label: const Text('Pen'),
+                    selected: !_highlighter,
+                    onSelected: (_) => setState(() => _highlighter = false),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Highlight'),
+                    selected: _highlighter,
+                    onSelected: (_) => setState(() => _highlighter = true),
+                  ),
+                  if (_drawStrokes.isNotEmpty)
+                    ActionChip(
+                      avatar: const Icon(Icons.backspace_outlined, size: 18),
+                      label: const Text('Undo stroke'),
+                      onPressed: () =>
+                          setState(() => _drawStrokes.removeLast()),
+                    ),
+                ],
+                FilterChip(
+                  avatar: const Icon(Icons.zoom_in, size: 18),
+                  label: Text(_zoomMode ? 'Done zoom' : 'Zoom'),
+                  selected: _zoomMode,
+                  onSelected: (v) async {
+                    if (v && _drawMode) await _commitDrawing();
+                    if (mounted) setState(() => _zoomMode = v);
+                  },
                 ),
               ],
             ),
-          ],
-          const SizedBox(height: Space.sm),
-          if (render == null)
-            const Padding(
-              padding: EdgeInsets.all(Space.xxl),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_zoomMode)
-            InteractiveViewer(
-              minScale: 1.0,
-              maxScale: 4.0,
-              child: _PageCanvas(
+            if (_stamps.isNotEmpty || _redoStamps.isNotEmpty) ...[
+              const SizedBox(height: Space.xs),
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Undo stamp',
+                    onPressed: _stamps.isNotEmpty ? _undo : null,
+                    icon: const Icon(Icons.undo),
+                  ),
+                  IconButton(
+                    tooltip: 'Redo stamp',
+                    onPressed: _redoStamps.isNotEmpty ? _redo : null,
+                    icon: const Icon(Icons.redo),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Expanded(
+                    child: Text(
+                      _drawMode
+                          ? 'Draw ${_highlighter ? 'highlight' : 'pen ink'} on page, then tap Done ink'
+                          : _zoomMode
+                              ? 'Pinch to zoom, drag to pan page'
+                              : '${_stamps.length} item${_stamps.length == 1 ? '' : 's'} placed',
+                      style: AppText.caption.copyWith(color: c.mutedInk),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: Space.sm),
+            if (render == null)
+              const Padding(
+                padding: EdgeInsets.all(Space.xxl),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_zoomMode)
+              InteractiveViewer(
+                minScale: 1.0,
+                maxScale: 4.0,
+                child: _PageCanvas(
+                  render: render,
+                  pageAspect: _pageAspect,
+                  stamps: [
+                    for (final s in _stamps)
+                      if (s.page == _page) s
+                  ],
+                  selected: _selected,
+                  onSelect: (s) => setState(() => _selected = s),
+                  onChanged: () => setState(() {}),
+                  interactive: false,
+                ),
+              )
+            else
+              _PageCanvas(
                 render: render,
                 pageAspect: _pageAspect,
                 stamps: [
@@ -557,112 +585,99 @@ class _FillSignScreenState extends State<FillSignScreen> {
                 selected: _selected,
                 onSelect: (s) => setState(() => _selected = s),
                 onChanged: () => setState(() {}),
-                interactive: false,
-              ),
-            )
-          else
-            _PageCanvas(
-              render: render,
-              pageAspect: _pageAspect,
-              stamps: [
-                for (final s in _stamps)
-                  if (s.page == _page) s
-              ],
-              selected: _selected,
-              onSelect: (s) => setState(() => _selected = s),
-              onChanged: () => setState(() {}),
-              interactive: !_drawMode,
-              drawMode: _drawMode,
-              drawColor: _highlighter ? const Color(0x88FACC15) : _ink,
-              drawStrokeWidth: _highlighter ? 12.0 : 3.0,
-              drawStrokes: _drawStrokes,
-              onDrawStart: (p) => setState(() => _drawStrokes.add([p])),
-              onDrawUpdate: (p) => setState(() {
-                if (_drawStrokes.isNotEmpty) _drawStrokes.last.add(p);
-              }),
-            ),
-          if (_selected != null && _selected!.page == _page) ...[
-            const SizedBox(height: Space.sm),
-            Row(
-              children: [
-                Text('Size',
-                    style: AppText.caption.copyWith(color: c.mutedInk)),
-                Expanded(
-                  child: Slider(
-                    value: _selected!.width.clamp(0.03, 0.9),
-                    min: 0.03,
-                    max: 0.9,
-                    label: 'Size',
-                    onChanged: (v) => setState(() => _selected!.width = v),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Delete selected item',
-                  icon: Icon(Icons.delete_outline, color: c.danger),
-                  onPressed: () => setState(() {
-                    final removed = _selected;
-                    if (removed != null && _stamps.remove(removed)) {
-                      _redoStamps.add(removed);
-                    }
-                    _selected = null;
-                  }),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: Space.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                tooltip: 'Previous page',
-                onPressed: _page > 0
-                    ? () {
-                        setState(() {
-                          _page--;
-                          _selected = null;
-                        });
-                        _render(_page);
-                      }
-                    : null,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Builder(builder: (context) {
-                  final onThisPage =
-                      _stamps.where((s) => s.page == _page).length;
-                  return Text(
-                    onThisPage > 0
-                        ? 'Page ${_page + 1} of ${_sizes.length} · $onThisPage item${onThisPage == 1 ? '' : 's'}'
-                        : 'Page ${_page + 1} of ${_sizes.length}',
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.bodyStrong.copyWith(color: c.ink),
-                  );
+                interactive: !_drawMode,
+                drawMode: _drawMode,
+                drawColor: _highlighter ? const Color(0x88FACC15) : _ink,
+                drawStrokeWidth: _highlighter ? 12.0 : 3.0,
+                drawStrokes: _drawStrokes,
+                onDrawStart: (p) => setState(() => _drawStrokes.add([p])),
+                onDrawUpdate: (p) => setState(() {
+                  if (_drawStrokes.isNotEmpty) _drawStrokes.last.add(p);
                 }),
               ),
-              IconButton(
-                tooltip: 'Next page',
-                onPressed: _page < _sizes.length - 1
-                    ? () {
-                        setState(() {
-                          _page++;
-                          _selected = null;
-                        });
-                        _render(_page);
+            if (_selected != null && _selected!.page == _page) ...[
+              const SizedBox(height: Space.sm),
+              Row(
+                children: [
+                  Text('Size',
+                      style: AppText.caption.copyWith(color: c.mutedInk)),
+                  Expanded(
+                    child: Slider(
+                      value: _selected!.width.clamp(0.03, 0.9),
+                      min: 0.03,
+                      max: 0.9,
+                      label: 'Size',
+                      onChanged: (v) => setState(() => _selected!.width = v),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Delete selected item',
+                    icon: Icon(Icons.delete_outline, color: c.danger),
+                    onPressed: () => setState(() {
+                      final removed = _selected;
+                      if (removed != null && _stamps.remove(removed)) {
+                        _redoStamps.add(removed);
                       }
-                    : null,
-                icon: const Icon(Icons.chevron_right),
+                      _selected = null;
+                    }),
+                  ),
+                ],
               ),
             ],
-          ),
-          TextButton.icon(
-              onPressed: _pick,
-              icon: const Icon(Icons.swap_horiz),
-              label: const Text('Use a different PDF')),
+            const SizedBox(height: Space.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  tooltip: 'Previous page',
+                  onPressed: _page > 0
+                      ? () {
+                          setState(() {
+                            _page--;
+                            _selected = null;
+                          });
+                          _render(_page);
+                        }
+                      : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Builder(builder: (context) {
+                    final onThisPage =
+                        _stamps.where((s) => s.page == _page).length;
+                    return Text(
+                      onThisPage > 0
+                          ? 'Page ${_page + 1} of ${_sizes.length} · $onThisPage item${onThisPage == 1 ? '' : 's'}'
+                          : 'Page ${_page + 1} of ${_sizes.length}',
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodyStrong.copyWith(color: c.ink),
+                    );
+                  }),
+                ),
+                IconButton(
+                  tooltip: 'Next page',
+                  onPressed: _page < _sizes.length - 1
+                      ? () {
+                          setState(() {
+                            _page++;
+                            _selected = null;
+                          });
+                          _render(_page);
+                        }
+                      : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            TextButton.icon(
+                onPressed: _pick,
+                icon: const Icon(Icons.swap_horiz),
+                label: const Text('Use a different PDF')),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

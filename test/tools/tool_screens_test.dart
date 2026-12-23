@@ -1,3 +1,6 @@
+@Timeout(Duration(seconds: 180))
+library;
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -103,7 +106,7 @@ Future<void> tapAndWait(WidgetTester t, Finder f, Finder until) async {
   await reveal(t, f);
   await t.pump();
   await t.tap(f);
-  await pumpUntilFound(t, until, timeout: const Duration(seconds: 20));
+  await pumpUntilFound(t, until, timeout: const Duration(seconds: 120));
   expect(until, findsWidgets);
 }
 

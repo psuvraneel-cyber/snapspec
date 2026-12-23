@@ -1,3 +1,6 @@
+@Timeout(Duration(seconds: 90))
+library;
+
 import 'dart:convert' show utf8;
 import 'dart:io';
 import 'dart:typed_data';

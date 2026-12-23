@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/gate/internet_gate.dart';
 import '../../features/portal/spec_card_share.dart';
 import '../legal.dart';
 import '../providers.dart';
@@ -276,19 +277,70 @@ class AppUpdateDialog extends StatelessWidget {
 class AppUpdateCoordinator {
   AppUpdateCoordinator._();
 
+  /// Minimum interval between automatic resume update checks.
+  static const Duration autoCheckCooldown = Duration(hours: 6);
+
+  /// Wired to `MaterialApp.scaffoldMessengerKey` so download-complete restart
+  /// prompts survive caller route disposal (for example when triggered from
+  /// Settings and the user leaves Settings while downloading).
+  static GlobalKey<ScaffoldMessengerState>? defaultMessengerKey;
+
+  /// Injectable clock for deterministic cooldown tests.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   static bool _checking = false;
   static bool _promptOpen = false;
+  static bool _downloadActive = false;
+  static DateTime? _lastAutoCheckAt;
   static StreamSubscription<AppUpdatePhase>? _sub;
+  static AppUpdateService? _boundService;
+
+  @visibleForTesting
+  static void resetForTest() {
+    _checking = false;
+    _promptOpen = false;
+    _downloadActive = false;
+    _lastAutoCheckAt = null;
+    _sub?.cancel();
+    _sub = null;
+    _boundService = null;
+    clock = DateTime.now;
+  }
+
+  static ScaffoldMessengerState? _messengerFor({
+    BuildContext? context,
+    ScaffoldMessengerState? fallback,
+  }) {
+    final global = defaultMessengerKey?.currentState;
+    if (global != null) return global;
+    if (context != null && context.mounted) {
+      return ScaffoldMessenger.maybeOf(context);
+    }
+    if (fallback != null && fallback.mounted) return fallback;
+    return null;
+  }
 
   static void _attachStatusListener(
-    BuildContext context,
+    ScaffoldMessengerState? fallbackMessenger,
     AppUpdateService service,
   ) {
+    if (_sub != null && identical(_boundService, service)) return;
     _sub?.cancel();
+    _boundService = service;
     _sub = service.statusStream.listen((phase) {
-      if (!context.mounted) return;
+      if (phase == AppUpdatePhase.downloading ||
+          phase == AppUpdatePhase.installing) {
+        _downloadActive = true;
+        return;
+      }
+      if (phase == AppUpdatePhase.failed) {
+        _downloadActive = false;
+        return;
+      }
       if (phase == AppUpdatePhase.downloaded) {
-        _showRestartSnack(context, service);
+        _downloadActive = false;
+        _showRestartSnack(null, service, fallback: fallbackMessenger);
       }
     });
   }
@@ -296,14 +348,16 @@ class AppUpdateCoordinator {
   static void disposeListener() {
     _sub?.cancel();
     _sub = null;
+    _boundService = null;
+    _downloadActive = false;
   }
 
   static void _showRestartSnack(
-    BuildContext context,
-    AppUpdateService service,
-  ) {
-    if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    BuildContext? context,
+    AppUpdateService service, {
+    ScaffoldMessengerState? fallback,
+  }) {
+    final messenger = _messengerFor(context: context, fallback: fallback);
     if (messenger == null) return;
     messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
@@ -321,20 +375,44 @@ class AppUpdateCoordinator {
 
   /// Checks Play Store update availability and prompts cleanly when an update
   /// is ready, downloaded, or (for high-priority releases) immediate.
+  ///
+  /// When [userInitiated] is false, this waits for [settingsRestoredProvider]
+  /// so previously dismissed update versions are never re-prompted on cold
+  /// start. When [onlyIfStale] is true (used on app resume), checks are
+  /// throttled by [autoCheckCooldown] and skipped while another route covers
+  /// the caller.
   static Future<void> checkAndPrompt(
     BuildContext context,
     WidgetRef ref, {
     bool userInitiated = false,
+    bool onlyIfStale = false,
   }) async {
     if (_checking || !context.mounted) return;
+    if (!userInitiated) {
+      if (!ref.read(settingsRestoredProvider)) return;
+      final route = ModalRoute.of(context);
+      if (onlyIfStale && route != null && !route.isCurrent) return;
+      final last = _lastAutoCheckAt;
+      if (onlyIfStale &&
+          !_downloadActive &&
+          last != null &&
+          clock().difference(last) < autoCheckCooldown) {
+        return;
+      }
+    }
     _checking = true;
     try {
       final service = ref.read(appUpdateServiceProvider);
-      _attachStatusListener(context, service);
+      final fallbackMessenger = ScaffoldMessenger.maybeOf(context);
+      _attachStatusListener(fallbackMessenger, service);
+      if (!userInitiated) {
+        _lastAutoCheckAt = clock();
+      }
       final info = await service.checkForUpdate();
       if (!context.mounted) return;
 
       if (info.isDownloaded) {
+        _downloadActive = false;
         _showRestartSnack(context, service);
         return;
       }
@@ -346,7 +424,7 @@ class AppUpdateCoordinator {
 
       if (!info.available) {
         if (userInitiated) {
-          final messenger = ScaffoldMessenger.maybeOf(context);
+          final messenger = _messengerFor(context: context);
           messenger?.showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
@@ -376,6 +454,12 @@ class AppUpdateCoordinator {
         return;
       }
 
+      if (!userInitiated &&
+          ModalRoute.of(context) != null &&
+          !ModalRoute.of(context)!.isCurrent) {
+        return;
+      }
+
       if (_promptOpen) return;
       _promptOpen = true;
       bool? accepted;
@@ -396,8 +480,10 @@ class AppUpdateCoordinator {
 
       if (info.flexibleAllowed) {
         final started = await service.startFlexibleUpdate();
-        if (started && context.mounted) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        if (started) {
+          _downloadActive = true;
+          _messengerFor(context: context.mounted ? context : null)
+              ?.showSnackBar(
             const SnackBar(
               behavior: SnackBarBehavior.floating,
               content: Text('Downloading update in the background…'),

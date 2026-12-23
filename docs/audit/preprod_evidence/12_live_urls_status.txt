@@ -1,0 +1,4 @@
+﻿live_app_ads.txt HTTP 200 bytes=59 final=https://psuvraneel-cyber.github.io/app-ads.txt
+live_privacy.html HTTP 200 bytes=9003 final=https://psuvraneel-cyber.github.io/snapspec/privacy.html
+live_terms.html HTTP 200 bytes=5683 final=https://psuvraneel-cyber.github.io/snapspec/terms.html
+live_disclaimer.html HTTP 200 bytes=3448 final=https://psuvraneel-cyber.github.io/snapspec/disclaimer.html

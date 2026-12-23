@@ -1,0 +1,135 @@
+﻿=== AdBannerSlot placements across lib/ ===
+lib/core/ads/ad_banner.dart:22:class AdBannerSlot extends ConsumerStatefulWidget {
+lib/core/ads/ad_banner.dart:28:  const AdBannerSlot({
+lib/core/ads/ad_banner.dart:35:  ConsumerState<AdBannerSlot> createState() => _AdBannerSlotState();
+lib/core/ads/ad_banner.dart:38:class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
+lib/core/ads/ad_banner.dart:48:    final ads = ref.read(adServiceProvider);
+lib/core/ads/ad_banner.dart:121:    final ads = ref.watch(adServiceProvider);
+lib/core/ads/ad_service.dart:26:  Future<RewardOutcome> showRewarded();
+lib/core/ads/ad_service.dart:31:  Future<bool> showProcessingInterstitial();
+lib/core/ads/ad_service.dart:66:final adServiceProvider = Provider<AdService>((ref) {
+lib/core/ads/ad_service.dart:187:  Future<RewardOutcome> showRewarded() async {
+lib/core/ads/ad_service.dart:229:  Future<bool> showProcessingInterstitial() async {
+lib/core/ads/ad_service.dart:338:  Future<RewardOutcome> showRewarded() async {
+lib/core/ads/ad_service.dart:344:  Future<bool> showProcessingInterstitial() async {
+lib/core/ads/reward_gate.dart:22:    final ads = container.read(adServiceProvider);
+lib/core/ads/reward_gate.dart:96:    final outcome = await ads.showRewarded();
+lib/features/gate/internet_gate.dart:111:    unawaited(ref.read(adServiceProvider).initialize().catchError((_) {}));
+lib/features/home/home_screen.dart:131:                          const AdBannerSlot(placement: BannerPlacement.inline),
+lib/features/home_search/home_search_screen.dart:158:          (keyboardOpen || widget.onPick != null) ? null : const AdBannerSlot(),
+lib/features/portal/portal_screen.dart:260:          bottomNavigationBar: const AdBannerSlot(),
+lib/features/pro/job_gate.dart:139:          ads: container.read(adServiceProvider),
+lib/features/pro/processing_screen.dart:94:        _interstitialShown = await ads.showProcessingInterstitial();
+lib/features/pro/processing_screen.dart:332:                ? AdBannerSlot(onShown: widget.controller.bannerShown)
+lib/features/settings/settings_screen.dart:31:    final ads = ref.watch(adServiceProvider);
+lib/features/tools/tools_screen.dart:222:                child: AdBannerSlot(),
+lib/features/vault_history/vault_history_screen.dart:425:                        const AdBannerSlot(placement: BannerPlacement.inline),
+lib/main.dart:392:      if (prev != isPro) ref.read(adServiceProvider).setEnabled(!isPro);
+
+=== Network I/O check in lib/core/pdf, lib/core/photo, lib/core/utils, lib/core/security ===
+(none found)
+
+=== Check all dart:io / package:http / url_launcher imports in lib/ ===
+lib/core/ads/ad_service.dart:2:import 'dart:io';
+lib/core/billing/billing_service.dart:2:import 'dart:io';
+lib/core/database/vault_store.dart:3:import 'dart:io';
+lib/core/legal.dart:2:import 'package:url_launcher/url_launcher.dart';
+lib/core/pdf/pdf_objects.dart:15:import 'dart:io' show ZLibDecoder, ZLibEncoder;
+lib/core/pdf/pdf_tools.dart:4:import 'dart:io';
+lib/core/settings_store.dart:2:import 'dart:io';
+lib/core/share_intake.dart:1:import 'dart:io';
+lib/core/update/app_update_service.dart:2:import 'dart:io';
+lib/core/utils/temp_files.dart:1:import 'dart:io';
+lib/features/studio_editor/studio_editor_screen.dart:1:import 'dart:io';
+lib/features/tools/fill_sign_screen.dart:2:import 'dart:io';
+lib/features/tools/id_photo_screen.dart:1:import 'dart:io';
+lib/features/tools/ml_services.dart:1:import 'dart:io';
+lib/features/tools/widgets/tool_common.dart:1:import 'dart:io';
+lib/features/vault_history/vault_history_screen.dart:1:import 'dart:io';
+
+=== Check AppUpdateCoordinator callers ===
+lib/core/providers.dart:33:final dismissedUpdateVersionProvider = StateProvider<int?>((ref) => null);
+lib/core/update/app_update_service.dart:217:final appUpdateServiceProvider =
+lib/core/update/app_update_service.dart:276:class AppUpdateCoordinator {
+lib/core/update/app_update_service.dart:277:  AppUpdateCoordinator._();
+lib/core/update/app_update_service.dart:332:      final service = ref.read(appUpdateServiceProvider);
+lib/core/update/app_update_service.dart:371:      final dismissed = ref.read(dismissedUpdateVersionProvider);
+lib/core/update/app_update_service.dart:391:          ref.read(dismissedUpdateVersionProvider.notifier).state =
+lib/features/home/home_shell.dart:50:        AppUpdateCoordinator.checkAndPrompt(context, ref);
+lib/features/home/home_shell.dart:58:      AppUpdateCoordinator.checkAndPrompt(context, ref);
+lib/features/home/home_shell.dart:65:    AppUpdateCoordinator.disposeListener();
+lib/features/home/home_shell.dart:293:        const SettingsScreen(),
+lib/features/settings/settings_screen.dart:20:class SettingsScreen extends ConsumerWidget {
+lib/features/settings/settings_screen.dart:21:  const SettingsScreen({super.key});
+lib/features/settings/settings_screen.dart:352:                  onTap: () => AppUpdateCoordinator.checkAndPrompt(
+lib/features/settings/settings_screen.dart:363:                  onTap: () => AppUpdateCoordinator.checkAndPrompt(
+lib/main.dart:332:      ref.read(dismissedUpdateVersionProvider.notifier).state =
+lib/main.dart:375:    ref.listen<int?>(dismissedUpdateVersionProvider, (prev, next) {
+
+=== Check AppLocalizations usage across lib/ ===
+lib/features/home/home_screen.dart:11:import '../../l10n/app_localizations.dart';
+lib/features/home/home_screen.dart:82:    final l10n = AppLocalizations.of(context);
+lib/features/home/home_screen.dart:124:                            l10n?.quickTools ?? 'Popular tools',
+lib/features/home/home_screen.dart:133:                            l10n?.popularThisSeason ??
+lib/features/home/home_screen.dart:137:                              child: Text(l10n?.viewAll ?? 'View all'),
+lib/features/home/home_screen.dart:147:                              l10n?.browseByCategory ?? 'Browse by category'),
+lib/features/home/home_shell.dart:15:import '../../l10n/app_localizations.dart';
+lib/features/home/home_shell.dart:274:    final l10n = AppLocalizations.of(context);
+lib/features/home/home_shell.dart:279:    final homeLabel = l10n?.navHome ?? 'Home';
+lib/features/home/home_shell.dart:281:    final vaultLabel = l10n?.navVault ?? 'Vault';
+lib/features/home/home_shell.dart:282:    final settingsLabel = l10n?.navSettings ?? 'Settings';
+lib/features/home/widgets/continue_section.dart:5:import '../../../l10n/app_localizations.dart';
+lib/features/home/widgets/continue_section.dart:27:    final l10n = AppLocalizations.of(context);
+lib/features/home/widgets/continue_section.dart:53:            l10n?.continueWhereLeft ?? 'Continue where you left off'),
+lib/features/home/widgets/continue_section.dart:87:                          l10n?.nextDocument(shortSlotName(next.slotName)) ??
+lib/features/home/widgets/continue_section.dart:104:                              l10n?.resume ?? 'Resume',
+lib/features/home/widgets/home_header.dart:4:import '../../../l10n/app_localizations.dart';
+lib/features/home/widgets/home_header.dart:17:    final l10n = AppLocalizations.of(context);
+lib/features/home/widgets/home_header.dart:68:                    l10n?.homeHeadline ?? 'Private PDF & photo tools',
+lib/features/home/widgets/home_header.dart:90:                        l10n?.searchExamOrId ?? 'Search tools, forms or exams',
+lib/features/home/widgets/home_header.dart:117:                                    l10n?.searchExamOrId ??
+lib/features/home/widgets/popular_grid.dart:5:import '../../../l10n/app_localizations.dart';
+lib/features/home/widgets/popular_grid.dart:61:    final l10n = AppLocalizations.of(context);
+lib/features/home/widgets/popular_grid.dart:104:                          l10n?.documentsCount(count) ?? '$count documents',
+lib/features/home_search/home_search_screen.dart:15:import '../../l10n/app_localizations.dart';
+lib/features/home_search/home_search_screen.dart:120:    final l10n = AppLocalizations.of(context);
+lib/features/home_search/home_search_screen.dart:147:        title: widget.pickTitle ?? l10n?.findYourPortal ?? 'Search',
+lib/features/home_search/home_search_screen.dart:179:                  hintText: l10n?.searchExamOrId ?? 'Search exam or ID',
+lib/features/settings/settings_screen.dart:14:import '../../l10n/app_localizations.dart';
+lib/features/settings/settings_screen.dart:26:    final l10n = AppLocalizations.of(context);
+lib/features/settings/settings_screen.dart:57:        title: l10n?.navSettings ?? 'Settings',
+lib/features/settings/settings_screen.dart:85:                  title: Text(l10n?.privacyLine ??
+lib/features/vault_history/vault_history_screen.dart:21:import '../../l10n/app_localizations.dart';
+lib/features/vault_history/vault_history_screen.dart:271:    final l10n = AppLocalizations.of(context);
+lib/features/vault_history/vault_history_screen.dart:299:            title: l10n?.verifiedVaultHistory ?? 'Your Vault',
+lib/l10n/app_localizations.dart:13:/// Callers can lookup localized strings with an instance of AppLocalizations
+lib/l10n/app_localizations.dart:14:/// returned by `AppLocalizations.of(context)`.
+lib/l10n/app_localizations.dart:16:/// Applications need to include `AppLocalizations.delegate()` in their app's
+lib/l10n/app_localizations.dart:21:/// import 'l10n/app_localizations.dart';
+lib/l10n/app_localizations.dart:24:///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+lib/l10n/app_localizations.dart:25:///   supportedLocales: AppLocalizations.supportedLocales,
+lib/l10n/app_localizations.dart:62:/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+lib/l10n/app_localizations.dart:64:abstract class AppLocalizations {
+lib/l10n/app_localizations.dart:65:  AppLocalizations(String locale)
+lib/l10n/app_localizations.dart:70:  static AppLocalizations? of(BuildContext context) {
+lib/l10n/app_localizations.dart:71:    return Localizations.of<AppLocalizations>(context, AppLocalizations);
+lib/l10n/app_localizations.dart:74:  static const LocalizationsDelegate<AppLocalizations> delegate =
+lib/l10n/app_localizations.dart:75:      _AppLocalizationsDelegate();
+lib/l10n/app_localizations.dart:246:class _AppLocalizationsDelegate
+lib/l10n/app_localizations.dart:247:    extends LocalizationsDelegate<AppLocalizations> {
+lib/l10n/app_localizations.dart:248:  const _AppLocalizationsDelegate();
+lib/l10n/app_localizations.dart:251:  Future<AppLocalizations> load(Locale locale) {
+lib/l10n/app_localizations.dart:252:    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+lib/l10n/app_localizations.dart:260:  bool shouldReload(_AppLocalizationsDelegate old) => false;
+lib/l10n/app_localizations.dart:263:AppLocalizations lookupAppLocalizations(Locale locale) {
+lib/l10n/app_localizations.dart:267:      return AppLocalizationsEn();
+lib/l10n/app_localizations.dart:269:      return AppLocalizationsHi();
+lib/l10n/app_localizations.dart:273:      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+lib/l10n/app_localizations.dart:275:      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+lib/l10n/app_localizations_en.dart:8:class AppLocalizationsEn extends AppLocalizations {
+lib/l10n/app_localizations_en.dart:9:  AppLocalizationsEn([String locale = 'en']) : super(locale);
+lib/l10n/app_localizations_hi.dart:8:class AppLocalizationsHi extends AppLocalizations {
+lib/l10n/app_localizations_hi.dart:9:  AppLocalizationsHi([String locale = 'hi']) : super(locale);
+lib/main.dart:23:import 'l10n/app_localizations.dart';
+lib/main.dart:402:      localizationsDelegates: AppLocalizations.localizationsDelegates,
+lib/main.dart:403:      supportedLocales: AppLocalizations.supportedLocales,

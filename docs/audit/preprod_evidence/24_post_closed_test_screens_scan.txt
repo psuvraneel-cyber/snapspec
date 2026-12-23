@@ -1,0 +1,114 @@
+﻿=== lib/features/studio_editor/studio_editor_screen.dart (1606 lines) |  .../studio_editor/studio_editor_screen.dart        | 685 ++++++++++++++++-----  1 file changed, 516 insertions(+), 169 deletions(-) ===
+  L149: if (!mounted) return;
+  L184: if (skipped > 0 && mounted) {
+  L194: void dispose() {
+  L195: _nameCtrl.dispose();
+  L196: _dateCtrl.dispose();
+  L197: super.dispose();
+  L224: mounted ? setState(apply) : apply();
+  L253: if (!mounted) return false;
+  L299: final result = await FilePicker.pickFiles(
+  L380: if (!mounted) return;
+  L382: ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+  L429: if (picked != null && mounted) {
+  L445: if (!mounted) return;
+  L494: if (edited == null || !mounted) return;
+  L512: if (edited == null || !mounted) return;
+  L678: if (mounted) setState(() => _processing = false);
+  L770: if (!mounted) return;
+  L802: if (mounted) setState(() => _processing = false);
+  L1245: final baked = await compute(_bakeForEdit, widget.imageBytes);
+  L1246: if (!mounted) return;
+  L1264: final rotated = await compute(_rotateForEdit, bytes);
+  L1265: if (!mounted) return;
+  L1283: final out = await compute(
+  L1287: if (!mounted) return;
+=== lib/features/tools/fill_sign_screen.dart (983 lines) |  lib/features/tools/fill_sign_screen.dart | 436 ++++++++++++++++++++++++++-----  1 file changed, 368 insertions(+), 68 deletions(-) ===
+  L107: if (mounted) setState(() {});
+  L139: if (!mounted || picked.isEmpty) return;
+  L142: if (!mounted) return;
+  L162: if (mounted) setState(() => _renders[page] = png);
+  L212: if (picked.isEmpty || !mounted) return;
+  L262: ctrl.dispose();
+  L330: if (!mounted) return;
+  L369: if (mounted) setState(() => _busy = false);
+  L383: if (!mounted) return;
+  L408: if (mounted) setState(() => _busy = false);
+  L507: if (mounted) setState(() => _zoomMode = v);
+=== lib/features/tools/redact_pdf_screen.dart (642 lines) |  lib/features/tools/redact_pdf_screen.dart | 310 +++++++++++++++++++++++++++---  1 file changed, 286 insertions(+), 24 deletions(-) ===
+  L74: void dispose() {
+  L75: _searchCtrl.dispose();
+  L76: super.dispose();
+  L98: if (!mounted) return;
+  L121: if (!mounted) return;
+  L130: if (mounted) setState(() => _searching = false);
+  L135: if (!mounted || picked.isEmpty) return;
+  L138: if (!mounted) return;
+  L200: if (mounted) setState(() => _renders[page] = png);
+  L238: if (mounted) setState(() => _busy = false);
+  L257: if (!mounted) return;
+  L281: if (mounted) setState(() => _busy = false);
+=== lib/features/vault_history/vault_history_screen.dart (627 lines) |  .../vault_history/vault_history_screen.dart        | 437 ++++++++++++---------  1 file changed, 244 insertions(+), 193 deletions(-) ===
+  L8: import 'package:gal/gal.dart';
+  L47: void dispose() {
+  L48: _searchCtrl.dispose();
+  L49: super.dispose();
+  L56: if (!mounted) return;
+  L58: ScaffoldMessenger.of(context).showSnackBar(
+  L93: await Share.shareXFiles([XFile(path, mimeType: v.outputMimeType)],
+  L107: final saved = await FilePicker.saveFile(
+  L116: if (!await Gal.hasAccess()) await Gal.requestAccess();
+  L117: await Gal.putImageBytes(bytes, name: '${safe}_snapspec.$ext');
+  L129: if (!mounted) return;
+  L139: if (!mounted) return;
+  L425: const AdBannerSlot(placement: BannerPlacement.inline),
+  L598: void dispose() {
+  L599: _ctrl.dispose();
+  L600: super.dispose();
+=== lib/features/verification_report/verification_report_screen.dart (726 lines) |  .../verification_report_screen.dart                | 408 +++++++++------------  1 file changed, 168 insertions(+), 240 deletions(-) ===
+  L6: import 'package:gal/gal.dart';
+  L10: import '../../core/legal.dart';
+  L13: import '../portal/spec_card_share.dart';
+  L26: /// Result: what the fitted file really measures, plus save / share.
+  L80: if (!mounted) return;
+  L82: ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+  L137: if (mounted) setState(() => _inVault = true);
+  L150: final path = await FilePicker.saveFile(
+  L162: if (!await Gal.hasAccess()) await Gal.requestAccess();
+  L163: await Gal.putImageBytes(result.outputBytes,
+  L176: if (mounted) setState(() => _busy = false);
+  L186: await Share.shareXFiles(
+  L193: if (mounted) setState(() => _busy = false);
+  L397: Legal.open(context, SpecCardShare.playStoreUrl);
+=== lib/features/home_search/home_search_screen.dart (467 lines) |  lib/features/home_search/home_search_screen.dart | 347 ++++++++++++++---------  1 file changed, 216 insertions(+), 131 deletions(-) ===
+  L69: void dispose() {
+  L70: _searchCtrl.dispose();
+  L71: super.dispose();
+  L84: if (created == null || !mounted) return;
+  L101: if (mounted) {
+  L108: if (repo.vaultLoadError == null || repo.vaultErrorShown || !mounted) return;
+  L110: ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+  L158: (keyboardOpen || widget.onPick != null) ? null : const AdBannerSlot(),
+=== lib/features/pro/pro_screen.dart (766 lines) |  lib/features/pro/pro_screen.dart | 275 ++++++++++++++++++++-------------------  1 file changed, 140 insertions(+), 135 deletions(-) ===
+  L9: import '../../core/legal.dart';
+  L52: // Kept here: `ref` can't be used in dispose().
+  L67: void dispose() {
+  L69: super.dispose();
+  L73: if (mounted) setState(() => _plans = null);
+  L75: if (!mounted) return;
+  L105: void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(
+  L110: if (!mounted || u == null) return;
+  L133: if (!ok && mounted) {
+  L143: if (!mounted) return;
+  L150: if (isPro && widget.reason != null && mounted) {
+  L295: onPressed: () => Legal.open(context, Legal.termsUrl),
+  L301: onPressed: () => Legal.open(context, Legal.privacyUrl),
+  L458: onPressed: () => Legal.open(context, manageSubscriptionUrl),
+=== lib/features/quick_tools/quick_tool_screen.dart (295 lines) |  lib/features/quick_tools/quick_tool_screen.dart | 253 +++++++++++++-----------  1 file changed, 136 insertions(+), 117 deletions(-) ===
+  L77: void dispose() {
+  L78: _w.dispose();
+  L79: _h.dispose();
+  L80: _minKb.dispose();
+  L81: _maxKb.dispose();
+  L82: super.dispose();
+  L97: ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

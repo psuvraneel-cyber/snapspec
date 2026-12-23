@@ -1,16 +1,16 @@
-# Play Console answers for SnapSpec 1.0.0 (prepared 29 Nov 2026)
+# Play Console answers for SnapSpec 1.0.3+6 (updated 21 Dec 2026)
 
 These are the answers the forms need, based on what the app actually does (code
-on `main`, release bundle built from it). The developer submits every form and
+on `main` after pre-production audit fixes). The developer submits every form and
 is responsible for the declarations; check each answer before submitting.
 
-Package: `com.suvraneel.snapspec` · Version 1.0.0 (1) · minSdk 24, targetSdk 36.
+Package: `com.suvraneel.snapspec` · Version **1.0.3 (6)** · minSdk 24, targetSdk 36.
 
 ## App content
 
 | Form | Answer | Why |
 |---|---|---|
-| Privacy policy | https://psuvraneel-cyber.github.io/snapspec/privacy.html | Live, updated 29 Nov 2026 (Pro, free uses, ads) |
+| Privacy policy | https://psuvraneel-cyber.github.io/snapspec/privacy.html | Updated locally in `website/snapspec/privacy.html` (21 Dec 2026: Pro, free uses, ads, Play In-App Updates, temp cache) — **commit & push `website/` so live page updates before submitting**. |
 | App access | All functionality is available without special access (no login). | No accounts; Pro is a purchase, the free tier covers every tool (premium tools via one rewarded ad). |
 | Ads | Yes, the app contains ads. | Google AdMob (banner, interstitial, rewarded) in the free version. |
 | Content rating (IARC) | Category: Utility, Productivity, Communication, or Other. Violence, sexuality, language, controlled substances, gambling: all **No**. User interaction / sharing: users can't talk to each other; no user-generated content shared in the app. Shares location: **No**. Digital purchases: **Yes** (subscription). Expected result: Everyone / PEGI 3 / IARC 3+. | Document tools only. |
@@ -24,24 +24,26 @@ Package: `com.suvraneel.snapspec` · Version 1.0.0 (1) · minSdk 24, targetSdk 3
 ## Data safety
 
 Collected or shared **by the app or its SDKs** (Google Mobile Ads SDK in the free
-version; Google Play Billing; RevenueCat for purchases; Google ML Kit on-device):
+version; Google Play Billing; Google Play In-App Updates `2.1.0`; RevenueCat for
+purchases; Google ML Kit on-device):
 
 | Data type | Collected | Shared | Purpose | Optional? | Source |
 |---|---|---|---|---|---|
 | Device or other IDs (advertising ID, app set ID) | Yes | Yes (Google, for ads) | Advertising or marketing, Analytics, Fraud prevention, security and compliance | Required in the free version (users can reset/delete the ad ID; Pro never starts the ads SDK) | Google Mobile Ads SDK disclosure |
 | Approximate location (from IP address) | Yes | Yes (Google) | Advertising, Analytics, Fraud prevention | Required (free version) | Google Mobile Ads SDK disclosure |
 | App activity → App interactions (ad views/taps, app launches) | Yes | Yes (Google) | Advertising, Analytics, Fraud prevention | Required (free version) | Google Mobile Ads SDK disclosure |
-| App info and performance → Crash logs, Diagnostics | Yes | Yes (Google) | Analytics, Fraud prevention | Required | Google Mobile Ads SDK disclosure; ML Kit may send anonymous usage statistics (diagnostics) — **confirm on the ML Kit privacy page** |
-| Financial info → Purchase history | Yes | No (RevenueCat is a service provider processing it for SnapSpec, which Google does not count as sharing) | App functionality (unlocking SnapSpec Pro), Analytics (sales totals) | Optional (only if the user buys Pro) | Google Play Billing; RevenueCat SDK |
-| Device or other IDs → RevenueCat anonymous app user ID | Yes | No | App functionality (linking purchases to this install) | Required (created at launch, holds no personal details) | RevenueCat SDK — **confirm against RevenueCat's Data safety guide** before submitting |
+| App info and performance → Crash logs, Diagnostics | Yes | Yes (Google for Ads/diagnostics; ML Kit diagnostics are **not** shared with third parties) | Analytics, Fraud prevention, Diagnostics | Required | Google Mobile Ads SDK disclosure; **Google ML Kit Data Safety docs** (collects device manufacturer/model/OS/ML accelerators, package name/app version, and per-installation IDs on thin features for diagnostics & usage analytics; HTTPS encrypted, not shared with third parties). |
+| Financial info → Purchase history | Yes | No (RevenueCat is a service provider processing it for SnapSpec, not ad/marketing sharing) | App functionality (unlocking SnapSpec Pro), Analytics (sales totals) | Required if buying/restoring Pro | Google Play Billing (`9.1.0`); **RevenueCat Google Play Data Safety guide** (Collected, NOT ephemeral, Required for purchases, App functionality, HTTPS encrypted). |
+| Device or other IDs → RevenueCat anonymous app user ID (`$RCAnonymousID`) | Yes | No | App functionality (linking purchases to this install) | Required (created when RevenueCat configures; SnapSpec never calls `logIn()` with PII or sets Customer Attributes) | **RevenueCat Google Play Data Safety guide** (Personal Info left unchecked because only `$RCAnonymousID` is used). |
+| App info and performance → App version / update availability check | Yes | No | App functionality (checking Google Play for newer releases) | Required | Google Play In-App Update library (`com.google.android.play:app-update:2.1.0`; communicates directly with Google Play over HTTPS; no user documents sent). |
 
 **Not collected:** photos, documents, files, names, email, contacts, precise
 location, messages. Files are processed on the phone and never leave it
-(no network code in the engines; checked in the audit and the benchmark).
+(verified: 0 network imports/calls in `lib/core/pdf/`, `lib/core/photo/`, `lib/core/utils/`, `lib/core/security/`).
 
-- Is all user data encrypted in transit? **Yes** (the Google SDKs use TLS).
-- Do you provide a way for users to request that their data be deleted? There is no account and no developer-held data; answer per the form's options (users can reset the advertising ID in Android settings).
-- Ephemeral processing: files are processed on the device only; nothing is sent.
+- Is all user data encrypted in transit? **Yes** (Google Mobile Ads, ML Kit, Play Billing, Play In-App Updates, and RevenueCat all use HTTPS/TLS).
+- Do you provide a way for users to request that their data be deleted? **Yes** — email `psuvraneel@gmail.com` with the Google Play `GPA.` order number (for RevenueCat anonymous purchase record deletion via RevenueCat dashboard/REST API); Vault files are deleted in-app or by uninstalling; advertising ID can be reset/deleted in Android Settings.
+- Ephemeral processing: files are processed on the device only; nothing is sent. RevenueCat purchase history is **not** ephemeral (stored to maintain active subscriptions).
 
 ## Monetisation setup (needed before Pro can be bought)
 

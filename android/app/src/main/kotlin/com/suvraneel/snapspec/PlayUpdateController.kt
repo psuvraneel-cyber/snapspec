@@ -32,15 +32,20 @@ class PlayUpdateController(
     private var listenerRegistered = false
 
     private val installListener = InstallStateUpdatedListener { state ->
+        if (activity.isDestroyed || activity.isFinishing) return@InstallStateUpdatedListener
         activity.runOnUiThread {
-            channel.invokeMethod(
-                "onInstallStatus",
-                mapOf(
-                    "status" to state.installStatus(),
-                    "bytesDownloaded" to state.bytesDownloaded(),
-                    "totalBytesToDownload" to state.totalBytesToDownload(),
-                ),
-            )
+            try {
+                channel.invokeMethod(
+                    "onInstallStatus",
+                    mapOf(
+                        "status" to state.installStatus(),
+                        "bytesDownloaded" to state.bytesDownloaded(),
+                        "totalBytesToDownload" to state.totalBytesToDownload(),
+                    ),
+                )
+            } catch (_: Exception) {
+                // Engine may already be detaching.
+            }
             if (state.installStatus() == InstallStatus.INSTALLED ||
                 state.installStatus() == InstallStatus.FAILED ||
                 state.installStatus() == InstallStatus.CANCELED
@@ -112,6 +117,10 @@ class PlayUpdateController(
                     }
                     pendingResult = result
                     try {
+                        // MainActivity extends FlutterActivity (not ComponentActivity), so the
+                        // Activity + requestCode overload integrates with onActivityResult cleanly
+                        // without migrating the app host to FlutterFragmentActivity.
+                        @Suppress("DEPRECATION")
                         val started = manager.startUpdateFlowForResult(
                             info,
                             activity,
@@ -120,10 +129,16 @@ class PlayUpdateController(
                         )
                         if (!started) {
                             pendingResult = null
+                            if (updateType == AppUpdateType.FLEXIBLE) {
+                                unregisterListener()
+                            }
                             result.success(false)
                         }
                     } catch (_: Exception) {
                         pendingResult = null
+                        if (updateType == AppUpdateType.FLEXIBLE) {
+                            unregisterListener()
+                        }
                         result.success(false)
                     }
                 }
@@ -178,8 +193,13 @@ class PlayUpdateController(
     }
 
     fun dispose() {
-        pendingResult?.success(false)
+        val pending = pendingResult
         pendingResult = null
+        try {
+            pending?.success(false)
+        } catch (_: Exception) {
+            // Channel may already be detached during activity teardown.
+        }
         unregisterListener()
         channel.setMethodCallHandler(null)
     }

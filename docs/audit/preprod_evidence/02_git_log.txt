@@ -1,0 +1,20 @@
+﻿3b9ddd3 Bump version to 1.0.2+5 with Play In-App Updates and Phase 1 overhaul
+bb734ff Bump version to 1.0.1+4 for closed testing release
+1df7356 Free runner disk space and disable Gradle daemon in CI
+669b354 Complete 4-phase reliability, platform, UI, and standalone tools overhaul
+8d2578f Fix clean-checkout CI analysis and corpus-free PDF tests
+33bc0ac Sync v1.0.0+3 release updates and fix CI formatting and Linux PDFium test init
+ad8896f SnapSpec Pro through RevenueCat (Play Billing underneath)
+ed8f6c2 New Pro screen: yearly as the hero, free trial, required wording
+c2750a8 Release APK check of the new PDF code on the emulator
+bb06099 Close benchmark quality gaps; verify exam presets
+e25ff96 Free uses: 3 a month; wait up to 5 s for the banner
+868ba69 Add SnapSpec Pro, monthly free uses and ads while processing
+3d93b90 Compress PDF: shrink pictures shared across pages; update outdated copy
+2a5a2b6 Benchmark: release APK check on emulator (test ads)
+e7fae65 Compress PDF: shrink pictures in place and keep the text
+9845883 Close gaps found when re-verifying fixes #2-#6
+b051599 Keep bookmarks, forms and document info in Merge, Split and Organise
+19138b9 Benchmark: verify vector watermark on Android
+59ddccf Draw watermarks and page numbers as vector text
+db43bc5 Report damaged PDFs as damaged, not password-protected

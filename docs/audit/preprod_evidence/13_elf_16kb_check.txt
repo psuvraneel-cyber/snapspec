@@ -1,0 +1,41 @@
+﻿=== AAB_RELEASE: build\app\outputs\bundle\release\app-release.aab (96,526,319 bytes) ===
+Total .so entries: 18
+By ABI: {'arm64-v8a': 6, 'armeabi-v7a': 6, 'x86_64': 6}
+  [OK(>=16KB)] base/lib/arm64-v8a/libapp.so | 11,010,992 B | DEFLATED(8) | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [OK(>=16KB)] base/lib/arm64-v8a/libdartjni.so | 131,400 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/arm64-v8a/libface_detector_v2_jni.so | 8,520,960 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/arm64-v8a/libflutter.so | 11,317,712 B | DEFLATED(8) | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [OK(>=16KB)] base/lib/arm64-v8a/libmlkit_google_ocr_pipeline.so | 11,064,544 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/arm64-v8a/libpdfium.so | 6,386,696 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/armeabi-v7a/libapp.so | 12,517,980 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/armeabi-v7a/libdartjni.so | 81,600 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [FAIL(<16KB)] base/lib/armeabi-v7a/libface_detector_v2_jni.so | 5,388,224 B | DEFLATED(8) | LOAD aligns: 0x1000 (4096), 0x1000 (4096), 0x1000 (4096)
+  [OK(>=16KB)] base/lib/armeabi-v7a/libflutter.so | 8,276,324 B | DEFLATED(8) | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [FAIL(<16KB)] base/lib/armeabi-v7a/libmlkit_google_ocr_pipeline.so | 6,781,940 B | DEFLATED(8) | LOAD aligns: 0x1000 (4096), 0x1000 (4096), 0x1000 (4096)
+  [FAIL(<16KB)] base/lib/armeabi-v7a/libpdfium.so | 4,209,140 B | DEFLATED(8) | LOAD aligns: 0x1000 (4096), 0x1000 (4096), 0x1000 (4096)
+  [OK(>=16KB)] base/lib/x86_64/libapp.so | 11,273,136 B | DEFLATED(8) | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [OK(>=16KB)] base/lib/x86_64/libdartjni.so | 116,792 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/x86_64/libface_detector_v2_jni.so | 9,685,400 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/x86_64/libflutter.so | 12,564,816 B | DEFLATED(8) | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [OK(>=16KB)] base/lib/x86_64/libmlkit_google_ocr_pipeline.so | 11,626,128 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] base/lib/x86_64/libpdfium.so | 6,604,440 B | DEFLATED(8) | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+64-bit (arm64-v8a/x86_64) non-16KB count: 0
+
+=== APK_RELEASE_STALE_v1.0.0+3: build\app\outputs\apk\release\app-release.apk (104,743,930 bytes) ===
+Total .so entries: 14
+By ABI: {'arm64-v8a': 6, 'armeabi-v7a': 4, 'x86_64': 4}
+  [OK(>=16KB)] lib/arm64-v8a/libapp.so | 10,879,920 B | STORED | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [OK(>=16KB)] lib/arm64-v8a/libdartjni.so | 131,400 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/arm64-v8a/libface_detector_v2_jni.so | 8,520,960 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/arm64-v8a/libflutter.so | 11,317,712 B | STORED | LOAD aligns: 0x10000 (65536), 0x10000 (65536), 0x10000 (65536)
+  [OK(>=16KB)] lib/arm64-v8a/libmlkit_google_ocr_pipeline.so | 11,064,544 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/arm64-v8a/libpdfium.so | 6,386,696 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/armeabi-v7a/libdartjni.so | 81,600 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [FAIL(<16KB)] lib/armeabi-v7a/libface_detector_v2_jni.so | 5,388,224 B | STORED | LOAD aligns: 0x1000 (4096), 0x1000 (4096), 0x1000 (4096)
+  [FAIL(<16KB)] lib/armeabi-v7a/libmlkit_google_ocr_pipeline.so | 6,781,940 B | STORED | LOAD aligns: 0x1000 (4096), 0x1000 (4096), 0x1000 (4096)
+  [FAIL(<16KB)] lib/armeabi-v7a/libpdfium.so | 4,209,140 B | STORED | LOAD aligns: 0x1000 (4096), 0x1000 (4096), 0x1000 (4096)
+  [OK(>=16KB)] lib/x86_64/libdartjni.so | 116,792 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/x86_64/libface_detector_v2_jni.so | 9,685,400 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/x86_64/libmlkit_google_ocr_pipeline.so | 11,626,128 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+  [OK(>=16KB)] lib/x86_64/libpdfium.so | 6,604,440 B | STORED | LOAD aligns: 0x4000 (16384), 0x4000 (16384), 0x4000 (16384)
+64-bit (arm64-v8a/x86_64) non-16KB count: 0

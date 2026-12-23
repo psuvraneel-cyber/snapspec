@@ -512,7 +512,7 @@ class _Benefits extends StatelessWidget {
         row(Icons.all_inclusive_rounded, 'No monthly limit',
             'Use every tool as often as you like.'),
         row(Icons.wifi_off_rounded, 'Works offline',
-            'Everything works without the internet.'),
+            'Works without the internet for up to 14 days between checks.'),
       ],
     );
   }

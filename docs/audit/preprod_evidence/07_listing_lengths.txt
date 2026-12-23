@@ -1,0 +1,4 @@
+﻿Running build hooks...Running build hooks...app_name: 27 / 30 PASS
+short_description: 80 / 80 PASS
+full_description: 2710 / 4000 PASS
+whats_new: 231 / 500 PASS

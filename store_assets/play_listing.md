@@ -1,4 +1,4 @@
-# Google Play listing – SnapSpec 1.0.0
+# Google Play listing – SnapSpec 1.0.3
 
 <!-- Each field sits between its own BEGIN/END markers so
      tool/listing_lengths.dart can count characters. -->
@@ -55,7 +55,7 @@ Privacy policy: https://psuvraneel-cyber.github.io/snapspec/privacy.html
 Contact: psuvraneel@gmail.com
 <!-- END full_description -->
 
-## What's new in 1.0.0 (max 500)
+## What's new in 1.0.3 (max 500)
 <!-- BEGIN whats_new -->
-First release: private PDF and photo tools that work entirely on your phone – scan, fill & sign, merge, split, compress, OCR, redact, passport and visa photos, HEIC to JPG, background removal and more. Nothing you open is uploaded.
+Improved reliability for offline PDF & photo tools, adaptive tablet and compact-phone layouts, fullscreen Before/After & multi-page PDF previews, custom portal specs, shareable checklist cards, safer back-button discard prompts, and smoother Google Play in-app updates.
 <!-- END whats_new -->

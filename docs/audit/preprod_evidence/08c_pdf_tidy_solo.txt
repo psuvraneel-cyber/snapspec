@@ -1,0 +1,21 @@
+﻿00:00 +0: loading C:/Document Shrink/document_shrinking_starter/test/tools/pdf_tidy_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Reader and writer rich_features.pdf: compact rewrite keeps every page and its text
+00:00 +1: Reader and writer pdfa_1b.pdf: compact rewrite keeps every page and its text
+00:00 +2: Reader and writer fonts_embedded.pdf: compact rewrite keeps every page and its text
+00:00 +3: Reader and writer vec_1_a4.pdf: compact rewrite keeps every page and its text
+00:00 +4: Reader and writer vec_5_letter.pdf: compact rewrite keeps every page and its text
+00:00 +5: Reader and writer vec_20_a4.pdf: compact rewrite keeps every page and its text
+00:00 +6: Reader and writer vec_100_a4.pdf: compact rewrite keeps every page and its text
+00:00 +7: Reader and writer big scan and mixed files read back too
+00:00 +8: Reader and writer PDF/A-1 files keep a classic cross-reference table
+00:01 +9: Reader and writer strings, names and numbers survive a round trip
+00:01 +10: Reader and writer a damaged cross-reference table is rebuilt
+00:01 +11: Merge form fields of every file are in the form; names stay unique
+00:01 +12: Merge bookmarks of every file are kept and point at their pages
+00:01 +13: Merge a PDF/A claim is dropped when not every file is PDF/A
+00:01 +14: Merge merged text pages are no bigger than the inputs together
+00:02 +15: Split and Organise a split part only keeps bookmarks to its own pages
+00:02 +16: Split and Organise removing a page in Organise removes its bookmark
+00:02 +17: (tearDownAll)
+00:02 +17: All tests passed!

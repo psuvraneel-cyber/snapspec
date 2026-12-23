@@ -1,0 +1,70 @@
+﻿=== R8 configuration.txt: play.core / appupdate / snapspec ===
+19: -keep class com.android.billingclient.api.ProxyBillingActivity { <init>(); }
+20: -keep class com.android.billingclient.api.ProxyBillingActivityV2 { <init>(); }
+31: -keep class com.google.android.play.core.common.PlayCoreDialogWrapperActivity { <init>(); }
+32: -keep class com.google.android.play.core.hsdp.service.HsdpShimActivity { <init>(); }
+36: -keep class com.revenuecat.purchases.SimulatedStoreErrorDialogActivity { <init>(); }
+37: -keep class com.revenuecat.purchases.amazon.purchasing.ProxyAmazonBillingActivity { <init>(); }
+96: -keep class com.google.android.play.core.hsdp.service.HsdpLoadingPanelContainer { <init>(android.content.Context, android.util.AttributeSet); }
+230: -dontwarn com.google.android.play.core.**
+231: -dontwarn com.google.android.play.core.splitcompat.**
+232: -dontwarn com.google.android.play.core.splitinstall.**
+233: -dontwarn com.google.android.play.core.tasks.**
+459: -keepclassmembers enum com.revenuecat.** {
+467: -keepclassmembers class com.revenuecat.** implements android.os.Parcelable {
+480: # https://github.com/RevenueCat/purchases-android/pull/1606
+499: -keepnames class com.android.billingclient.api.ProxyBillingActivity
+500: -keepnames class com.android.billingclient.api.ProxyBillingActivityV2
+=== R8 usage.txt (removed classes) matching appupdate / PlayUpdate ===
+22759: com.google.android.play.core.appupdate.AppUpdateInfo:
+22761: public java.util.Set getFailedUpdatePreconditions(com.google.android.play.core.appupdate.AppUpdateOptions)
+22765: com.google.android.play.core.appupdate.AppUpdateManager:
+22766: public abstract com.google.android.gms.tasks.Task startUpdateFlow(com.google.android.play.core.appupdate.AppUpdateInfo,android.app.Activity,com.google.android.play.core.appupdate.AppUpdateOptions)
+22767: public abstract boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,int,android.app.Activity,int)
+22768: public abstract boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,int,com.google.android.play.core.common.IntentSenderForResultStarter,int)
+22769: public abstract boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,androidx.activity.result.ActivityResultLauncher,com.google.android.play.core.appupdate.AppUpdateOptions)
+22770: public abstract boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,com.google.android.play.core.common.IntentSenderForResultStarter,com.google.android.play.core.appupdate.AppUpdateOptions,int)
+22771: com.google.android.play.core.appupdate.AppUpdateManagerFactory:
+22773: com.google.android.play.core.appupdate.AppUpdateOptions$Builder:
+22774: public abstract com.google.android.play.core.appupdate.AppUpdateOptions$Builder setAppUpdateType(int)
+22782: public final com.google.android.gms.tasks.Task startUpdateFlow(com.google.android.play.core.appupdate.AppUpdateInfo,android.app.Activity,com.google.android.play.core.appupdate.AppUpdateOptions)
+22783: public final boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,int,android.app.Activity,int)
+22784: public final boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,int,com.google.android.play.core.common.IntentSenderForResultStarter,int)
+22785: public final boolean startUpdateFlowForResult(com.google.android.play.core.appupdate.AppUpdateInfo,androidx.activity.result.ActivityResultLauncher,com.google.android.play.core.appupdate.AppUpdateOptions)
+33244: com.suvraneel.snapspec.PlayUpdateController:
+68650: com.google.android.play.core.appupdate.AppUpdateInfo:
+68669: com.google.android.play.core.appupdate.AppUpdateManager
+68670: com.google.android.play.core.appupdate.AppUpdateManagerFactory
+68671: com.google.android.play.core.appupdate.AppUpdateOptions$Builder
+68672: com.google.android.play.core.appupdate.AppUpdateOptions
+68868: com.google.android.play.core.install.InstallStateUpdatedListener
+73718: com.suvraneel.snapspec.PlayUpdateController$$InternalSyntheticLambda$2$dbbe52939941eac32cdfd95373da13abadcb479aa5a3332fe766fae4d12b7752$1:
+73720: com.suvraneel.snapspec.PlayUpdateController$Companion
+73721: com.suvraneel.snapspec.PlayUpdateController:
+73722: public static final com.suvraneel.snapspec.PlayUpdateController$Companion Companion
+=== R8 mapping.txt (retained classes) matching appupdate / PlayUpdate ===
+com.google.android.play.core.appupdate.AppUpdateInfo -> V1.a:
+com.google.android.play.core.appupdate.AppUpdateManagerFactory -> R8$$REMOVED$$CLASS$$859:
+com.google.android.play.core.appupdate.AppUpdateOptions -> R8$$REMOVED$$CLASS$$860:
+com.google.android.play.core.appupdate.zzab -> R8$$REMOVED$$CLASS$$868:
+com.google.android.play.core.appupdate.zzb -> V1.b:
+com.google.android.play.core.appupdate.zzc -> V1.c:
+com.google.android.play.core.appupdate.zzf -> R8$$REMOVED$$CLASS$$869:
+com.google.android.play.core.appupdate.zzg -> V1.d:
+com.google.android.play.core.appupdate.zzi -> V1.e:
+com.google.android.play.core.appupdate.zzj -> V1.f:
+com.google.android.play.core.appupdate.zzm -> V1.g:
+com.google.android.play.core.appupdate.zzo -> V1.h:
+com.google.android.play.core.appupdate.zzp -> V1.i:
+com.google.android.play.core.appupdate.zzq -> V1.j:
+com.google.android.play.core.appupdate.zzr -> V1.k:
+com.google.android.play.core.appupdate.zzt -> V1.l:
+com.google.android.play.core.appupdate.zzv -> R8$$REMOVED$$CLASS$$870:
+com.google.android.play.core.appupdate.zzx -> V1.m:
+com.google.android.play.core.install.InstallException -> Z1.a:
+com.google.android.play.core.install.InstallState -> R8$$REMOVED$$CLASS$$876:
+com.google.android.play.core.install.model.zza -> a2.a:
+com.google.android.play.core.install.zza -> com.google.android.play.core.install.zza:
+com.suvraneel.snapspec.PlayUpdateController -> b4.c:
+=== R8 missing_rules.txt exists? ===
+missing_rules.txt exists=False

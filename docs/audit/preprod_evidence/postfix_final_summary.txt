@@ -1,0 +1,1 @@
+﻿fmt=0 analyze_delta=0 test=1 debug_apk=0 lcov files: 104, LF: 13837, LH: 10849, line coverage: 78.41%

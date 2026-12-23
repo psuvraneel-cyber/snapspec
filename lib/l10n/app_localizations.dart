@@ -218,6 +218,12 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get navHome;
 
+  /// No description provided for @navTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get navTools;
+
   /// No description provided for @navVault.
   ///
   /// In en, this message translates to:

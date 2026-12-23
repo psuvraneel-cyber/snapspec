@@ -1,0 +1,54 @@
+﻿=== manifest-merger-release-report.txt: uses-permission ===
+uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission#android.permission.ACCESS_ADSERVICES_AD_ID
+uses-permission#android.permission.ACCESS_ADSERVICES_ATTRIBUTION
+uses-permission#android.permission.ACCESS_ADSERVICES_TOPICS
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+uses-permission#android.permission.FOREGROUND_SERVICE
+uses-permission#android.permission.INTERNET
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission#android.permission.WAKE_LOCK
+uses-permission#android.permission.WRITE_EXTERNAL_STORAGE
+uses-permission#com.android.vending.BILLING
+uses-permission#com.google.android.gms.permission.AD_ID
+uses-permission#com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+
+=== manifest-merger-release-report.txt: REJECTED / REMOVED ===
+267: REJECTED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:28:5-77
+268: tools:node
+798: tools:node
+884: REJECTED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:27:5-81
+885: tools:node
+
+=== manifest-merger-release-report.txt: meta-data ===
+meta-data#android.support.FILE_PROVIDER_PATHS
+meta-data#androidx.emoji2.text.EmojiCompatInitializer
+meta-data#androidx.lifecycle.ProcessLifecycleInitializer
+meta-data#androidx.profileinstaller.ProfileInstallerInitializer
+meta-data#androidx.work.WorkManagerInitializer
+meta-data#backend:com.google.android.datatransport.cct.CctBackendFactory
+meta-data#com.google.android.gms.ads.APPLICATION_ID
+meta-data#com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT
+meta-data#com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING
+meta-data#com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION
+meta-data#com.google.android.gms.version
+meta-data#com.google.android.play.billingclient.version
+meta-data#com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar
+meta-data#com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar
+meta-data#com.google.firebase.components:com.google.mlkit.vision.face.internal.FaceRegistrar
+meta-data#com.google.firebase.components:com.google.mlkit.vision.segmentation.subject.internal.SubjectSegmentationRegistrar
+meta-data#com.google.firebase.components:com.google.mlkit.vision.text.internal.TextRegistrar
+meta-data#com.revenuecat.purchases.utils.CurrentActivityTrackerInitializer
+meta-data#flutterEmbedding
+meta-data#io.flutter.embedded_views_preview
+meta-data#io.flutter.embedding.android.NormalTheme
+meta-data#photopicker_activity:0:required
+
+=== manifest-merger-release-report.txt: version ===
+95: android:allowBackup
+97: android:enableOnBackInvokedCallback
+221: android:versionName
+225: android:versionCode
+590: android:targetSdkVersion
+592: android:minSdkVersion
+921: android:enableOnBackInvokedCallback

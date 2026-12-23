@@ -21,13 +21,25 @@ class TempFiles {
     return dir;
   }
 
-  /// Deletes everything in the share directory. Never throws.
+  /// Deletes everything in the outbound share directory (`<temp>/share/`).
+  /// Never throws.
   static Future<void> purgeShareDir() async {
     try {
       final dir = Directory('${(await tempRoot()).path}/share');
       if (await dir.exists()) await dir.delete(recursive: true);
     } catch (e) {
       debugPrint('TempFiles.purgeShareDir: $e');
+    }
+  }
+
+  /// Deletes orphaned inbound share copies (`<temp>/shared/` written by
+  /// `MainActivity.kt` during Share/Open-with). Never throws.
+  static Future<void> purgeInboundShareDir() async {
+    try {
+      final dir = Directory('${(await tempRoot()).path}/shared');
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (e) {
+      debugPrint('TempFiles.purgeInboundShareDir: $e');
     }
   }
 

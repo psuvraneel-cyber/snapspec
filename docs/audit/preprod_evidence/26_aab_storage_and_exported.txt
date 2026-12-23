@@ -1,0 +1,6 @@
+﻿WRITE_EXTERNAL_STORAGE context: b'ermission.WRITE_EXTERNAL_STORAGE(\x83\x80\x84\x08\x1a\x04\x08\x11\x10\x04*\r\x12\x05\n    \x1a\x04\x08\x13\x10%*\r\x12\x05\n    \x1a\x04\x08\x1a\x10\x07*\xc8\x1a\n\xbf\x1a\x1a\x07queries*\x11\x12\t\n        \x1a\x04\x08\x1b\x10\r*\x9b\x02\n\x92\x02\x1a\x06intent*\x15\x12\r\n    '
+EXPORTED=true snippet: ['density', 'uiMode', 'http://schemas.android.com/apk/res/android', 'exported', 'true', 'http://schemas.androi']
+EXPORTED=true snippet: ['2com.google.mlkit.common.internal.MlKitInitProvider', 'receiver', 'http://schemas.android.com/apk/res/android', 'exported', 'true', 'http://schemas.andro']
+EXPORTED=true snippet: ['bool/enable_system_job_service_default', 'bool/enable_system_job_service_default0', 'http://schemas.android.com/apk/res/android', 'exported', 'true', 'http://schemas.andro']
+EXPORTED=true snippet: ['enabled', 'true', 'http://schemas.android.com/apk/res/android', 'exported', 'true', 'http://schemas.andro']
+EXPORTED=true snippet: ['enabled', 'true', 'http://schemas.android.com/apk/res/android', 'exported', 'true', 'http://schemas.andro']

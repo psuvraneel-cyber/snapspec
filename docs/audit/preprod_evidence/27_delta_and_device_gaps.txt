@@ -1,0 +1,85 @@
+﻿=== git diff bb734ff..HEAD --stat -- lib/ ===
+ lib/core/database/document_repository.dart         |  88 ++-
+ lib/core/pdf/pdf_compressor.dart                   |  18 +-
+ lib/core/pdf/pdf_tools.dart                        |  59 +-
+ lib/core/photo/platform_decode.dart                |  29 +-
+ lib/core/providers.dart                            |  14 +
+ lib/core/theme/tokens.dart                         |  24 +
+ lib/core/update/app_update_service.dart            | 414 +++++++++++++
+ lib/core/widgets/fullscreen_preview.dart           | 323 ++++++++++
+ lib/core/widgets/pressable.dart                    |  22 +-
+ lib/core/widgets/responsive_layout.dart            | 182 ++++++
+ lib/core/widgets/skeleton.dart                     |  34 +-
+ lib/features/gate/internet_gate.dart               |  82 +--
+ lib/features/home/home_screen.dart                 | 117 ++--
+ lib/features/home/home_shell.dart                  | 171 +++--
+ lib/features/home/widgets/continue_section.dart    |   5 +-
+ lib/features/home/widgets/goal_picker_banner.dart  | 137 +++++
+ lib/features/home/widgets/home_header.dart         | 176 +++---
+ lib/features/home/widgets/popular_grid.dart        |  50 +-
+ lib/features/home/widgets/popular_tools.dart       | 124 ++--
+ lib/features/home_search/custom_preset_dialog.dart | 278 +++++++++
+ lib/features/home_search/home_search_screen.dart   | 347 +++++++----
+ lib/features/portal/portal_screen.dart             | 380 +++++++-----
+ lib/features/portal/spec_card_share.dart           | 209 +++++++
+ lib/features/privacy/privacy_promise_screen.dart   | 128 ++--
+ lib/features/pro/pro_screen.dart                   | 275 +++++----
+ lib/features/pro/processing_screen.dart            |  32 +-
+ lib/features/quick_tools/quick_tool_screen.dart    | 253 ++++----
+ lib/features/settings/settings_screen.dart         | 512 +++++++++------
+ .../studio_editor/studio_editor_screen.dart        | 685 ++++++++++++++++-----
+ .../studio_editor/widgets/source_buttons.dart      |  14 +-
+ .../studio_editor/widgets/upload_list.dart         |  64 +-
+ lib/features/tools/convert_image_screen.dart       |   7 +
+ lib/features/tools/fill_sign_screen.dart           | 436 +++++++++++--
+ lib/features/tools/id_photo_screen.dart            |   4 +-
+ lib/features/tools/images_to_pdf_screen.dart       |  29 +-
+ lib/features/tools/organize_pdf_screen.dart        | 129 ++--
+ lib/features/tools/redact_pdf_screen.dart          | 310 +++++++++-
+ lib/features/tools/straighten_screen.dart          |   6 +-
+ lib/features/tools/tool_output_screen.dart         | 337 ++++------
+ lib/features/tools/tools_screen.dart               | 206 ++++---
+ lib/features/tools/widgets/tool_common.dart        | 120 ++--
+ .../vault_history/vault_history_screen.dart        | 437 +++++++------
+ .../verification_report_screen.dart                | 408 +++++-------
+ lib/l10n/app_hi.arb                                |  27 +
+ lib/l10n/app_localizations.dart                    |  10 +-
+ lib/l10n/app_localizations_hi.dart                 |  89 +++
+ lib/main.dart                                      | 160 ++++-
+ lib/models/document_models.dart                    |  14 +
+ 48 files changed, 5690 insertions(+), 2285 deletions(-)
+
+=== Search docs/ for physical device / real phone evidence ===
+closed_testing_checklist.md:42: - **Only in closed testing (installed from Play, licence-tester account):** start the yearly free trial and buy monthly, check ads disappear at once, a file waiting behind the Pro screen is made without an ad, premium tools need no ad, the app works offline, "Restore purchases" after reinstall, and cancelling in Play ends Pro when the period ends.
+closed_testing_checklist.md:61: - [ ] **Scan document** – Google's scanner opens (needs up-to-date Play services); edges detected; result PDF looks clean. *(Never tested on a real phone before – important.)*
+closed_testing_checklist.md:67: - [ ] **Fill & sign** (premium) – draw a signature, type text, add date and a tick; place and resize them; output keeps the page text selectable and the stamps where you put them. *(Hand-drawn signature never tested on a real phone.)*
+closed_testing_checklist.md:75: - [ ] **Passport & visa photo** (premium) – US, UK, Canada, Australia, India e-Visa; face guides land on the face and head *(face detection never tested on a real phone)*; print sheet 6×4 in.
+closed_testing_checklist.md:77: - [ ] **Remove background** (premium) – person and product; transparent PNG and white background. *(Needs Play services' segmentation module – first run may download it; never tested on a real phone.)*
+closed_testing_checklist.md:103: - [ ] Subscription `snapspec_pro` with base plans `monthly` and `yearly`, a 7-day free-trial offer on `yearly` (see `docs/play_console_answers.md`); set prices; add licence testers.
+FIX_REPORT.md:27: | AUD-A3 CI pinned to 3.27 | Fixed | `bdf9bc4` | `t4_yaml.txt` (YAML parses; CI not run on GitHub – Not verified) |
+FIX_REPORT.md:40: | AUD-G2 no timing evidence | Partially fixed | `c633bac` | `t2_smoke_test.md`: one emulator cold start `TotalTime 3794 ms` (software-GPU emulator, single run, not a device benchmark). Task 13's 3-run median not done. |
+FIX_REPORT.md:84: | | Measured timing evidence (1) | 0 | 1 | one emulator cold start (3794 ms); weak evidence, see AUD-G2 |
+FIX_REPORT.md:125: | Crash/ANR review clean (4) | 0 | 4 | release smoke test passed on emulator; memory guard added. Emulator only – no physical device |
+FIX_REPORT.md:128: | Licence notices (2) | 2 | 2 | unchanged |
+FIX_REPORT.md:134: ## 5. Not verified / not done
+FIX_REPORT.md:136: - Task 13 three-run cold-start median (one emulator measurement only).
+FIX_REPORT.md:141: - No physical-device test of the new compression engine.
+FIX_REPORT.md:158: | Cold start 3794 ms | `t2_smoke_test.md` (`am start -W`, emulator) |
+HANDOFF.md:43: | `main.dart` | App, themes, `InternetGate`, settings restore, OFL licence; sets `PdfTools.initializer = pdfrxFlutterInitialize` |
+HANDOFF.md:61: ## 4. Device check (emulator, R8 release APK, test ads)
+HANDOFF.md:64: **Not verified on a device:** document scanner and background removal (need current Google Play services – the emulator's is out of date), passport face detection. **Test these on a real phone before release.**
+HANDOFF.md:69: - Test **Scan document**, **Remove background**, and **Passport photo face guides** on a physical Android phone with current Google Play services.
+HANDOFF.md:70: - Verify live Play Billing test purchase / restore with a licence tester on Closed/Internal Testing (`snapspec_pro`: `monthly` and `yearly` base plans).
+HANDOFF.md:77: - Refreshed Play Store screenshots (`store_assets/screenshots/01_home.png` through `06_settings_dark.png`, 1080×2400) on `Antigravity_Test`.
+HANDOFF.md:79: - Cold-start benchmark (`Antigravity_Test`, `am start -W -S` after `adb install -r`): baseline Run 1 = `4460 ms`, Run 2 = `1552 ms`, Run 3 = `1424 ms` (median `1552 ms`) -> post-opt Run 1 = `3581 ms` (-19.7% first launch), Run 2 = `1593 ms`, Run 3 = `1648 ms` (median `1648 ms`; + post-install settled launch `1491 ms`).
+HANDOFF.md:81: **User-only tasks:** AdMob payment profile + register own phone as test device · back up the keystore off this PC and change its password (then update `key.properties`) · upload new `app-release.aab` (`1.0.2+5`) and refreshed `store_assets/screenshots/` to Play Console, confirm Data safety / RevenueCat declarations, verify Play Billing & ML Kit tools on a real phone during Closed Testing, promote to Production · link the Play listing in AdMob after launch · legal review of privacy/terms.
+HANDOFF.md:94: - **Widget tests:** override `adServiceProvider` → `NoAdService()` and `connectivityCheckProvider` → `() async => true`; use a phone-sized surface (`physicalSize 1080×2400`, `devicePixelRatio 2.625`) and scroll with `scrollUntilVisible` + `ensureVisible` before tapping (lists build lazily); pump twice with a duration before contrast checks (button colour animations); don't leave spinners on screen with `pumpAndSettle`.
+HANDOFF.md:96: - **Emulator on this PC (16 GB RAM):** build the APK first, then `emulator -avd Antigravity_Test -gpu host -memory 2048` (swiftshader crashed repeatedly; the emulator can still exit on its own – just restart). In Git Bash set `MSYS_NO_PATHCONV=1` before `adb` commands with `/sdcard/...` paths. Screenshots: `adb shell screencap -p /data/local/tmp/x.png` + `adb pull` (never into /sdcard). The emulator has an old `com.suvraneel.document_shrinking` install that also appears in share sheets.
+HANDOFF.md:104: - 21 Nov: Tier 1 tools, Tier 2 tools, privacy-first rebrand, website update (live), R8 rules, emulator check, benchmark prompt.
+RESULTS.md:5: could be reached quickly (the real limit is 10). Emulator `Antigravity_Test`.
+RESULTS.md:14: ## Emulator run (release build)
+RESULTS.md:29: | 13 | Pro screen on a sideloaded build | "SnapSpec Pro can't be bought right now…" (Play Billing has no products for this install); Restore works without error | 15_pro_screen_emulator.png |
+RESULTS.md:32: ## Not verified here (needs Play Console)
+RESULTS.md:36: an internal-testing build and a licence-tester account.
+RESULTS.md:14: ## Emulator (release APK, test ads, default limit of 3)
+RESULTS.md:4: (bb06099), run on the Android 14 emulator, driven with tool/benchmark/adb_ui.py.

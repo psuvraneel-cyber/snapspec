@@ -1,8 +1,8 @@
-# SnapSpec – Handoff (12 Dec 2026)
+# SnapSpec – Handoff (21 Dec 2026)
 
 Private PDF & photo tools for Android (Flutter). Every tool runs on the phone and nothing the user opens is uploaded. Also fits photos, signatures and PDFs to exam / ID portal rules (px, KB window, DPI). Monetised with Google AdMob and SnapSpec Pro (Google Play Billing via RevenueCat).
 
-- **App name:** SnapSpec: Photo & PDF Tools · **Package:** `com.suvraneel.snapspec` (Dart package is still `document_shrinking` – imports use `package:document_shrinking/...`; do not rename) · **Version** 1.0.2+5 · English + हिन्दी (starter).
+- **App name:** SnapSpec: Photo & PDF Tools · **Package:** `com.suvraneel.snapspec` (Dart package is still `document_shrinking` – imports use `package:document_shrinking/...`; do not rename) · **Version** 1.0.3+6 · English (Hindi ARB starter kept in repo; toggle hidden until all screens are localized).
 - **Toolchain:** Flutter 3.41.x stable, Dart 3.11, **JDK 17** (`C:\Program Files\Microsoft\jdk-17.0.18.8-hotspot`; Android Studio's Java 25 breaks the Gradle CLI). Windows shows "enable Developer Mode" for plugin symlinks – Android builds work anyway.
 - **Quality gates (12 Dec 2026):** `flutter analyze --fatal-infos` clean (`0 issues`) · `dart format` clean (149 files) · `flutter test` = **427 passing** (`2` opt-in `SNAPSPEC_BENCH=1` skips, 0 failures) · `tool/listing_lengths.dart` PASS · R8 release APK & debug APK build verification.
 - **Git:** `main` on private repo `psuvraneel-cyber/snapspec` (pushed up to `976169d`; `c77eb85` = benchmark prompt, local only). `website/` is its own repo (`psuvraneel-cyber/psuvraneel-cyber.github.io`, GitHub Pages, pushed `86bbe41`). `android/key.properties` and `*.jks` are git-ignored. `.gitattributes` marks binaries (`*.pdf`, `*.png`, …) so fixtures stay byte-exact.
@@ -32,7 +32,7 @@ Private PDF & photo tools for Android (Flutter). Every tool runs on the phone an
 | Remove background | `Cutout` + ML Kit subject segmentation | Play services model; transparent/white/grey; warns not for passports |
 | Straighten a photo | `Perspective` | 4 draggable corners, projective warp, optional scanner look |
 
-**Output:** every tool ends on `ToolOutputScreen` – Save (Gallery for images, file picker for others) and Share (multi-file) behind **one rewarded ad per result** (`RewardGate`), inline banner, capped interstitial on leave. No ads inside editors.
+**Output:** every tool ends on `ToolOutputScreen` – Save (Gallery for images, file picker for others) and Share (multi-file) are completely ad-free (any ad ran in `JobGate` before the file was made). No ads inside editors.
 
 **Portal flow (unchanged):** Portal checklist → Studio → Result (re-checks px/KB/DPI from the file itself) → Vault.
 
@@ -78,9 +78,9 @@ Verified: Home rebrand, Tools tab, Merge via the system picker (PDFium on Androi
   - Performance pass: full-memory PDFium opening (eliminates Windows desktop timeouts), merged `renderPages`/`thumbnail` & `ImageConverter` isolates, sample-only scale selection in `PdfShrinker`, raw-buffer `Cutout`, isolate JSON preset seeding + O(1) lookup, concurrent Vault load, `VersionThumb` future caching + preview `cacheHeight`/`RepaintBoundary`.
   - Cold-start benchmark (`Antigravity_Test`, `am start -W -S` after `adb install -r`): baseline Run 1 = `4460 ms`, Run 2 = `1552 ms`, Run 3 = `1424 ms` (median `1552 ms`) -> post-opt Run 1 = `3581 ms` (-19.7% first launch), Run 2 = `1593 ms`, Run 3 = `1648 ms` (median `1648 ms`; + post-install settled launch `1491 ms`).
 
-**User-only tasks:** AdMob payment profile + register own phone as test device · back up the keystore off this PC and change its password (then update `key.properties`) · upload new `app-release.aab` (`1.0.2+5`) and refreshed `store_assets/screenshots/` to Play Console, confirm Data safety / RevenueCat declarations, verify Play Billing & ML Kit tools on a real phone during Closed Testing, promote to Production · link the Play listing in AdMob after launch · legal review of privacy/terms.
+**User-only tasks:** AdMob payment profile + register own phone as test device · back up the keystore off this PC and change its password (then update `key.properties`) · commit & push `website/` updates (`privacy.html`, `disclaimer.html`) · upload new `app-release.aab` (`1.0.3+6`) and refreshed `store_assets/screenshots/` to Play Console, confirm Data safety / RevenueCat / ML Kit / Play In-App Updates declarations, verify Play Billing, Play In-App Updates & ML Kit tools on a real phone during Closed Testing, soak, then promote to Production · link the Play listing in AdMob after launch · legal review of privacy/terms.
 
-## 6. Permissions (merged release manifest, 21 Nov 2026)
+## 6. Permissions (merged release manifest, 17 Dec 2026 AAB `1.0.2+5`)
 
 INTERNET, ACCESS_NETWORK_STATE (app: ads, connectivity checks) · `com.android.vending.BILLING` (Play Billing Library, via in_app_purchase_android) · WRITE_EXTERNAL_STORAGE maxSdk 29 (app: Gallery save on Android ≤ 10) · `com.google.android.gms.permission.AD_ID`, ACCESS_ADSERVICES_AD_ID/ATTRIBUTION/TOPICS (Google Mobile Ads) · WAKE_LOCK (WorkManager via Mobile Ads) · `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX). **No CAMERA permission** (camera use goes through the system camera app / Google's scanner). FOREGROUND_SERVICE removed with `tools:node="remove"`. Evidence: `docs/audit/fix_evidence/final_release_permissions.txt`.
 

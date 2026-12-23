@@ -95,9 +95,28 @@ class ProPricing {
       };
 
   /// When a free trial that starts [now] ends, e.g. "11 Dec 2026".
+  /// Uses exact calendar months/years for `M`/`Y` periods (clamping to month end).
   static String? trialEnd(String? iso, DateTime now) {
-    final d = days(iso);
-    if (d == null) return null;
-    return DateFormat('d MMM y', 'en_US').format(now.add(Duration(days: d)));
+    final m = _iso.firstMatch(iso ?? '');
+    if (m == null) return null;
+    final n = int.parse(m.group(1)!);
+    final unit = m.group(2);
+    final DateTime end;
+    if (unit == 'M') {
+      final targetMonth = now.month + n;
+      final year = now.year + (targetMonth - 1) ~/ 12;
+      final month = ((targetMonth - 1) % 12) + 1;
+      final lastDay = DateTime(year, month + 1, 0).day;
+      end = DateTime(year, month, now.day > lastDay ? lastDay : now.day);
+    } else if (unit == 'Y') {
+      final year = now.year + n;
+      final lastDay = DateTime(year, now.month + 1, 0).day;
+      end = DateTime(year, now.month, now.day > lastDay ? lastDay : now.day);
+    } else {
+      final d = days(iso);
+      if (d == null) return null;
+      end = now.add(Duration(days: d));
+    }
+    return DateFormat('d MMM y', 'en_US').format(end);
   }
 }

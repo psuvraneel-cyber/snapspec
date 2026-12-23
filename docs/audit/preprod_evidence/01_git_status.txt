@@ -1,0 +1,64 @@
+﻿?? docs/audit/preprod_evidence/
+!! .dart_tool/
+!! .flutter-plugins-dependencies
+!! .idea/
+!! android/.gradle/
+!! android/app/src/main/java/
+!! android/build/
+!! android/document_shrinking_android.iml
+!! android/gradle/wrapper/gradle-wrapper.jar
+!! android/gradlew
+!! android/gradlew.bat
+!! android/hs_err_pid62368.log
+!! android/key.properties
+!! android/local.properties
+!! android/replay_pid56656.log
+!! android/replay_pid62368.log
+!! android/upload-keystore.jks
+!! build/
+!! coverage/
+!! "docs/benchmark/evidence/02_runs/dart_01 compress.log"
+!! "docs/benchmark/evidence/02_runs/dart_02 merge.log"
+!! "docs/benchmark/evidence/02_runs/dart_03 PDF to images.log"
+!! "docs/benchmark/evidence/02_runs/dart_04 images to PDF.log"
+!! "docs/benchmark/evidence/02_runs/dart_04 images to PDF_after_fix.log"
+!! "docs/benchmark/evidence/02_runs/dart_05 fill.log"
+!! "docs/benchmark/evidence/02_runs/dart_06 searchable.log"
+!! "docs/benchmark/evidence/02_runs/dart_09 unlock.log"
+!! "docs/benchmark/evidence/02_runs/dart_10 passport.log"
+!! "docs/benchmark/evidence/02_runs/dart_11 convert.log"
+!! "docs/benchmark/evidence/02_runs/dart_11 convert_after_fix.log"
+!! "docs/benchmark/evidence/02_runs/dart_11b resize.log"
+!! "docs/benchmark/evidence/02_runs/dart_12 remove.log"
+!! "docs/benchmark/evidence/02_runs/dart_13 straighten.log"
+!! "docs/benchmark/evidence/02_runs/dart_14 signature.log"
+!! "docs/benchmark/evidence/02_runs/dart_15 robustness\357\200\272 PDF.log"
+!! "docs/benchmark/evidence/02_runs/dart_15 robustness\357\200\272 photo.log"
+!! docs/benchmark/evidence/02_runs/dart_pdf_bench_run1_stalled.log
+!! docs/benchmark/evidence/02_runs/run_post.log
+!! docs/benchmark/evidence/02_runs/run_pre.log
+!! docs/benchmark/evidence/20_device/device_run.log
+!! "docs/benchmark/evidence/61_fix_damaged/dart_09 unlock.log"
+!! "docs/benchmark/evidence/61_fix_damaged/dart_15 robustness.log"
+!! docs/benchmark/evidence/62_fix_watermark/dart_05.log
+!! docs/benchmark/evidence/63_watermark_device/device_run.log
+!! docs/benchmark/evidence/64_fix_page_features/dart_02.log
+!! docs/benchmark/evidence/65_pages_device/device_run.log
+!! docs/benchmark/evidence/66_rasterizer_device/device_run.log
+!! docs/benchmark/evidence/67_fix_compress/dart_01.log
+!! docs/benchmark/evidence/68_compress_device/device_run.log
+!! docs/benchmark/evidence/69_release_apk/build_release_apk.log
+!! docs/benchmark/evidence/70_fix_shared_pictures/build_release_apk.log
+!! docs/benchmark/evidence/70_fix_shared_pictures/dart_01.log
+!! docs/benchmark/evidence/commands.log
+!! document_shrinking.iml
+!! ios/Flutter/Generated.xcconfig
+!! ios/Flutter/ephemeral/
+!! ios/Flutter/flutter_export_environment.sh
+!! ios/Runner/GeneratedPluginRegistrant.h
+!! ios/Runner/GeneratedPluginRegistrant.m
+!! macos/Flutter/ephemeral/
+!! release_test/
+!! test/benchmark/device/corpus_data.g.dart
+!! tool/benchmark/corpus/
+!! website/

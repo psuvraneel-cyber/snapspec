@@ -1,0 +1,9 @@
+﻿Total presets: 151
+Unique portals: 51
+Categories: {'Exams': 81, 'Banking': 40, 'University': 18, 'Govt_ID': 12}
+Formats: {'JPG': 116, 'PDF': 35}
+Verified (has lastVerified): 16 Unverified: 135
+Has sourceUrl: 16
+Duplicate IDs: 0 []
+Issues count: 0
+Sample keys: ['category', 'doc_format', 'last_verified', 'max_size_kb', 'min_size_kb', 'portal_name', 'preset_id', 'requires_name_dop_slate', 'requires_white_bg_clean', 'slot_name', 'source_url', 'target_dpi', 'target_height_px', 'target_width_px', 'version_number']

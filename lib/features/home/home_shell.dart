@@ -13,6 +13,7 @@ import '../studio_editor/studio_editor_screen.dart';
 
 import '../../core/widgets/responsive_layout.dart';
 import '../../l10n/app_localizations.dart';
+import '../gate/internet_gate.dart';
 import '../settings/settings_screen.dart';
 import '../tools/images_to_pdf_screen.dart';
 import '../tools/merge_pdf_screen.dart';
@@ -36,6 +37,8 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell>
     with WidgetsBindingObserver {
   int _index = 0;
+  ProviderSubscription<bool>? _restoreSub;
+  bool _initialUpdateChecked = false;
 
   @override
   void initState() {
@@ -45,22 +48,34 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ShareIntake.initial().then((files) {
       if (files.isNotEmpty) _onShared(files);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        AppUpdateCoordinator.checkAndPrompt(context, ref);
-      }
-    });
+    // Wait until saved settings (including dismissed_update_version) finish
+    // loading so dismissed updates never re-prompt on cold start.
+    _restoreSub = ref.listenManual<bool>(
+      settingsRestoredProvider,
+      (_, restored) {
+        if (!restored || _initialUpdateChecked) return;
+        _initialUpdateChecked = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            AppUpdateCoordinator.checkAndPrompt(context, ref);
+          }
+        });
+      },
+      fireImmediately: true,
+    );
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      AppUpdateCoordinator.checkAndPrompt(context, ref);
+      AppUpdateCoordinator.checkAndPrompt(context, ref, onlyIfStale: true);
     }
   }
 
   @override
   void dispose() {
+    _restoreSub?.close();
+    _restoreSub = null;
     WidgetsBinding.instance.removeObserver(this);
     AppUpdateCoordinator.disposeListener();
     super.dispose();
@@ -277,7 +292,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final useRail = widthClass != WindowWidthClass.compact;
 
     final homeLabel = l10n?.navHome ?? 'Home';
-    const toolsLabel = 'Tools';
+    final toolsLabel = l10n?.navTools ?? 'Tools';
     final vaultLabel = l10n?.navVault ?? 'Vault';
     final settingsLabel = l10n?.navSettings ?? 'Settings';
 
@@ -321,9 +336,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
                   selectedIcon: const Icon(Icons.home),
                   label: Text(homeLabel),
                 ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.handyman_outlined),
-                  selectedIcon: Icon(Icons.handyman),
+                NavigationRailDestination(
+                  icon: const Icon(Icons.handyman_outlined),
+                  selectedIcon: const Icon(Icons.handyman),
                   label: Text(toolsLabel),
                 ),
                 NavigationRailDestination(
@@ -360,9 +375,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
               selectedIcon: const Icon(Icons.home),
               label: homeLabel,
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.handyman_outlined),
-              selectedIcon: Icon(Icons.handyman),
+            NavigationDestination(
+              icon: const Icon(Icons.handyman_outlined),
+              selectedIcon: const Icon(Icons.handyman),
               label: toolsLabel,
             ),
             NavigationDestination(

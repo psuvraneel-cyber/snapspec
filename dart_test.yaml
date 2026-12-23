@@ -1,0 +1,3 @@
+# Gives heavy PDFium/isolate tests headroom under parallel --coverage runs
+# without disabling hang detection.
+timeout: 90s

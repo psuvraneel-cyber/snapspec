@@ -1,0 +1,236 @@
+﻿=== Benchmark & Audit evidence files (non-png/pdf) ===
+2026-11-18 | 61981 B | docs\audit\AUDIT_REPORT.md
+2026-11-20 | 5828 B | docs\audit\fix_plan.md
+2026-11-20 | 11206 B | docs\audit\FIX_REPORT.md
+2026-11-18 | 328 B | docs\audit\evidence\00_flutter_version.txt
+2026-11-18 | 2749 B | docs\audit\evidence\01_pub_get.txt
+2026-11-18 | 2848 B | docs\audit\evidence\02_analyze.txt
+2026-11-18 | 52 B | docs\audit\evidence\03_format.txt
+2026-11-18 | 16438 B | docs\audit\evidence\04_test.txt
+2026-11-18 | 8572 B | docs\audit\evidence\05_outdated.txt
+2026-11-18 | 11280 B | docs\audit\evidence\06_deps.txt
+2026-11-18 | 132 B | docs\audit\evidence\07_debug_build.txt
+2026-11-18 | 490 B | docs\audit\evidence\08_git_log.txt
+2026-11-18 | 756 B | docs\audit\evidence\09_git_status.txt
+2026-11-18 | 2608 B | docs\audit\evidence\10_coverage.txt
+2026-11-18 | 1737 B | docs\audit\evidence\12_presets.txt
+2026-11-18 | 4623 B | docs\audit\evidence\13_contrast.txt
+2026-11-18 | 1598 B | docs\audit\evidence\14_urls.txt
+2026-11-18 | 15395 B | docs\audit\evidence\15_static_audit.txt
+2026-11-18 | 143077 B | docs\audit\evidence\16_manifest_merger_report.txt
+2026-11-18 | 8463 B | docs\audit\evidence\17_permission_origins.txt
+2026-11-18 | 527 B | docs\audit\evidence\18_probe_tests.txt
+2026-11-18 | 2804 B | docs\audit\evidence\19_colors_and_disposal.txt
+2026-11-20 | 200 B | docs\audit\fix_evidence\00_baseline_analyze.txt
+2026-11-20 | 100 B | docs\audit\fix_evidence\00_baseline_format.txt
+2026-11-20 | 26088 B | docs\audit\fix_evidence\00_baseline_test.txt
+2026-11-20 | 32 B | docs\audit\fix_evidence\final_analyze.txt
+2026-11-20 | 45 B | docs\audit\fix_evidence\final_coverage.txt
+2026-11-20 | 127 B | docs\audit\fix_evidence\final_debug_build.txt
+2026-11-20 | 435 B | docs\audit\fix_evidence\final_debug_permissions.txt
+2026-11-20 | 48 B | docs\audit\fix_evidence\final_format.txt
+2026-11-20 | 4534 B | docs\audit\fix_evidence\final_outdated.txt
+2026-11-21 | 388 B | docs\audit\fix_evidence\final_release_permissions.txt
+2026-11-20 | 30 B | docs\audit\fix_evidence\final_test.txt
+2026-11-20 | 204 B | docs\audit\fix_evidence\t10_delayed.txt
+2026-11-20 | 276 B | docs\audit\fix_evidence\t14_live_check.txt
+2026-11-20 | 2569 B | docs\audit\fix_evidence\t14_website_diff.txt
+2026-11-21 | 116 B | docs\audit\fix_evidence\t16_listing_lengths.txt
+2026-11-20 | 182 B | docs\audit\fix_evidence\t16_screenshot_sizes.txt
+2026-11-20 | 200 B | docs\audit\fix_evidence\t1_analyze.txt
+2026-11-20 | 256 B | docs\audit\fix_evidence\t1_debug_build.txt
+2026-11-20 | 100 B | docs\audit\fix_evidence\t1_format.txt
+2026-11-20 | 218 B | docs\audit\fix_evidence\t1_grep.txt
+2026-11-20 | 426 B | docs\audit\fix_evidence\t1_merged_manifest_check.txt
+2026-11-20 | 14376 B | docs\audit\fix_evidence\t1_pub_deps.txt
+2026-11-20 | 6162 B | docs\audit\fix_evidence\t1_pub_get.txt
+2026-11-20 | 9204 B | docs\audit\fix_evidence\t1_pub_outdated.txt
+2026-11-20 | 25866 B | docs\audit\fix_evidence\t1_test.txt
+2026-11-20 | 862 B | docs\audit\fix_evidence\t2_r8_verification.txt
+2026-11-20 | 834 B | docs\audit\fix_evidence\t2_release_build.txt
+2026-11-20 | 414 B | docs\audit\fix_evidence\t2_release_build_final.txt
+2026-11-20 | 2552 B | docs\audit\fix_evidence\t2_smoke_test.md
+2026-11-20 | 9 B | docs\audit\fix_evidence\t4_yaml.txt
+2026-11-20 | 234 B | docs\audit\fix_evidence\t5_wc.txt
+2026-11-20 | 72 B | docs\audit\fix_evidence\t8_contrast.txt
+2026-11-20 | 0 B | docs\audit\fix_evidence\t8_grep.txt
+2026-11-20 | 8308 B | docs\audit\fix_evidence\screens\ui_home.txt
+2026-11-29 | 1044494 B | docs\benchmark\evidence\commands.log
+2026-11-29 | 817759 B | docs\benchmark\evidence\commands_log.txt
+2026-11-29 | 116 B | docs\benchmark\evidence\00_setup\flutter_analyze.txt
+2026-11-29 | 41656 B | docs\benchmark\evidence\00_setup\flutter_test.txt
+2026-11-29 | 325 B | docs\benchmark\evidence\00_setup\flutter_version.txt
+2026-11-29 | 330 B | docs\benchmark\evidence\00_setup\git_log.txt
+2026-11-29 | 247 B | docs\benchmark\evidence\00_setup\git_status.txt
+2026-11-29 | 2493 B | docs\benchmark\evidence\00_setup\reference_tools.txt
+2026-11-29 | 1471 B | docs\benchmark\evidence\01_corpus\corpus_check.txt
+2026-11-29 | 2537 B | docs\benchmark\evidence\02_runs\dart_01 compress.log
+2026-11-29 | 2516 B | docs\benchmark\evidence\02_runs\dart_02 merge.log
+2026-11-29 | 2613 B | docs\benchmark\evidence\02_runs\dart_03 PDF to images.log
+2026-11-29 | 2498 B | docs\benchmark\evidence\02_runs\dart_04 images to PDF.log
+2026-11-21 | 199 B | docs\benchmark\evidence\02_runs\dart_04 images to PDF_after_fix.log
+2026-11-29 | 2557 B | docs\benchmark\evidence\02_runs\dart_05 fill.log
+2026-11-29 | 2646 B | docs\benchmark\evidence\02_runs\dart_06 searchable.log
+2026-11-21 | 199 B | docs\benchmark\evidence\02_runs\dart_09 unlock.log
+2026-11-21 | 231 B | docs\benchmark\evidence\02_runs\dart_10 passport.log
+2026-11-21 | 228 B | docs\benchmark\evidence\02_runs\dart_11 convert.log
+2026-11-21 | 228 B | docs\benchmark\evidence\02_runs\dart_11 convert_after_fix.log
+2026-11-21 | 256 B | docs\benchmark\evidence\02_runs\dart_11b resize.log
+2026-11-21 | 243 B | docs\benchmark\evidence\02_runs\dart_12 remove.log
+2026-11-21 | 219 B | docs\benchmark\evidence\02_runs\dart_13 straighten.log
+2026-11-21 | 229 B | docs\benchmark\evidence\02_runs\dart_14 signature.log
+2026-11-21 | 231 B | docs\benchmark\evidence\02_runs\dart_15 robustness PDF.log
+2026-11-21 | 231 B | docs\benchmark\evidence\02_runs\dart_15 robustness photo.log
+2026-11-21 | 895 B | docs\benchmark\evidence\02_runs\dart_pdf_bench_run1_stalled.log
+2026-11-29 | 648 B | docs\benchmark\evidence\02_runs\run_dart_summary.txt
+2026-11-21 | 3472 B | docs\benchmark\evidence\02_runs\run_post.log
+2026-11-21 | 4685 B | docs\benchmark\evidence\02_runs\run_pre.log
+2026-11-29 | 265 B | docs\benchmark\evidence\02_runs\scan20_stall_note.txt
+2026-11-29 | 6153 B | docs\benchmark\evidence\03_docs\official_pages_2026-11-21.md
+2026-11-29 | 0 B | docs\benchmark\evidence\20_device\app_uid.txt
+2026-11-29 | 78 B | docs\benchmark\evidence\20_device\device_info.txt
+2026-11-21 | 24856 B | docs\benchmark\evidence\20_device\device_run.log
+2026-11-29 | 20728 B | docs\benchmark\evidence\20_device\netstats_after.txt
+2026-11-29 | 19713 B | docs\benchmark\evidence\20_device\netstats_before.txt
+2026-11-29 | 25 B | docs\benchmark\evidence\30_cross\static_network_scan.txt
+2026-11-29 | 22817 B | docs\benchmark\evidence\40_scores\score_detail.md
+2026-11-29 | 115 B | docs\benchmark\evidence\50_selfcheck\flutter_analyze.txt
+2026-11-29 | 43038 B | docs\benchmark\evidence\50_selfcheck\flutter_test.txt
+2026-11-29 | 0 B | docs\benchmark\evidence\50_selfcheck\git_diff_stat.txt
+2026-11-29 | 60 B | docs\benchmark\evidence\50_selfcheck\git_status_before_commit.txt
+2026-11-29 | 597058 B | docs\benchmark\evidence\60_after_fix\commands_after_fix.txt
+2026-11-29 | 23 B | docs\benchmark\evidence\60_after_fix\convert_nolimit_exif.txt
+2026-11-29 | 22550 B | docs\benchmark\evidence\60_after_fix\score_detail.md
+2026-11-29 | 2072 B | docs\benchmark\evidence\60_after_fix\score_summary.txt
+2026-11-21 | 192 B | docs\benchmark\evidence\61_fix_damaged\dart_09 unlock.log
+2026-11-21 | 224 B | docs\benchmark\evidence\61_fix_damaged\dart_15 robustness.log
+2026-11-29 | 22559 B | docs\benchmark\evidence\61_fix_damaged\score_detail.md
+2026-11-29 | 2072 B | docs\benchmark\evidence\61_fix_damaged\score_summary.txt
+2026-11-21 | 2485 B | docs\benchmark\evidence\62_fix_watermark\dart_05.log
+2026-11-29 | 22664 B | docs\benchmark\evidence\62_fix_watermark\score_detail.md
+2026-11-29 | 2069 B | docs\benchmark\evidence\62_fix_watermark\score_summary.txt
+2026-11-29 | 735 B | docs\benchmark\evidence\62_fix_watermark\watermark_rich_features.txt
+2026-11-29 | 33 B | docs\benchmark\evidence\63_watermark_device\device_info.txt
+2026-11-21 | 4149 B | docs\benchmark\evidence\63_watermark_device\device_run.log
+2026-11-21 | 2458 B | docs\benchmark\evidence\64_fix_page_features\dart_02.log
+2026-11-29 | 22633 B | docs\benchmark\evidence\64_fix_page_features\score_detail.md
+2026-11-29 | 2063 B | docs\benchmark\evidence\64_fix_page_features\score_summary.txt
+2026-11-29 | 33 B | docs\benchmark\evidence\65_pages_device\device_info.txt
+2026-11-21 | 3343 B | docs\benchmark\evidence\65_pages_device\device_run.log
+2026-11-29 | 33 B | docs\benchmark\evidence\66_rasterizer_device\device_info.txt
+2026-11-21 | 3183 B | docs\benchmark\evidence\66_rasterizer_device\device_run.log
+2026-11-22 | 2486 B | docs\benchmark\evidence\67_fix_compress\dart_01.log
+2026-11-29 | 22879 B | docs\benchmark\evidence\67_fix_compress\score_detail.md
+2026-11-29 | 2060 B | docs\benchmark\evidence\67_fix_compress\score_summary.txt
+2026-11-29 | 33 B | docs\benchmark\evidence\68_compress_device\device_info.txt
+2026-11-22 | 3724 B | docs\benchmark\evidence\68_compress_device\device_run.log
+2026-11-29 | 703 B | docs\benchmark\evidence\69_release_apk\apk_inspection.txt
+2026-11-24 | 3219 B | docs\benchmark\evidence\69_release_apk\build_release_apk.log
+2026-11-29 | 101 B | docs\benchmark\evidence\69_release_apk\convert_exif.txt
+2026-11-29 | 41 B | docs\benchmark\evidence\69_release_apk\logcat_crashes.txt
+2026-11-29 | 2075 B | docs\benchmark\evidence\69_release_apk\RESULTS.md
+2026-11-27 | 2663 B | docs\benchmark\evidence\70_fix_shared_pictures\build_release_apk.log
+2026-11-27 | 2486 B | docs\benchmark\evidence\70_fix_shared_pictures\dart_01.log
+2026-11-29 | 1695 B | docs\benchmark\evidence\70_fix_shared_pictures\RESULTS.md
+2026-11-29 | 2767 B | docs\benchmark\evidence\71_pro_and_ads\RESULTS.md
+2026-11-29 | 1507 B | docs\benchmark\evidence\72_limit3_banner_wait\RESULTS.md
+2026-11-29 | 2174 B | docs\benchmark\evidence\73_quality_gaps\RESULTS.md
+2026-11-29 | 1048 B | docs\benchmark\evidence\74_release_check\RESULTS.md
+
+=== Device-check grep in docs/benchmark/evidence/**/RESULTS.md ===
+--- docs\benchmark\evidence\69_release_apk\RESULTS.md ---
+# Release APK check – 24 Nov 2026
+
+**Build:** `flutter build apk --release --target-platform android-x64 --android-project-arg ADMOB_APP_ID=ca-app-pub-3940256099942544~3347511713`
+- R8 minify and resource shrinking on; 77.4 MB; not debuggable.
+- Contains `lib/x86_64/libpdfium.so`.
+- Manifest AdMob ID is Google's test ID, and Dart ad units are test units (no `ENV=prod`) [apk_inspection.txt, build_release_apk.log].
+
+**Device:** Android 14 emulator (sdk_gphone64_x86_64). Every tool was driven through the real UI and the system file picker. Each save went through the rewarded test ad and the system save dialog.
+
+| Tool | Input | Result | Evidence |
+|---|---|---|---|
+| Compress PDF (50–300 KB) | report_with_photo.pdf, 7.2 MB, one 7 MB photo shared by all 3 pages | 295.5 KB, valid, 3 pages. **Fell back to page images** (text not selectable, warning shown): the compressor skips pictures shared across pages | 01_compress_result.png, out_compress_report_with_photo.pdf |
+| Compress PDF (50–300 KB) | scan_5.pdf, 4.6 MB | **Text-keeping path**: 298.0 KB, all checks pass, no warning, 33.6 s | 02_compress_scan_kept.png |
+| Watermark & page numbers | rich_features.pdf | 9.9 → 11.6 KB, text on all pages, watermark + "Page n of 3" selectable; outline 3, links 6, notes 3, fields 2, title/author kept | out_watermark_rich.pdf |
+| Organise pages | rich_features.pdf: remove p2, rotate p1 90°, move p3 to top | order p3, p1 (90°); outline 3, fields 2, title/author kept | out_organise_rich.pdf |
+--- docs\benchmark\evidence\70_fix_shared_pictures\RESULTS.md ---
+# Shared pictures in Compress PDF + copy fixes – 27 Nov 2026
+
+**Problem (found in the release check, 69_release_apk):** a PDF whose 7 MB photo is stored once and drawn on all 3 pages fell back to page images. PdfCompressor skipped every picture used more than once.
+
+**Fix:**
+- A stored picture used on several pages is replaced on all of them or on none, and only if the copies together are ≥10 % smaller than the one original.
+- The size estimate counts the original once.
+- A render-check failure on any copy leaves the whole group alone.
+- Identical copies are decoded once and count once against the memory budget.
+
+| Check | Before | After |
+|---|---|---|
+| report_with_photo.pdf, 50–300 KB, host | null → page images | 304,886 B, text kept, q52 @150 DPI, 1.8 s |
+| Same file, release APK on the emulator | 295.5 KB, page images, text lost, 58 s | 297.7 KB, all checks pass, text on all 3 pages, 3 bookmarks + title kept, 9.5 s [01_compress_shared_photo_release.png, out_compress_shared_photo.pdf] |
+| Benchmark compress cases (18) | – | identical to 67_fix_compress [harness_compress.csv] |
+--- docs\benchmark\evidence\71_pro_and_ads\RESULTS.md ---
+# SnapSpec Pro, free allowance and ads while processing (2026-11-27)
+
+Branch `feature/pro-and-ads`. Release APK, x86_64, Google test ads only
+(`ENV` not `prod`), built with `--dart-define=SNAPSPEC_FREE_USES=2` so the limit
+could be reached quickly (the real limit is 10). Emulator `Antigravity_Test`.
+
+## Automated checks
+- `flutter analyze`: no issues.
+- `flutter test`: 339 passed, 2 skipped (benchmark tests, need `SNAPSPEC_BENCH=1`).
+  New: `test/monetization/monetization_test.dart` (26 tests: decision table, allowance,
+  Pro status, JobKey, processing timing, gate end-to-end, Pro screen, real Merge and
+  Organise screens).
+
+## Emulator run (release build)
+| # | Check | Result | Evidence |
+--- docs\benchmark\evidence\72_limit3_banner_wait\RESULTS.md ---
+# 3 free uses a month and a 5 s banner wait (2026-11-29)
+
+Owner's changes:
+- The monthly allowance of ad-free uses is now **3**, down from 10.
+- When no full-screen ad can play (90 s cooldown, or none available) but ads are working, the processing screen now **waits up to 5 s for the banner**. If the banner appears, the screen stays until 5 s have passed since it opened. If no banner arrives within 5 s, the result is shown without an ad. With no ad service at all, there is still no wait.
+
+## Automated checks
+- `flutter analyze`: no issues.
+- `flutter test`: 342 passed, 2 skipped (benchmark). There are three new timing tests in `test/monetization/monetization_test.dart`:
+  - waits up to 5 s for the banner;
+  - when the banner arrives during the wait, the result waits until 5 s are up;
+  - cancelling during the wait shows no result.
+
+## Emulator (release APK, test ads, default limit of 3)
+
+--- docs\benchmark\evidence\73_quality_gaps\RESULTS.md ---
+# Benchmark quality gaps closed (29 Nov 2026)
+
+Branch `feature/quality-gaps`. The PDF benchmark tests were re-run for the
+changed tools (01 compress, 02 merge/split/organise, 03 PDF to images,
+04 images to PDF, 05 fill & sign / watermark, 06 searchable PDF), then
+`run_post.py compress merge render images_to_pdf stamp ocr` and `score.py`.
+
+| Tool | Before | After | What changed |
+|---|---|---|---|
+| Compress PDF | 81.7 | 93.8 | Pictures replaced as stored objects (forms and pages with inline images handled; large inline images moved out first); lossless compaction tried first; ~3x faster (scan_5 @1 MB 8.4 s -> 2.8 s); quality calibrated to the limit |
+| Merge PDFs | 88.0 | 88.0 | Form fields of every file listed (clashing names renamed), every file's bookmarks kept, PDF/A claim dropped when not all files are PDF/A; size vs qpdf +18 % -> -5 % median |
+| Split / Organise | 93.0 / 98.0 | 93.0 / 98.0 | Bookmarks to pages no longer in the file removed |
+| PDF to images | 75.2 | 87.7 | 4:2:0 JPEG (like pdftoppm); clear message for a PDF without pages |
+| Images to PDF | 58.0* | 83.0 | (*stale evidence from before the transparency fix; gate now passes) |
+| Fill & sign | 67.5 | 94.2 | Stamps laid on top of the page; page text kept (762 chars), file smaller |
+--- docs\benchmark\evidence\74_release_check\RESULTS.md ---
+# Release APK check of the new PDF code (29 Nov 2026)
+
+Release APK (x86_64, R8, Google test ads) built from `feature/quality-gaps`
+(bb06099), run on the Android 14 emulator, driven with tool/benchmark/adb_ui.py.
+
+| Check | Result |
+|---|---|
+| Merge rich_features.pdf (2 form fields, 3 bookmarks) + mixed.pdf (15.9 MB, 1 field, 4 bookmarks) | 2.9 s; 7 pages; **3 form fields, all 7 bookmarks**; compact object streams; `qpdf --check` clean (merged_device.pdf) |
+| Compress mixed.pdf (forms XObject picture, inline image, CMYK, 1-bit) to 50–300 KB | 5.7 s; **15.9 MB → 284.6 KB**; text on all 4 pages, 4 bookmarks and the form field kept; `qpdf --check` clean (compress_mixed_device.pdf); before this work the same file fell back to page images |
+| Free-use counter | 3 → 2 after the merge, as expected |
+| Crashes | none |
+
+Fill & sign / watermark overlays were not driven on the device (drawing a
+signature by adb is unreliable); they share the Dart writer exercised above
+and are covered by test/tools/pdf_overlay_test.dart.

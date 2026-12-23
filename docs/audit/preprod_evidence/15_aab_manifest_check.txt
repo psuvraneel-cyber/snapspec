@@ -1,0 +1,66 @@
+﻿AAB entry count: 481
+Top dirs: ['BUNDLE-METADATA', 'BundleConfig.pb', 'META-INF', 'base']
+BundleConfig.pb bytes: 628 printable: [b'1.18.1']
+Manifest proto bytes: 38089
+=== MANIFEST STRINGS ===
+  com.suvraneel.snapspec
+  1.0.2
+  compileSdkVersion
+  compileSdkVersionCodename
+  minSdkVersion
+  targetSdkVersion
+  uses-permission
+  android.permission.INTERNET
+  android.permission.ACCESS_NETWORK_STATE
+  android.permission.WRITE_EXTERNAL_STORAGE
+  com.android.vending.BILLING
+  com.google.android.gms.permission.AD_ID
+  android.permission.ACCESS_ADSERVICES_AD_ID
+  0android.permission.ACCESS_ADSERVICES_ATTRIBUTION
+  android.permission.ACCESS_ADSERVICES_TOPICS
+  android.permission.WAKE_LOCK
+  permission
+  com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+  allowBackup
+  enableOnBackInvokedCallback
+  ca-app-pub-4491880979711157
+  5com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT
+  com.suvraneel.snapspec.MainActivity
+  -com.suvraneel.snapspec.flutter.image_provider
+  -com.suvraneel.snapspec.flutter.share_provider
+  com.suvraneel.snapspec.flutter.printing
+  com.suvraneel.snapspec.mlkitinitprovider
+  Ecom.revenuecat.purchases.amazon.purchasing.ProxyAmazonBillingActivity
+  :com.revenuecat.purchases.SimulatedStoreErrorDialogActivity
+  com.suvraneel.snapspec.androidx-startup
+  com.revenuecat.purchases.utils.CurrentActivityTrackerInitializer
+  com.suvraneel.snapspec.mobileadsinitprovider
+  :com.google.android.play.core.hsdp.service.HsdpShimActivity
+  android.permission.BIND_JOB_SERVICE
+  android.intent.action.DEVICE_STORAGE_LOW
+  android.intent.action.DEVICE_STORAGE_OK
+  android.permission.DUMP
+  Acom.google.android.play.core.common.PlayCoreDialogWrapperActivity
+=== META-INF ===
+  META-INF/UPLOAD.SF
+  META-INF/UPLOAD.RSA
+  META-INF/MANIFEST.MF
+=== FLUTTER ASSETS SAMPLE ===
+  BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+  base/assets/flutter_assets/AssetManifest.bin
+  base/assets/flutter_assets/FontManifest.json
+  base/assets/flutter_assets/NOTICES.Z
+  base/assets/flutter_assets/NativeAssetsManifest.json
+  base/assets/flutter_assets/assets/fonts/PlusJakartaSans/OFL.txt
+  base/assets/flutter_assets/assets/fonts/PlusJakartaSans/PlusJakartaSans-Bold.ttf
+  base/assets/flutter_assets/assets/fonts/PlusJakartaSans/PlusJakartaSans-ExtraBold.ttf
+  base/assets/flutter_assets/assets/fonts/PlusJakartaSans/PlusJakartaSans-Medium.ttf
+  base/assets/flutter_assets/assets/fonts/PlusJakartaSans/PlusJakartaSans-Regular.ttf
+  base/assets/flutter_assets/assets/fonts/PlusJakartaSans/PlusJakartaSans-SemiBold.ttf
+  base/assets/flutter_assets/assets/icon/splash_art.png
+  base/assets/flutter_assets/assets/presets/portal_specs_v1.json
+  base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf
+  base/assets/flutter_assets/shaders/ink_sparkle.frag
+  base/assets/flutter_assets/shaders/stretch_effect.frag
+  base/root/app-update.properties
+versionName candidate: ['1.0.2']

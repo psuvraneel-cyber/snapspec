@@ -71,7 +71,7 @@ class _CustomPresetDialogState extends State<CustomPresetDialog> {
         targetHeightPx: h,
         targetDpi: dpi,
         minSizeKb: minKb,
-        maxSizeKb: maxKb < minKb ? minKb : maxKb,
+        maxSizeKb: maxKb,
         requiresWhiteBgClean: _format != 'PDF' && _cleanWhite,
         requiresNameDopSlate: _format != 'PDF' && _slate,
       ),
@@ -196,52 +196,74 @@ class _CustomPresetDialogState extends State<CustomPresetDialog> {
                         ],
                         decoration: const InputDecoration(
                             labelText: 'Max KB', suffixText: 'KB'),
-                        validator: (v) => _posInt(v, min: 1, max: 20000),
+                        validator: (v) {
+                          final err = _posInt(v, min: 1, max: 20000);
+                          if (err != null) return err;
+                          final minKb = int.tryParse(_minKbCtrl.text.trim());
+                          final maxKb = int.tryParse((v ?? '').trim());
+                          if (minKb != null && maxKb != null && maxKb < minKb) {
+                            return '≥ Min KB';
+                          }
+                          return null;
+                        },
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: Space.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _widthCtrl,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly
+                Builder(
+                  builder: (context) {
+                    final compact =
+                        MediaQuery.textScalerOf(context).scale(1) >= 1.6 ||
+                            MediaQuery.sizeOf(context).width < 360;
+                    final widthField = TextFormField(
+                      controller: _widthCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(
+                          labelText: 'Width', suffixText: 'px'),
+                      validator: (v) => _posInt(v, min: 32, max: 8000),
+                    );
+                    final heightField = TextFormField(
+                      controller: _heightCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(
+                          labelText: 'Height', suffixText: 'px'),
+                      validator: (v) => _posInt(v, min: 32, max: 8000),
+                    );
+                    final dpiField = TextFormField(
+                      controller: _dpiCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(labelText: 'DPI'),
+                      validator: (v) => _posInt(v, min: 72, max: 600),
+                    );
+                    if (compact) {
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: widthField),
+                              const SizedBox(width: Space.sm),
+                              Expanded(child: heightField),
+                            ],
+                          ),
+                          const SizedBox(height: Space.sm),
+                          dpiField,
                         ],
-                        decoration: const InputDecoration(
-                            labelText: 'Width', suffixText: 'px'),
-                        validator: (v) => _posInt(v, min: 32, max: 8000),
-                      ),
-                    ),
-                    const SizedBox(width: Space.sm),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _heightCtrl,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly
-                        ],
-                        decoration: const InputDecoration(
-                            labelText: 'Height', suffixText: 'px'),
-                        validator: (v) => _posInt(v, min: 32, max: 8000),
-                      ),
-                    ),
-                    const SizedBox(width: Space.sm),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _dpiCtrl,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly
-                        ],
-                        decoration: const InputDecoration(labelText: 'DPI'),
-                        validator: (v) => _posInt(v, min: 72, max: 600),
-                      ),
-                    ),
-                  ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: widthField),
+                        const SizedBox(width: Space.sm),
+                        Expanded(child: heightField),
+                        const SizedBox(width: Space.sm),
+                        Expanded(child: dpiField),
+                      ],
+                    );
+                  },
                 ),
                 if (_format != 'PDF') ...[
                   const SizedBox(height: Space.sm),

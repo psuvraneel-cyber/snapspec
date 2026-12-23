@@ -1,0 +1,2 @@
+﻿zipalign_release_apk_exit=0
+zipalign_debug_apk_exit=0

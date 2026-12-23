@@ -1,0 +1,570 @@
+﻿=== git diff bb734ff..HEAD -- android/ lib/core/pdf/ lib/core/photo/ lib/models/ lib/core/database/ ===
+diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
+index f5de585..6c33a98 100644
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -121,6 +121,10 @@ flutter {
+     source = "../.."
+ }
+ 
++dependencies {
++    implementation("com.google.android.play:app-update:2.1.0")
++}
++
+ // Never produce a debug-signed AAB: Play Console rejects it, and a wrong key
+ // can lock you out of future updates.
+ gradle.taskGraph.whenReady {
+diff --git a/android/app/src/main/kotlin/com/suvraneel/snapspec/MainActivity.kt b/android/app/src/main/kotlin/com/suvraneel/snapspec/MainActivity.kt
+index 1e1ba18..7e13b9f 100644
+--- a/android/app/src/main/kotlin/com/suvraneel/snapspec/MainActivity.kt
++++ b/android/app/src/main/kotlin/com/suvraneel/snapspec/MainActivity.kt
+@@ -18,11 +18,13 @@ import java.util.concurrent.Executors
+  */
+ class MainActivity : FlutterActivity() {
+     private var channel: MethodChannel? = null
++    private var updateController: PlayUpdateController? = null
+     private var initialHandled = false
+     private val shareExecutor = Executors.newSingleThreadExecutor()
+ 
+     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+         super.configureFlutterEngine(flutterEngine)
++        updateController = PlayUpdateController(this, flutterEngine.dartExecutor.binaryMessenger)
+         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
+             it.setMethodCallHandler { call, result ->
+                 when (call.method) {
+@@ -60,7 +62,16 @@ class MainActivity : FlutterActivity() {
+         }
+     }
+ 
++    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
++        if (updateController?.onActivityResult(requestCode, resultCode, data) == true) {
++            return
++        }
++        super.onActivityResult(requestCode, resultCode, data)
++    }
++
+     override fun onDestroy() {
++        updateController?.dispose()
++        updateController = null
+         shareExecutor.shutdownNow()
+         super.onDestroy()
+     }
+diff --git a/android/app/src/main/kotlin/com/suvraneel/snapspec/PlayUpdateController.kt b/android/app/src/main/kotlin/com/suvraneel/snapspec/PlayUpdateController.kt
+new file mode 100644
+index 0000000..6dca5c0
+--- /dev/null
++++ b/android/app/src/main/kotlin/com/suvraneel/snapspec/PlayUpdateController.kt
+@@ -0,0 +1,207 @@
++package com.suvraneel.snapspec
++
++import android.app.Activity
++import android.content.Intent
++import com.google.android.play.core.appupdate.AppUpdateInfo
++import com.google.android.play.core.appupdate.AppUpdateManager
++import com.google.android.play.core.appupdate.AppUpdateManagerFactory
++import com.google.android.play.core.appupdate.AppUpdateOptions
++import com.google.android.play.core.install.InstallStateUpdatedListener
++import com.google.android.play.core.install.model.AppUpdateType
++import com.google.android.play.core.install.model.InstallStatus
++import com.google.android.play.core.install.model.UpdateAvailability
++import io.flutter.plugin.common.BinaryMessenger
++import io.flutter.plugin.common.MethodCall
++import io.flutter.plugin.common.MethodChannel
++
++/**
++ * Bridges Google Play's native In-App Update API to Dart on "snapspec/update".
++ * Degrades cleanly if the app was sideloaded or Play Services are unavailable.
++ */
++class PlayUpdateController(
++    private val activity: Activity,
++    messenger: BinaryMessenger,
++) : MethodChannel.MethodCallHandler {
++    private val channel = MethodChannel(messenger, CHANNEL).also {
++        it.setMethodCallHandler(this)
++    }
++    private val manager: AppUpdateManager by lazy {
++        AppUpdateManagerFactory.create(activity)
++    }
++    private var pendingResult: MethodChannel.Result? = null
++    private var listenerRegistered = false
++
++    private val installListener = InstallStateUpdatedListener { state ->
++        activity.runOnUiThread {
++            channel.invokeMethod(
++                "onInstallStatus",
++                mapOf(
++                    "status" to state.installStatus(),
++                    "bytesDownloaded" to state.bytesDownloaded(),
++                    "totalBytesToDownload" to state.totalBytesToDownload(),
++                ),
++            )
++            if (state.installStatus() == InstallStatus.INSTALLED ||
++                state.installStatus() == InstallStatus.FAILED ||
++                state.installStatus() == InstallStatus.CANCELED
++            ) {
++                unregisterListener()
++            }
++        }
++    }
++
++    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
++        when (call.method) {
++            "checkUpdate" -> handleCheckUpdate(result)
++            "startImmediateUpdate" -> handleStartUpdate(AppUpdateType.IMMEDIATE, result)
++            "startFlexibleUpdate" -> handleStartUpdate(AppUpdateType.FLEXIBLE, result)
++            "completeUpdate" -> handleCompleteUpdate(result)
++            else -> result.notImplemented()
++        }
++    }
++
++    private fun handleCheckUpdate(result: MethodChannel.Result) {
++        try {
++            manager.appUpdateInfo
++                .addOnSuccessListener { info ->
++                    if (info.installStatus() == InstallStatus.DOWNLOADING ||
++                        info.installStatus() == InstallStatus.INSTALLING
++                    ) {
++                        registerListener()
++                    }
++                    result.success(serializeInfo(info))
++                }
++                .addOnFailureListener { e ->
++                    result.success(
++                        mapOf(
++                            "playAvailable" to false,
++                            "available" to false,
++                            "error" to (e.message ?: "unavailable"),
++                        ),
++                    )
++                }
++        } catch (e: Exception) {
++            result.success(
++                mapOf(
++                    "playAvailable" to false,
++                    "available" to false,
++                    "error" to (e.message ?: "unavailable"),
++                ),
++            )
++        }
++    }
++
++    private fun handleStartUpdate(updateType: Int, result: MethodChannel.Result) {
++        if (pendingResult != null) {
++            result.success(false)
++            return
++        }
++        try {
++            manager.appUpdateInfo
++                .addOnSuccessListener { info ->
++                    val availability = info.updateAvailability()
++                    val canStart = availability == UpdateAvailability.UPDATE_AVAILABLE ||
++                        (updateType == AppUpdateType.IMMEDIATE &&
++                            availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS)
++                    if (!canStart || !info.isUpdateTypeAllowed(updateType)) {
++                        result.success(false)
++                        return@addOnSuccessListener
++                    }
++                    if (updateType == AppUpdateType.FLEXIBLE) {
++                        registerListener()
++                    }
++                    pendingResult = result
++                    try {
++                        val started = manager.startUpdateFlowForResult(
++                            info,
++                            activity,
++                            AppUpdateOptions.defaultOptions(updateType),
++                            REQUEST_CODE_UPDATE,
++                        )
++                        if (!started) {
++                            pendingResult = null
++                            result.success(false)
++                        }
++                    } catch (_: Exception) {
++                        pendingResult = null
++                        result.success(false)
++                    }
++                }
++                .addOnFailureListener {
++                    result.success(false)
++                }
++        } catch (_: Exception) {
++            pendingResult = null
++            result.success(false)
++        }
++    }
++
++    private fun handleCompleteUpdate(result: MethodChannel.Result) {
++        try {
++            manager.completeUpdate()
++                .addOnSuccessListener { result.success(true) }
++                .addOnFailureListener { result.success(false) }
++        } catch (_: Exception) {
++            result.success(false)
++        }
++    }
++
++    fun onActivityResult(requestCode: Int, resultCode: Int, @Suppress("UNUSED_PARAMETER") data: Intent?): Boolean {
++        if (requestCode != REQUEST_CODE_UPDATE) return false
++        val pending = pendingResult
++        pendingResult = null
++        val accepted = resultCode == Activity.RESULT_OK
++        if (!accepted) {
++            unregisterListener()
++        }
++        pending?.success(accepted)
++        return true
++    }
++
++    private fun registerListener() {
++        if (listenerRegistered) return
++        try {
++            manager.registerListener(installListener)
++            listenerRegistered = true
++        } catch (_: Exception) {
++        }
++    }
++
++    private fun unregisterListener() {
++        if (!listenerRegistered) return
++        try {
++            manager.unregisterListener(installListener)
++        } catch (_: Exception) {
++        } finally {
++            listenerRegistered = false
++        }
++    }
++
++    fun dispose() {
++        pendingResult?.success(false)
++        pendingResult = null
++        unregisterListener()
++        channel.setMethodCallHandler(null)
++    }
++
++    private fun serializeInfo(info: AppUpdateInfo): Map<String, Any?> {
++        val availability = info.updateAvailability()
++        return mapOf(
++            "playAvailable" to true,
++            "available" to (availability == UpdateAvailability.UPDATE_AVAILABLE),
++            "developerTriggeredInProgress" to
++                (availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS),
++            "immediateAllowed" to info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE),
++            "flexibleAllowed" to info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE),
++            "installStatus" to info.installStatus(),
++            "availableVersionCode" to info.availableVersionCode(),
++            "updatePriority" to info.updatePriority(),
++            "stalenessDays" to info.clientVersionStalenessDays(),
++        )
++    }
++
++    companion object {
++        const val CHANNEL = "snapspec/update"
++        private const val REQUEST_CODE_UPDATE = 9104
++    }
++}
+diff --git a/lib/core/database/document_repository.dart b/lib/core/database/document_repository.dart
+index e7c35fe..331b08f 100644
+--- a/lib/core/database/document_repository.dart
++++ b/lib/core/database/document_repository.dart
+@@ -34,6 +34,7 @@ class DocumentRepository extends ChangeNotifier {
+   bool get vaultLoaded => _vaultLoaded;
+ 
+   final List<PortalPreset> _presets = [];
++  final List<PortalPreset> _customPresets = [];
+   final Map<String, PortalPreset> _presetsById = {};
+   List<PortalGroup>? _groupedPortals;
+   final List<DocumentRecord> _documents = [];
+@@ -60,14 +61,87 @@ class DocumentRepository extends ChangeNotifier {
+   int _setPresets(List<PortalPreset> parsed) {
+     _presets
+       ..clear()
+-      ..addAll(parsed);
++      ..addAll(_customPresets)
++      ..addAll(parsed.where((p) => !isCustomPreset(p.presetId)));
+     _presetsById
+       ..clear()
+-      ..addEntries(parsed.map((p) => MapEntry(p.presetId, p)));
++      ..addEntries(_presets.map((p) => MapEntry(p.presetId, p)));
+     _groupedPortals = null;
+     return _presets.length;
+   }
+ 
++  static bool isCustomPreset(String presetId) => presetId.startsWith('custom_');
++
++  List<PortalPreset> get customPresets => List.unmodifiable(_customPresets);
++
++  void upsertCustomPreset(PortalPreset preset) {
++    final normalized = preset.presetId.startsWith('custom_')
++        ? preset
++        : PortalPreset(
++            presetId: 'custom_${preset.presetId}',
++            category: preset.category,
++            portalName: preset.portalName,
++            slotName: preset.slotName,
++            docFormat: preset.docFormat,
++            targetWidthPx: preset.targetWidthPx,
++            targetHeightPx: preset.targetHeightPx,
++            targetDpi: preset.targetDpi,
++            minSizeKb: preset.minSizeKb,
++            maxSizeKb: preset.maxSizeKb,
++            requiresNameDopSlate: preset.requiresNameDopSlate,
++            requiresWhiteBgClean: preset.requiresWhiteBgClean,
++          );
++    _customPresets.removeWhere((p) => p.presetId == normalized.presetId);
++    _customPresets.insert(0, normalized);
++    _presets.removeWhere((p) => p.presetId == normalized.presetId);
++    _presets.insert(0, normalized);
++    _presetsById[normalized.presetId] = normalized;
++    _groupedPortals = null;
++    notifyListeners();
++  }
++
++  bool deleteCustomPreset(String presetId) {
++    if (!isCustomPreset(presetId)) return false;
++    final removed = _customPresets.any((p) => p.presetId == presetId);
++    _customPresets.removeWhere((p) => p.presetId == presetId);
++    _presets.removeWhere((p) => p.presetId == presetId);
++    _presetsById.remove(presetId);
++    _groupedPortals = null;
++    if (removed) notifyListeners();
++    return removed;
++  }
++
++  void loadCustomPresetsFromJson(Object? raw) {
++    if (raw is! List) return;
++    final parsed = <PortalPreset>[];
++    for (final item in raw) {
++      if (item is Map<String, dynamic>) {
++        try {
++          parsed.add(PortalPreset.fromJson(item));
++        } catch (_) {}
++      } else if (item is Map) {
++        try {
++          parsed.add(PortalPreset.fromJson(Map<String, dynamic>.from(item)));
++        } catch (_) {}
++      }
++    }
++    if (parsed.isEmpty) return;
++    _customPresets
++      ..clear()
++      ..addAll(parsed);
++    final existingIds = {for (final p in _customPresets) p.presetId};
++    _presets.removeWhere((p) => existingIds.contains(p.presetId));
++    _presets.insertAll(0, _customPresets);
++    for (final p in _customPresets) {
++      _presetsById[p.presetId] = p;
++    }
++    _groupedPortals = null;
++    notifyListeners();
++  }
++
++  List<Map<String, dynamic>> exportCustomPresetsJson() =>
++      [for (final p in _customPresets) p.toJson()];
++
+   /// Fast case-insensitive search across portal name, slot name, and category
+   List<PortalPreset> searchPresets({String query = '', String? category}) {
+     final q = query.trim().toLowerCase();
+@@ -170,6 +244,16 @@ class DocumentRepository extends ChangeNotifier {
+     notifyListeners();
+   }
+ 
++  Future<void> renameDocument(String documentId, String newTitle) async {
++    final trimmed = newTitle.trim();
++    if (trimmed.isEmpty) return;
++    final i = _documents.indexWhere((d) => d.documentId == documentId);
++    if (i < 0 || _documents[i].title == trimmed) return;
++    _documents[i] = _documents[i].copyWith(title: trimmed);
++    await _persist();
++    notifyListeners();
++  }
++
+   Future<void> deleteVersion(String versionId) async {
+     final idx = _versions.indexWhere((v) => v.versionId == versionId);
+     if (idx < 0) return;
+diff --git a/lib/core/pdf/pdf_compressor.dart b/lib/core/pdf/pdf_compressor.dart
+index bde41ac..0542301 100644
+--- a/lib/core/pdf/pdf_compressor.dart
++++ b/lib/core/pdf/pdf_compressor.dart
+@@ -88,14 +88,16 @@ class PdfCompressor {
+     // pdfrx document objects: those stream large files through a callback).
+     final _CompressOutcome out;
+     try {
+-      out = await PdfrxEntryFunctions.instance.compute(_compressInWorker, (
+-        pdf: pdf,
+-        module: Pdfrx.pdfiumModulePath,
+-        minBytes: minKb * 1024,
+-        maxBytes: maxKb * 1024,
+-        targetDpi: targetDpi,
+-        pixelBudget: pixelBudget,
+-      ));
++      out = await PdfTools.runSerialized(
++        () => PdfrxEntryFunctions.instance.compute(_compressInWorker, (
++          pdf: pdf,
++          module: Pdfrx.pdfiumModulePath,
++          minBytes: minKb * 1024,
++          maxBytes: maxKb * 1024,
++          targetDpi: targetDpi,
++          pixelBudget: pixelBudget,
++        )),
++      );
+     } catch (_) {
+       // Anything unexpected (out of memory, a PDFium quirk): don't fail the
+       // job, let the caller rebuild the pages as images instead.
+diff --git a/lib/core/pdf/pdf_tools.dart b/lib/core/pdf/pdf_tools.dart
+index c5d926a..f335fe1 100644
+--- a/lib/core/pdf/pdf_tools.dart
++++ b/lib/core/pdf/pdf_tools.dart
+@@ -96,6 +96,35 @@ class PdfTools {
+     await initializer();
+   }
+ 
++  static Future<void> _serial = Future.value();
++
++  /// Serializes PDFium worker calls on the root zone so thumbnail renders
++  /// never contend with active compression or save jobs, while completing the
++  /// caller's [Future] in its own zone so error-zone handling stays intact.
++  static Future<T> runSerialized<T>(Future<T> Function() job) {
++    final callerZone = Zone.current;
++    final out = Completer<T>();
++    Zone.root.run(() {
++      final prev = _serial;
++      final gate = Completer<void>();
++      _serial = gate.future;
++      () async {
++        try {
++          await prev;
++          final res = await job();
++          if (!out.isCompleted) callerZone.run(() => out.complete(res));
++        } catch (e, st) {
++          if (!out.isCompleted) {
++            callerZone.run(() => out.completeError(e, st));
++          }
++        } finally {
++          if (!gate.isCompleted) gate.complete();
++        }
++      }();
++    });
++    return out.future;
++  }
++
+   /// Under `flutter test`, `flutter_tester` emits
+   /// `build/native_assets/flutter-tester/native_assets.json` rather than
+   /// `.dart_tool/native_assets.yaml`, which `pdfium_dart` 0.2.5 needs on Linux.
+@@ -190,16 +219,9 @@ class PdfTools {
+     String sourceName = 'input.pdf',
+     FutureOr<String?> Function()? passwordProvider,
+   }) =>
+-      PdfDocument.openCustom(
+-        read: (buf, pos, size) {
+-          if (pos >= bytes.length) return 0;
+-          final n = math.min(size, bytes.length - pos);
+-          buf.setRange(0, n, bytes, pos);
+-          return n;
+-        },
+-        fileSize: bytes.length,
++      PdfDocument.openData(
++        bytes,
+         sourceName: sourceName,
+-        maxSizeToCacheOnMemory: math.max(bytes.length, 1),
+         passwordProvider: passwordProvider,
+       );
+ 
+@@ -266,15 +288,16 @@ class PdfTools {
+   }
+ 
+   static Future<T> _with<T>(
+-      Uint8List bytes, Future<T> Function(PdfDocument d) run,
+-      {String? name}) async {
+-    final doc = await _open(bytes, name: name);
+-    try {
+-      return await run(doc);
+-    } finally {
+-      await doc.dispose();
+-    }
+-  }
++          Uint8List bytes, Future<T> Function(PdfDocument d) run,
++          {String? name}) =>
++      runSerialized(() async {
++        final doc = await _open(bytes, name: name);
++        try {
++          return await run(doc);
++        } finally {
++          await doc.dispose();
++        }
++      });
+ 
+   /// Number of pages.
+   static Future<int> pageCount(Uint8List pdf, {String? name}) =>
+diff --git a/lib/core/photo/platform_decode.dart b/lib/core/photo/platform_decode.dart
+index 1ae9095..9c19e0b 100644
+--- a/lib/core/photo/platform_decode.dart
++++ b/lib/core/photo/platform_decode.dart
+@@ -2,19 +2,38 @@ import 'dart:isolate';
+ import 'dart:typed_data';
+ import 'dart:ui' as ui;
+ 
++import 'package:image/image.dart' as img;
++
+ import 'image_converter.dart';
+ 
+ /// Makes any photo readable by the Dart image engines. Formats
+ /// package:image can't open (HEIC/HEIF from iPhones) are decoded by the
+-/// phone's own decoder and handed back as PNG. Returns null if neither can
+-/// read the file.
++/// phone's own decoder and handed back as PNG. Non-JPEG/PNG formats (BMP,
++/// WebP, GIF) are normalized to PNG so downstream validators accept them.
+ class PlatformDecode {
+   PlatformDecode._();
+ 
++  static bool _isJpegOrPng(Uint8List b) =>
++      (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) ||
++      (b.length >= 8 &&
++          b[0] == 0x89 &&
++          b[1] == 0x50 &&
++          b[2] == 0x4E &&
++          b[3] == 0x47 &&
++          b[4] == 0x0D &&
++          b[5] == 0x0A &&
++          b[6] == 0x1A &&
++          b[7] == 0x0A);
++
+   static Future<Uint8List?> toReadable(Uint8List bytes) async {
+-    if (await Isolate.run(() => ImageConverter.tryDecode(bytes) != null)) {
+-      return bytes;
+-    }
++    final normalized = await Isolate.run(() {
++      final decoded = ImageConverter.tryDecode(bytes);
++      if (decoded == null) return null;
++      return _isJpegOrPng(bytes)
++          ? bytes
++          : Uint8List.fromList(img.encodePng(decoded));
++    });
++    if (normalized != null) return normalized;
+     try {
+       final codec = await ui.instantiateImageCodec(bytes);
+       final frame = await codec.getNextFrame();
+diff --git a/lib/models/document_models.dart b/lib/models/document_models.dart
+index 37b593b..ca4f32f 100644
+--- a/lib/models/document_models.dart
++++ b/lib/models/document_models.dart
+@@ -25,6 +25,20 @@ class DocumentRecord {
+     required this.createdAt,
+   });
+ 
++  DocumentRecord copyWith({String? title}) => DocumentRecord(
++        documentId: documentId,
++        userId: userId,
++        title: title ?? this.title,
++        sourceMimeType: sourceMimeType,
++        originalLocalUri: originalLocalUri,
++        originalSizeBytes: originalSizeBytes,
++        originalWidthPx: originalWidthPx,
++        originalHeightPx: originalHeightPx,
++        originalDpi: originalDpi,
++        sha256Checksum: sha256Checksum,
++        createdAt: createdAt,
++      );
++
+   Map<String, dynamic> toJson() => {
+         'document_id': documentId,
+         'user_id': userId,

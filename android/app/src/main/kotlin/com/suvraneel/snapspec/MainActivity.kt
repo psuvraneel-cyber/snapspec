@@ -110,6 +110,25 @@ class MainActivity : FlutterActivity() {
         return list.toList()
     }
 
+    private fun isBlockedFileUri(uri: Uri): Boolean {
+        if (!"file".equals(uri.scheme, ignoreCase = true)) return false
+        val rawPath = uri.path ?: return true
+        return try {
+            val target = File(rawPath).canonicalPath
+            val privateRoots = listOfNotNull(
+                applicationInfo.dataDir,
+                filesDir?.absolutePath,
+                cacheDir?.absolutePath,
+                codeCacheDir?.absolutePath,
+            ).mapNotNull { root ->
+                try { File(root).canonicalPath } catch (_: Exception) { null }
+            }
+            privateRoots.any { root -> target == root || target.startsWith("$root${File.separator}") }
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     private fun readShared(intent: Intent?): List<Map<String, String>> {
         if (intent == null) return emptyList()
         val uris = extractUris(intent)
@@ -127,6 +146,7 @@ class MainActivity : FlutterActivity() {
         val batchDir = File(sharedRoot, UUID.randomUUID().toString()).apply { mkdirs() }
         val out = mutableListOf<Map<String, String>>()
         for ((index, uri) in uris.take(MAX_FILES).withIndex()) {
+            if (isBlockedFileUri(uri)) continue
             var target: File? = null
             try {
                 val name = displayName(uri) ?: "shared_$index"

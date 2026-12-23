@@ -227,6 +227,40 @@ class ToolPickers {
 
 /// Screen layout shared by the tools: content on top, one primary button
 /// pinned at the bottom (no ads here).
+/// Prompts before discarding unsaved edits on predictive back / back button.
+Future<bool> confirmDiscardChanges(
+  BuildContext context, {
+  String title = 'Discard changes?',
+  String message = 'Your unsaved edits will be lost if you go back.',
+}) async {
+  final c = AppColors.of(context);
+  final discard = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: c.surface,
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Keep editing'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: c.danger,
+            foregroundColor: c.onPrimary,
+            minimumSize: const Size(48, 48),
+          ),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Discard'),
+        ),
+      ],
+    ),
+  );
+  return discard == true;
+}
+
 class ToolScaffold extends StatelessWidget {
   final String title;
   final String? subtitle;

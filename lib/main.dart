@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'core/providers.dart';
 import 'core/settings_store.dart';
 import 'core/theme/app_palette.dart';
 import 'core/theme/tokens.dart';
+import 'core/update/app_update_service.dart';
 import 'core/utils/temp_files.dart';
 import 'core/pdf/pdf_tools.dart';
 import 'package:pdfrx/pdfrx.dart' show pdfrxFlutterInitialize;
@@ -39,9 +41,16 @@ void registerFontLicenses() {
   });
 }
 
+/// Root scaffold messenger key so long-lived flows (such as Play flexible
+/// update completion) can show snackbars even if the triggering screen exits.
+final GlobalKey<ScaffoldMessengerState> appScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  AppUpdateCoordinator.defaultMessengerKey = appScaffoldMessengerKey;
   unawaited(TempFiles.purgeShareDir());
+  unawaited(TempFiles.purgeInboundShareDir());
   // PDF tools run on PDFium; initialised lazily on first use.
   PdfTools.initializer = pdfrxFlutterInitialize;
   registerFontLicenses();
@@ -284,10 +293,12 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
   late final SettingsStoreBase _settings =
       widget.settingsStore ?? SettingsStore();
   late final DocumentRepository _repo;
+  String? _lastCustomPresetsJson;
 
   @override
   void initState() {
     super.initState();
+    AppUpdateCoordinator.defaultMessengerKey = appScaffoldMessengerKey;
     _repo = ref.read(documentRepositoryProvider)
       ..addListener(_saveCustomPresets);
     _restoreSettings();
@@ -301,7 +312,11 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
 
   void _saveCustomPresets() {
     if (!mounted || !ref.read(settingsRestoredProvider)) return;
-    _settings.save({'custom_presets': _repo.exportCustomPresetsJson()});
+    final list = _repo.exportCustomPresetsJson();
+    final encoded = jsonEncode(list);
+    if (encoded == _lastCustomPresetsJson) return;
+    _lastCustomPresetsJson = encoded;
+    _settings.save({'custom_presets': list});
   }
 
   Future<void> _restoreSettings() async {
@@ -323,9 +338,10 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     if (saved['rating_prompt_done'] == true) {
       ref.read(ratingPromptDoneProvider.notifier).state = true;
     }
-    final locale = saved['app_locale'];
-    if (locale == 'en' || locale == 'hi') {
-      ref.read(appLocaleCodeProvider.notifier).state = locale as String;
+    // Hindi ARB covers only starter keys; keep English active until all
+    // user-facing screens are translated so users never get a mixed-language UI.
+    if (saved['app_locale'] == 'en') {
+      ref.read(appLocaleCodeProvider.notifier).state = 'en';
     }
     final dismissedVer = saved['dismissed_update_version'];
     if (dismissedVer is num) {
@@ -335,6 +351,8 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     ref
         .read(documentRepositoryProvider)
         .loadCustomPresetsFromJson(saved['custom_presets']);
+    _lastCustomPresetsJson = jsonEncode(
+        ref.read(documentRepositoryProvider).exportCustomPresetsJson());
     ref.read(allowanceProvider.notifier).restore(saved);
     ref.read(entitlementProvider.notifier).restore(saved);
     ref.read(settingsRestoredProvider.notifier).state = true;
@@ -396,6 +414,7 @@ class _DocumentShrinkingAppState extends ConsumerState<DocumentShrinkingApp> {
     final localeCode = ref.watch(appLocaleCodeProvider);
 
     return MaterialApp(
+      scaffoldMessengerKey: appScaffoldMessengerKey,
       title: 'SnapSpec: Photo & PDF Tools',
       debugShowCheckedModeBanner: false,
       locale: Locale(localeCode),

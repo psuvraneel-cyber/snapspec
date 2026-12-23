@@ -1,0 +1,38 @@
+﻿=== Hardcoded UI strings vs AppLocalizations in lib/features + app_update_service ===
+python :   File "<string>", line 14
+At line:32 char:10
++ $out += (python -c $py 2>&1)
++          ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (  File "<string>", line 14:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    texts = re.findall(r(?:Text\(\s*|label:\s*(?:const\s+)?Text\(\s*|title:\s*(?:const\s+)?Text\(\s*|tooltip:\s*|hintTe
+xt:\s*|labelText:\s*)['"]([A-Za-z][^'"]{1,})['"], src)
+                         ^
+SyntaxError: invalid syntax
+
+=== PopScope & SafeArea & SystemChrome across lib/ ===
+lib/core/ads/ad_banner.dart:149:        return SafeArea(
+lib/core/ads/reward_gate.dart:29:      builder: (ctx) => SafeArea(
+lib/core/widgets/fullscreen_preview.dart:84:      child: SafeArea(
+lib/core/widgets/responsive_layout.dart:45:class AdaptiveBottomBar extends StatelessWidget {
+lib/core/widgets/responsive_layout.dart:49:  const AdaptiveBottomBar({
+lib/core/widgets/responsive_layout.dart:64:      child: SafeArea(
+lib/features/home/home_shell.dart:90:      builder: (ctx) => SafeArea(
+lib/features/home/widgets/home_header.dart:31:        child: SafeArea(
+lib/features/portal/portal_screen.dart:154:      builder: (ctx) => SafeArea(
+lib/features/pro/job_gate.dart:204:      builder: (ctx) => SafeArea(
+lib/features/pro/pro_screen.dart:726:    return AdaptiveBottomBar(
+lib/features/pro/processing_screen.dart:214:      child: PopScope(
+lib/features/pro/processing_screen.dart:236:          body: SafeArea(
+lib/features/studio_editor/studio_editor_screen.dart:339:      builder: (ctx) => SafeArea(
+lib/features/studio_editor/studio_editor_screen.dart:819:      bottomNavigationBar: AdaptiveBottomBar(
+lib/features/studio_editor/studio_editor_screen.dart:1393:      child: SafeArea(
+lib/features/studio_editor/studio_editor_screen.dart:1530:            AdaptiveBottomBar(
+lib/features/tools/tool_output_screen.dart:230:      bottomNavigationBar: AdaptiveBottomBar(
+lib/features/tools/widgets/tool_common.dart:101:      builder: (ctx) => SafeArea(
+lib/features/tools/widgets/tool_common.dart:270:      bottomNavigationBar: AdaptiveBottomBar(
+lib/features/vault_history/vault_history_screen.dart:202:      builder: (ctx) => SafeArea(
+lib/features/verification_report/verification_report_screen.dart:231:      bottomNavigationBar: AdaptiveBottomBar(
+lib/main.dart:49:  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+lib/main.dart:50:  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(

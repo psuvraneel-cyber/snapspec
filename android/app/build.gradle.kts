@@ -137,10 +137,12 @@ gradle.taskGraph.whenReady {
         )
     }
     // Never upload a Play Store bundle that would only show test ads (no
-    // earnings) or mixes a real App ID with test ad units.
+    // earnings), mixes a real App ID with test ad units, drops RevenueCat,
+    // or ships demo (non-purchasable) plans.
     if (buildsReleaseBundle) {
         val defines = (project.findProperty("dart-defines") as String?)
             ?.split(",")
+            ?.filter { it.isNotBlank() }
             ?.map { String(Base64.getDecoder().decode(it)) }
             ?: emptyList()
         if (admobRealAppId == null || "ENV=prod" !in defines) {
@@ -148,6 +150,27 @@ gradle.taskGraph.whenReady {
                 "Real AdMob IDs are not configured for this release. Build with " +
                     "scripts/build_release.ps1 (it passes " +
                     "--dart-define-from-file=config/admob.prod.json)."
+            )
+        }
+        val hasRevenueCatKey = defines.any {
+            it.startsWith("REVENUECAT_ANDROID_KEY=") &&
+                it.substringAfter("=").trim().isNotEmpty()
+        }
+        if (!hasRevenueCatKey) {
+            throw GradleException(
+                "REVENUECAT_ANDROID_KEY is missing or blank for bundleRelease. " +
+                    "Build with scripts/build_release.ps1 (it passes " +
+                    "--dart-define-from-file=config/revenuecat.json)."
+            )
+        }
+        val demoEnabled = defines.any {
+            it.startsWith("SNAPSPEC_DEMO_PLANS=") &&
+                it.substringAfter("=").trim().equals("true", ignoreCase = true)
+        }
+        if (demoEnabled) {
+            throw GradleException(
+                "SNAPSPEC_DEMO_PLANS=true is forbidden in bundleRelease. " +
+                    "Remove it before building a Play Store bundle."
             )
         }
     }

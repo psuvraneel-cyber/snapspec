@@ -118,7 +118,7 @@ void main() {
   });
 
   testWidgets(
-      'GoalPickerBanner switches Hindi locale, picks goal, and respects Skip',
+      'GoalPickerBanner hides incomplete Hindi toggle, picks goal, and respects Skip',
       (t) async {
     _phone(t);
     String? openedCategory;
@@ -157,10 +157,7 @@ void main() {
     await t.pump();
     expect(find.text('What are you preparing today?'), findsOneWidget);
     expect(find.text('Private PDF & photo tools'), findsOneWidget);
-
-    await t.tap(find.text('हिन्दी'));
-    await t.pump();
-    expect(find.text('निजी PDF और फ़ोटो टूल्स'), findsOneWidget);
+    expect(find.text('हिन्दी'), findsNothing);
 
     await t.tap(find.text('Exam form'));
     await t.pump();

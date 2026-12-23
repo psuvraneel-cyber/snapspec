@@ -26,7 +26,6 @@ class GoalPickerBanner extends ConsumerWidget {
     if (!restored || done) return const SizedBox.shrink();
 
     final c = AppColors.of(context);
-    final locale = ref.watch(appLocaleCodeProvider);
 
     void selectGoal(UserGoal goal) {
       ref.read(userGoalProvider.notifier).state = goal;
@@ -102,30 +101,6 @@ class GoalPickerBanner extends ConsumerWidget {
                       Icon(Icons.handyman_outlined, size: 18, color: c.primary),
                   label: const Text('PDF & photo tools'),
                   onPressed: () => selectGoal(UserGoal.tools),
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.sm),
-            Wrap(
-              spacing: Space.sm,
-              runSpacing: Space.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Language:',
-                  style: AppText.caption.copyWith(color: c.mutedInk),
-                ),
-                ChoiceChip(
-                  label: const Text('English'),
-                  selected: locale == 'en',
-                  onSelected: (_) =>
-                      ref.read(appLocaleCodeProvider.notifier).state = 'en',
-                ),
-                ChoiceChip(
-                  label: const Text('हिन्दी'),
-                  selected: locale == 'hi',
-                  onSelected: (_) =>
-                      ref.read(appLocaleCodeProvider.notifier).state = 'hi',
                 ),
               ],
             ),

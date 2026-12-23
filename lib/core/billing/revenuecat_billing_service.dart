@@ -141,7 +141,7 @@ class RevenueCatBillingService implements BillingService {
         PurchasesErrorCode.paymentPendingError =>
           const PurchaseUpdate(PurchaseState.pending),
         PurchasesErrorCode.productAlreadyPurchasedError =>
-          const PurchaseUpdate(PurchaseState.active),
+          await _verifyExistingPurchase(),
         PurchasesErrorCode.networkError => const PurchaseUpdate(
             PurchaseState.failed,
             'no internet connection. Nothing was charged.'),
@@ -151,6 +151,22 @@ class RevenueCatBillingService implements BillingService {
       update = PurchaseUpdate(PurchaseState.failed, '$e');
     }
     if (!_updates.isClosed) _updates.add(update);
+  }
+
+  Future<PurchaseUpdate> _verifyExistingPurchase() async {
+    try {
+      final pro = isPro(await Purchases.restorePurchases());
+      _wasPro = _wasPro || pro;
+      return pro
+          ? const PurchaseUpdate(PurchaseState.active)
+          : const PurchaseUpdate(
+              PurchaseState.failed,
+              'this Google account already owns a subscription that could not '
+              'be verified yet. Try Restore purchases.',
+            );
+    } catch (e) {
+      return PurchaseUpdate(PurchaseState.failed, '$e');
+    }
   }
 
   @override

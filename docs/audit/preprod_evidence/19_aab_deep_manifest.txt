@@ -1,0 +1,123 @@
+﻿=== manifest-merger-release-report.txt: lines 215-245 (manifest header) ===
+MERGED from [androidx.compose.runtime:runtime-annotation-android:1.9.0] C:\gradle\caches\8.14\transforms\28a05b44ea578aad9f7b58df43e07e38\transformed\runtime-annotation\AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.play:core-common:2.0.3] C:\gradle\caches\8.14\transforms\d856a8649c7398d17e95c1d64ecb8886\transformed\core-common-2.0.3\AndroidManifest.xml:2:1-21:12
+MERGED from [com.getkeepsafe.relinker:relinker:1.4.5] C:\gradle\caches\8.14\transforms\88e4db718ca9bce8f5e7b1d422d1f54f\transformed\relinker-1.4.5\AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.odml:image:1.0.0-beta1] C:\gradle\caches\8.14\transforms\5c64ed8f0ab418f5d754102cdb012ba9\transformed\image-1.0.0-beta1\AndroidManifest.xml:2:1-9:12
+	package
+		INJECTED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml
+	android:versionName
+		INJECTED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml
+	xmlns:tools
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:2:5-51
+	android:versionCode
+		INJECTED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:1:11-69
+uses-permission#android.permission.INTERNET
+ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:5:5-66
+MERGED from [:google_mobile_ads] C:\Document Shrink\document_shrinking_starter\build\google_mobile_ads\intermediates\merged_manifest\release\processReleaseManifest\AndroidManifest.xml:7:5-67
+MERGED from [:google_mobile_ads] C:\Document Shrink\document_shrinking_starter\build\google_mobile_ads\intermediates\merged_manifest\release\processReleaseManifest\AndroidManifest.xml:7:5-67
+MERGED from [com.revenuecat.purchases:purchases:11.5.0] C:\gradle\caches\8.14\transforms\131787a56f7616f5947f1729d1234c13\transformed\purchases-11.5.0\AndroidManifest.xml:8:5-67
+MERGED from [com.revenuecat.purchases:purchases:11.5.0] C:\gradle\caches\8.14\transforms\131787a56f7616f5947f1729d1234c13\transformed\purchases-11.5.0\AndroidManifest.xml:8:5-67
+MERGED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:24:5-67
+MERGED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:24:5-67
+MERGED from [com.google.android.gms:play-services-measurement-sdk-api:20.1.2] C:\gradle\caches\8.14\transforms\af457acc8d9f883d93f0763164121d0f\transformed\play-services-measurement-sdk-api-20.1.2\AndroidManifest.xml:23:5-67
+MERGED from [com.google.android.gms:play-services-measurement-sdk-api:20.1.2] C:\gradle\caches\8.14\transforms\af457acc8d9f883d93f0763164121d0f\transformed\play-services-measurement-sdk-api-20.1.2\AndroidManifest.xml:23:5-67
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.8] C:\gradle\caches\8.14\transforms\b6ad94322e049c569b776001e06d607f\transformed\transport-backend-cct-3.1.8\AndroidManifest.xml:25:5-67
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.8] C:\gradle\caches\8.14\transforms\b6ad94322e049c569b776001e06d607f\transformed\transport-backend-cct-3.1.8\AndroidManifest.xml:25:5-67
+	android:name
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:5:22-64
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:6:5-78
+MERGED from [com.revenuecat.purchases:purchases:11.5.0] C:\gradle\caches\8.14\transforms\131787a56f7616f5947f1729d1234c13\transformed\purchases-11.5.0\AndroidManifest.xml:9:5-79
+=== manifest-merger-release-report.txt: lines 255-280 (REJECTED 1) ===
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.8] C:\gradle\caches\8.14\transforms\e792d46f29fad561ec56f48588d0f550\transformed\transport-runtime-3.1.8\AndroidManifest.xml:22:5-79
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.8] C:\gradle\caches\8.14\transforms\e792d46f29fad561ec56f48588d0f550\transformed\transport-runtime-3.1.8\AndroidManifest.xml:22:5-79
+	android:name
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:6:22-76
+uses-permission#android.permission.WRITE_EXTERNAL_STORAGE
+ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:8:5-108
+	android:maxSdkVersion
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:8:79-105
+	android:name
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:8:22-78
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:10:5-97
+REJECTED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:28:5-77
+	tools:node
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:10:75-94
+	android:name
+		ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:10:22-74
+queries
+ADDED from C:\Document Shrink\document_shrinking_starter\android\app\src\main\AndroidManifest.xml:84:5-98:15
+MERGED from [:file_picker] C:\Document Shrink\document_shrinking_starter\build\file_picker\intermediates\merged_manifest\release\processReleaseManifest\AndroidManifest.xml:7:5-13:15
+MERGED from [:file_picker] C:\Document Shrink\document_shrinking_starter\build\file_picker\intermediates\merged_manifest\release\processReleaseManifest\AndroidManifest.xml:7:5-13:15
+MERGED from [com.android.billingclient:billing:9.1.0] C:\gradle\caches\8.14\transforms\ac01e9701766affcefb05050c50965d4\transformed\billing-9.1.0\AndroidManifest.xml:12:5-19:15
+MERGED from [com.android.billingclient:billing:9.1.0] C:\gradle\caches\8.14\transforms\ac01e9701766affcefb05050c50965d4\transformed\billing-9.1.0\AndroidManifest.xml:12:5-19:15
+MERGED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:35:5-68:15
+MERGED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:35:5-68:15
+MERGED from [com.google.android.play:hsdp:2.0.1] C:\gradle\caches\8.14\transforms\b0d5930dcbbfe64e7bc10acc770cdf6e\transformed\hsdp-2.0.1\AndroidManifest.xml:7:5-9:15
+=== manifest-merger-release-report.txt: lines 875-895 (REJECTED 2) ===
+ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:28:5-88
+	android:name
+		ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:28:22-85
+uses-permission#android.permission.ACCESS_ADSERVICES_TOPICS
+ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:29:5-83
+	android:name
+		ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:29:22-80
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:30:5-32:31
+REJECTED from [androidx.work:work-runtime:2.7.0] C:\gradle\caches\8.14\transforms\6cdf26940d6ff178bc09688eada1e2f5\transformed\work-runtime-2.7.0\AndroidManifest.xml:27:5-81
+	tools:node
+		ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:32:9-28
+	android:name
+		ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:31:9-65
+intent#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+data:scheme:https
+ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:38:9-44:18
+intent#action:name:android.support.customtabs.action.CustomTabsService
+ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:47:9-49:18
+action#android.support.customtabs.action.CustomTabsService
+ADDED from [com.google.android.gms:play-services-ads-api:25.5.0] C:\gradle\caches\8.14\transforms\000397c945c3f9807b29240d17fed7b4\transformed\play-services-ads-api-25.5.0\AndroidManifest.xml:48:13-90
+	android:name
+=== manifest-merger-release-report.txt: extractNativeLibs ===
+87: android:extractNativeLibs
+=== AAB uses-permission scan (exact proto walk) ===
+  PERM/STR: android.permission.INTERNET
+  PERM/STR: android.permission.ACCESS_NETWORK_STATE
+  PERM/STR: android.permission.WRITE_EXTERNAL_STORAGE
+  PERM/STR: com.android.vending.BILLING
+  PERM/STR: com.google.android.gms.permission.AD_ID
+  PERM/STR: android.permission.ACCESS_ADSERVICES_AD_ID
+  PERM/STR: android.permission.ACCESS_ADSERVICES_ATTRIBUTION
+  PERM/STR: android.permission.ACCESS_ADSERVICES_TOPICS
+  PERM/STR: android.permission.WAKE_LOCK
+  PERM/STR: com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+  PERM/STR: com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+  PERM/STR: com.suvraneel.snapspec.M
+  PERM/STR: android.permission.BIND_JOB_SERVICE
+  PERM/STR: android.permission.DUMP
+  PERM/STR: android.permission.DUMP
+  PERM/STR: android.permission.BIND_JOB_SERVICE
+  KEY versionCode: b'versionCode\x1a\x015"\x02\x08\x02(\x9b\x84\x84\x082\x04:\x020\x05"E\n*http://schemas.android.com/apk/res/android\x12\x0bver'
+  KEY versionName: b'versionName\x1a\x051.0.2(\x9c\x84\x84\x08"R\n*http://schemas.android.com/apk/res/android\x12\x11compileSd'
+  KEY minSdkVersion: b'minSdkVersion\x1a\x0224"\x02\x08\x07(\x8c\x84\x84\x082\x04:\x020\x18"Q\n*http://schemas.android.com/apk/res/android\x12\x10'
+  KEY targetSdkVersion: b'targetSdkVersion\x1a\x0236"\x02\x08\x07(\xf0\x84\x84\x082\x04:\x020$\x1a\x04\x08\x07\x10\x04*\r\x12\x05\n    \x1a\x04\x08\t\x10(*\r\x12\x05\n    \x1a\x04\x08\r\x10\x07*o\ng\x1a\x0fuse'
+  KEY compileSdkVersion: b'compileSdkVersion\x1a\x0236"\x02\x08\x02(\xf2\x8a\x84\x082\x04:\x020$"(\x12\x18platformBuildVersionCode\x1a\x0236"\x02\x08\x022\x04:\x020$"P'
+  KEY extractNativeLibs: b'extractNativeLibs\x1a\x05false"\x02\x08b(\xea\x89\x84\x082\x04:\x02@\x00"p\n*http://schemas.android.com/apk/res/an'
+  KEY allowBackup: b'allowBackup\x1a\x05false"\x02\x08b(\x80\x85\x84\x082\x04:\x02@\x00"n\n*http://schemas.android.com/apk/res/android\x12'
+  KEY enableOnBackInvokedCallback: b'enableOnBackInvokedCallback\x1a\x04true"\x02\x08b(\xec\x8c\x84\x082\x04:\x02@\x01"U\n*http://schemas.android.com/a'
+  DEX HIT: base/dex/classes.dex has PlayUpdateController: False has snapspec/update: True
+  AAB contains PlayUpdateController: True
+=== Stale app-release.apk (v1.0.0+3) aapt2 dump permissions ===
+package: com.suvraneel.snapspec
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='29'
+uses-permission: name='com.android.vending.BILLING'
+uses-permission: name='com.google.android.gms.permission.AD_ID'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_AD_ID'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_ATTRIBUTION'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_TOPICS'
+uses-permission: name='android.permission.WAKE_LOCK'
+permission: com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.suvraneel.snapspec.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'

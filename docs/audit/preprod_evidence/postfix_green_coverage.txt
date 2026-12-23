@@ -1,0 +1,1 @@
+﻿lcov files: 104, LF: 13837, LH: 10847, line coverage: 78.39%

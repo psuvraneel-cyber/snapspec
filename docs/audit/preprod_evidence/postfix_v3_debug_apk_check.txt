@@ -1,0 +1,20 @@
+﻿package: name='com.suvraneel.snapspec' versionCode='6' versionName='1.0.3' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+
+                A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="https" (Raw: "https")
+                A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="mailto" (Raw: "mailto")
+                A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="https" (Raw: "https")
+                A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="sms" (Raw: "sms")
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:enableOnBackInvokedCallback(0x0101066c)=true
+                    A: http://schemas.android.com/apk/res/android:mimeType(0x01010026)="application/pdf" (Raw: 
+"application/pdf")
+                    A: http://schemas.android.com/apk/res/android:mimeType(0x01010026)="application/pdf" (Raw: 
+"application/pdf")
+                    A: http://schemas.android.com/apk/res/android:mimeType(0x01010026)="application/pdf" (Raw: 
+"application/pdf")
+                    A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="content" (Raw: "content")
+            A: http://schemas.android.com/apk/res/android:enableOnBackInvokedCallback(0x0101066c)=false
+
+

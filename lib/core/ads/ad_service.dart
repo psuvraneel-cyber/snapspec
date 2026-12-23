@@ -258,10 +258,19 @@ class GoogleAdService implements AdService {
         if (!done.isCompleted) done.complete(false);
       },
     );
-    await ad.show();
+    try {
+      await ad.show();
+    } catch (_) {
+      ad.dispose();
+      _loadInterstitial();
+      return false;
+    }
     // A lost callback must never leave the processing screen waiting.
-    return done.future
-        .timeout(const Duration(seconds: 90), onTimeout: () => true);
+    return done.future.timeout(const Duration(seconds: 90), onTimeout: () {
+      ad?.dispose();
+      _loadInterstitial();
+      return true;
+    });
   }
 
   @override
