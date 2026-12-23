@@ -300,6 +300,24 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(c.read(isProProvider), isTrue);
     });
+
+    test('duplicate active updates preserve the purchased plan id', () async {
+      final billing = FakeBillingService(available: demoPlans);
+      final c = ProviderContainer(overrides: [
+        clockProvider.overrideWithValue(() => _now),
+        billingServiceProvider.overrideWithValue(billing),
+      ]);
+      addTearDown(c.dispose);
+      final ctrl = c.read(proControllerProvider)..listen();
+      expect(await ctrl.buy(demoPlans.first), isTrue);
+      // Simulates listener + purchase() both emitting active back-to-back.
+      billing.emit(const PurchaseUpdate(PurchaseState.active));
+      await Future<void>.delayed(Duration.zero);
+      billing.emit(const PurchaseUpdate(PurchaseState.active));
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(isProProvider), isTrue);
+      expect(c.read(entitlementProvider).plan, 'yearly');
+    });
   });
 
   test('JobKey is stable and differs per input', () {
@@ -916,6 +934,80 @@ void main() {
       expect(find.text('Manage or cancel in Google Play'), findsOneWidget);
       expect(find.text('Choose your plan'), findsNothing);
       expect(find.text('Start 7-day free trial'), findsNothing);
+    });
+
+    testWidgets(
+        'pending payment clears the loading spinner so the user is not trapped',
+        (t) async {
+      final billing = await pumpPro(t);
+      await t.tap(find.text('Start 7-day free trial'));
+      await t.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      billing.emit(const PurchaseUpdate(PurchaseState.pending));
+      await t.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Start 7-day free trial'), findsOneWidget);
+      expect(
+        find.textContaining('Waiting for Google Play to confirm your payment'),
+        findsOneWidget,
+      );
+      final restoreBtn = t.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Restore purchases'));
+      expect(restoreBtn.onPressed, isNotNull);
+    });
+
+    testWidgets(
+        'duplicate active events pop ProScreen only once and preserve plan',
+        (t) async {
+      t.view.physicalSize = const Size(1080, 9000);
+      t.view.devicePixelRatio = 2.625;
+      addTearDown(t.view.reset);
+      final billing = FakeBillingService(available: demoPlans);
+      final container = ProviderContainer(overrides: [
+        documentRepositoryProvider.overrideWithValue(DocumentRepository()),
+        billingServiceProvider.overrideWithValue(billing),
+        adServiceProvider.overrideWithValue(NoAdService()),
+        clockProvider.overrideWithValue(() => _now),
+      ]);
+      addTearDown(container.dispose);
+
+      ProOutcome? outcome;
+      await t.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildAppTheme(highContrast: false),
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    outcome = await ProScreen.open(
+                      ctx,
+                      reason: ProReason.premiumTool,
+                    );
+                  },
+                  child: const Text('CALLER_SCREEN'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await t.tap(find.text('CALLER_SCREEN'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Start 7-day free trial'));
+      await t.pump();
+
+      // Emit active twice before the route transition completes.
+      billing.emit(const PurchaseUpdate(PurchaseState.active));
+      await t.pump();
+      billing.emit(const PurchaseUpdate(PurchaseState.active));
+      await t.pumpAndSettle();
+
+      expect(outcome, ProOutcome.becamePro);
+      expect(find.text('CALLER_SCREEN'), findsOneWidget);
+      expect(container.read(entitlementProvider).plan, 'yearly');
     });
   });
 

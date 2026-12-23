@@ -1,10 +1,10 @@
-# Play Console answers for SnapSpec 1.0.4+7 (updated 24 Dec 2026)
+# Play Console answers for SnapSpec 1.0.5+8 (updated 24 Dec 2026)
 
 These are the answers the forms need, based on what the app actually does (code
 on `main` after pre-production audit fixes). The developer submits every form and
 is responsible for the declarations; check each answer before submitting.
 
-Package: `com.suvraneel.snapspec` · Version **1.0.4 (7)** · minSdk 24, targetSdk 36.
+Package: `com.suvraneel.snapspec` · Version **1.0.5 (8)** · minSdk 24, targetSdk 36.
 
 ## App content
 

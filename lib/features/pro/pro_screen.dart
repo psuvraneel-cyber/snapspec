@@ -57,6 +57,8 @@ class _ProScreenState extends ConsumerState<ProScreen> {
   List<ProPlan>? _plans;
   String? _selected;
   bool _working = false;
+  bool _popped = false;
+  bool _welcomed = false;
 
   @override
   void initState() {
@@ -113,11 +115,17 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     if (!mounted || u == null) return;
     switch (u.state) {
       case PurchaseState.pending:
-        _snack('Waiting for Google Play to confirm your payment…');
+        setState(() => _working = false);
+        _snack('Waiting for Google Play to confirm your payment. Pro will turn '
+            'on automatically once approved.');
       case PurchaseState.active:
         setState(() => _working = false);
-        _snack('Welcome to SnapSpec Pro. Ads are gone.');
-        if (widget.reason != null) {
+        if (!_welcomed) {
+          _welcomed = true;
+          _snack('Welcome to SnapSpec Pro. Ads are gone.');
+        }
+        if (widget.reason != null && !_popped) {
+          _popped = true;
           Navigator.of(context).pop(ProOutcome.becamePro);
         }
       case PurchaseState.cancelled:
@@ -151,7 +159,8 @@ class _ProScreenState extends ConsumerState<ProScreen> {
         ? 'SnapSpec Pro is active on this phone.'
         : 'No SnapSpec Pro purchase was found for the Google account on '
             'this phone, or Google Play could not be reached.');
-    if (isPro && widget.reason != null && mounted) {
+    if (isPro && widget.reason != null && !_popped && mounted) {
+      _popped = true;
       Navigator.of(context).pop(ProOutcome.becamePro);
     }
   }
@@ -213,7 +222,11 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                 ProReason.premiumTool => 'Watch a short ad instead',
                 null => null,
               },
-              onAd: () => Navigator.of(context).pop(ProOutcome.continueWithAd),
+              onAd: () {
+                if (_popped) return;
+                _popped = true;
+                Navigator.of(context).pop(ProOutcome.continueWithAd);
+              },
             ),
       body: LayoutBuilder(
         builder: (context, constraints) {

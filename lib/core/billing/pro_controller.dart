@@ -69,9 +69,10 @@ class ProController {
     if (lastUpdate.value == u) lastUpdate.value = null;
     lastUpdate.value = u;
     if (u.state == PurchaseState.active) {
+      final current = _ref.read(entitlementProvider);
       _ref
           .read(entitlementProvider.notifier)
-          .confirmed(active: true, plan: _buying);
+          .confirmed(active: true, plan: _buying ?? current.plan);
       _buying = null;
     } else if (u.state == PurchaseState.cancelled ||
         u.state == PurchaseState.failed) {
