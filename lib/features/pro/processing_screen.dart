@@ -8,6 +8,7 @@ import '../../core/ads/ad_banner.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/motion.dart';
 
 /// Timing of the processing screen (shorter in tests).
 class ProcessingTiming {
@@ -255,7 +256,9 @@ class _ProcessingScreenState extends ConsumerState<ProcessingScreen> {
                   ),
                   child: Row(
                     children: [
-                      _Pulse(
+                      ViewfinderScanFrame(
+                        size: 64,
+                        accent: c.primary,
                         child: ClipRRect(
                           borderRadius: Radii.smAll,
                           child: SizedBox(
@@ -345,43 +348,4 @@ class _FileIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Center(child: Icon(Icons.description_outlined, size: 30, color: color));
-}
-
-/// Gentle breathing animation around the file preview.
-class _Pulse extends StatefulWidget {
-  final Widget child;
-  const _Pulse({required this.child});
-
-  @override
-  State<_Pulse> createState() => _PulseState();
-}
-
-class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _a = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1100));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _a.stop();
-    } else if (!_a.isAnimating) {
-      _a.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _a.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
-      ? widget.child
-      : ScaleTransition(
-          scale: Tween(begin: 0.95, end: 1.0)
-              .animate(CurvedAnimation(parent: _a, curve: AppMotion.easeInOut)),
-          child: widget.child,
-        );
 }

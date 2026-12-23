@@ -8,8 +8,10 @@ import '../../core/ads/ad_service.dart';
 import '../../core/billing/pro_controller.dart';
 import '../../core/monetization/allowance.dart';
 import '../../core/monetization/entitlement.dart';
+import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/motion.dart';
 
 /// True once the saved settings (theme, free-use count, Pro status) have
 /// been loaded at launch. Ads never start before this, so a Pro user never
@@ -35,7 +37,7 @@ class InternetGate extends ConsumerStatefulWidget {
     super.key,
     required this.child,
     this.recheckEvery = const Duration(seconds: 30),
-    this.minBootTime = const Duration(milliseconds: 220),
+    this.minBootTime = const Duration(milliseconds: 900),
   });
 
   @override
@@ -47,13 +49,15 @@ class _InternetGateState extends ConsumerState<InternetGate>
   bool _booting = true;
   bool _online = false;
   bool _resumed = true;
+  DateTime? _backgroundedAt;
   Timer? _timer;
+  Timer? _bootTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Future<void>.delayed(widget.minBootTime).then((_) {
+    _bootTimer = Timer(widget.minBootTime, () {
       if (mounted) setState(() => _booting = false);
     });
     _check();
@@ -66,6 +70,7 @@ class _InternetGateState extends ConsumerState<InternetGate>
 
   @override
   void dispose() {
+    _bootTimer?.cancel();
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -74,12 +79,30 @@ class _InternetGateState extends ConsumerState<InternetGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      final bgAt = _backgroundedAt;
+      _backgroundedAt = null;
       _resumed = true;
       _newDay();
       _check(refreshPro: true);
+      if (bgAt != null &&
+          ref.read(settingsRestoredProvider) &&
+          !ref.read(isProProvider) &&
+          _online) {
+        final firstLaunch = !ref.read(onboardingDoneProvider);
+        unawaited(
+          ref
+              .read(adServiceProvider)
+              .showAppOpenIfAllowed(
+                backgroundedAt: bgAt,
+                firstLaunch: firstLaunch,
+              )
+              .catchError((_) => false),
+        );
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      _backgroundedAt ??= DateTime.now();
       _resumed = false;
     }
   }
@@ -155,27 +178,47 @@ class BootScreen extends StatelessWidget {
       child: Material(
         color: navy,
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(
-                'assets/icon/splash_art.png',
-                width: 150,
-                height: 150,
-                filterQuality: FilterQuality.medium,
-              ),
-              Builder(builder: (context) {
-                final reduceMotion = MediaQuery.disableAnimationsOf(context);
-                return TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: reduceMotion ? AppMotion.fast : AppMotion.modal,
+          child: Builder(builder: (context) {
+            final reduceMotion = MediaQuery.disableAnimationsOf(context);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: reduceMotion ? 1 : 0.88, end: 1),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  builder: (_, s, child) =>
+                      Transform.scale(scale: s, child: child),
+                  child: ViewfinderScanFrame(
+                    size: 148,
+                    accent: const Color(0xFF9DB8FF),
+                    duration: const Duration(milliseconds: 850),
+                    repeat: false,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(32)),
+                      child: Image.asset(
+                        'assets/icon/splash_art.png',
+                        width: 144,
+                        height: 144,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                    ),
+                  ),
+                ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 380),
                   curve: AppMotion.easeOut,
                   builder: (context, t, child) => Opacity(
                     opacity: t,
                     child: reduceMotion
                         ? child
                         : Transform.translate(
-                            offset: Offset(0, 8 * (1 - t)),
+                            offset: Offset(0, 10 * (1 - t)),
                             child: child,
                           ),
                   ),
@@ -193,7 +236,7 @@ class BootScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: Space.xxl),
                       const SizedBox(
-                        width: 120,
+                        width: 132,
                         child: ClipRRect(
                           borderRadius: BorderRadius.all(Radius.circular(4)),
                           child: LinearProgressIndicator(
@@ -205,10 +248,10 @@ class BootScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                );
-              }),
-            ],
-          ),
+                ),
+              ],
+            );
+          }),
         ),
       ),
     );

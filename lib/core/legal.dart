@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'ads/ad_service.dart';
 
 /// Public legal pages (GitHub Pages) and the government non-affiliation
 /// disclaimer required by Google Play's policy on government information.
@@ -42,6 +45,13 @@ class Legal {
 
   static Future<void> open(BuildContext context, String url) async {
     final messenger = ScaffoldMessenger.of(context);
+    try {
+      ProviderScope.containerOf(context, listen: false)
+          .read(adServiceProvider)
+          .suppressNextAppOpen();
+    } catch (_) {
+      // Bare widget tests may omit ProviderScope.
+    }
     final ok =
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)
             .catchError((_) => false);

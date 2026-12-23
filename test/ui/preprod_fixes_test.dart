@@ -32,13 +32,36 @@ class _UmpRefreshAdService implements AdService {
   String get bannerUnitId => '';
 
   @override
+  String get nativeUnitId => '';
+
+  @override
   Future<void> initialize() async {}
 
   @override
   Future<RewardOutcome> showRewarded() async => RewardOutcome.unavailable;
 
   @override
+  Future<RewardOutcome> showRewardedInterstitial() async =>
+      RewardOutcome.unavailable;
+
+  @override
   Future<bool> showProcessingInterstitial() async => false;
+
+  @override
+  Future<bool> showAppOpenIfAllowed({
+    required DateTime? backgroundedAt,
+    required bool firstLaunch,
+  }) async =>
+      false;
+
+  @override
+  void suppressNextAppOpen() {}
+
+  @override
+  bool shouldRequestCollapsible(String placementKey) => false;
+
+  @override
+  void markCollapsibleExpanded(String placementKey) {}
 
   @override
   void setEnabled(bool enabled) {}

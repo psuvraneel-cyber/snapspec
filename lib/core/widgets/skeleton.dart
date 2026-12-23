@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_palette.dart';
 import '../theme/tokens.dart';
+import 'motion.dart';
 
-/// Pulsing placeholder shape shown while content loads, so the layout
-/// appears immediately and never jumps.
-class SkeletonBox extends StatefulWidget {
+/// Shimmering placeholder shape shown while content loads, so the layout
+/// appears immediately and never jumps. Static in high contrast / reduced motion.
+class SkeletonBox extends StatelessWidget {
   final double? width;
   final double height;
   final double radius;
@@ -18,53 +18,9 @@ class SkeletonBox extends StatefulWidget {
   });
 
   @override
-  State<SkeletonBox> createState() => _SkeletonBoxState();
-}
-
-class _SkeletonBoxState extends State<SkeletonBox>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final base = colors.highContrast ? colors.trackMuted : colors.border;
-    final box = Container(
-      width: widget.width,
-      height: widget.height,
-      decoration: BoxDecoration(
-        color: base,
-        borderRadius: BorderRadius.circular(widget.radius),
-      ),
-    );
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return ExcludeSemantics(child: box);
-    }
     return ExcludeSemantics(
-      child: FadeTransition(
-        opacity: Tween(begin: 0.45, end: 1.0)
-            .animate(CurvedAnimation(parent: _c, curve: AppMotion.easeInOut)),
-        child: box,
-      ),
+      child: ShimmerContainer(width: width, height: height, radius: radius),
     );
   }
 }

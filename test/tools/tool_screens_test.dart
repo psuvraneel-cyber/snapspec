@@ -370,7 +370,7 @@ void main() {
             outputs: [ToolOutput('x.pdf', pdf, 'application/pdf')]),
         pro: false));
     await t.pump();
-    await t.tap(find.text('Save'));
+    await t.tap(find.text('Save PDF'));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Watch ad'), findsNothing);
     await t.tap(find.text('Share'));
@@ -394,7 +394,7 @@ void main() {
               outputs: [ToolOutput('a.jpg', jpeg(10, 10), 'image/jpeg')])),
     ));
     await t.pump();
-    await t.tap(find.text('Save to Gallery'));
+    await t.tap(find.text('Save photo'));
     await t.pump(const Duration(seconds: 1));
     expect(find.textContaining('You are offline'), findsNothing);
     expect(find.text('Watch ad'), findsNothing);

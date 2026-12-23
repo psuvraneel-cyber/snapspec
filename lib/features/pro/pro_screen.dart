@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/ads/ad_service.dart';
 import '../../core/billing/billing_service.dart';
 import '../../core/billing/pro_controller.dart';
 import '../../core/legal.dart';
@@ -11,6 +13,7 @@ import '../../core/monetization/allowance.dart';
 import '../../core/monetization/entitlement.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/responsive_layout.dart';
 import 'pro_pricing.dart';
@@ -128,6 +131,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
   }
 
   Future<void> _buy(ProPlan p) async {
+    ref.read(adServiceProvider).suppressNextAppOpen();
     setState(() => _working = true);
     final ok = await _pro.buy(p);
     if (!ok && mounted) {
@@ -232,6 +236,10 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                 _ProActive(plan: ref.watch(entitlementProvider).plan),
                 const SizedBox(height: Space.xl),
               ],
+              if (!isPro && chosen?.freeTrialPeriod != null) ...[
+                _TrialTimeline(plan: chosen!, now: now),
+                const SizedBox(height: Space.xl),
+              ],
               const _Benefits(),
               if (!isPro) ...[
                 const SizedBox(height: Space.sm),
@@ -274,7 +282,10 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                         selected: p.basePlanId == chosen?.basePlanId,
                         onTap: _working
                             ? null
-                            : () => setState(() => _selected = p.basePlanId),
+                            : () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _selected = p.basePlanId);
+                              },
                       ),
                     ),
               ],
@@ -383,33 +394,172 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Container(
-      padding: const EdgeInsets.all(Space.lg),
+      padding: const EdgeInsets.all(Space.xl),
       decoration: BoxDecoration(
         gradient: c.headerGradient,
         borderRadius: Radii.xlAll,
+        boxShadow: (c.isDark || c.highContrast)
+            ? null
+            : [
+                BoxShadow(
+                  color: c.primary.withValues(alpha: 0.25),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(Space.sm),
+            padding: const EdgeInsets.all(Space.md),
             decoration: BoxDecoration(
-              color: c.onHeader.withValues(alpha: 0.16),
+              color: c.onHeader.withValues(alpha: 0.18),
               shape: BoxShape.circle,
+              border: Border.all(color: c.onHeader.withValues(alpha: 0.28)),
             ),
-            child: Icon(Icons.workspace_premium, size: 32, color: c.onHeader),
+            child: Icon(Icons.workspace_premium_rounded,
+                size: 32, color: c.onHeader),
           ),
           const SizedBox(width: Space.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Unlock SnapSpec Pro',
-                    style: AppText.title.copyWith(color: c.onHeader)),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: c.onHeader.withValues(alpha: 0.18),
+                    borderRadius: Radii.pillAll,
+                  ),
+                  child: Text(
+                    'SNAPSPEC PRO',
+                    style: AppText.caption.copyWith(
+                      color: c.onHeader,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
+                Text('Every tool. Zero ads.',
+                    style: AppText.title.copyWith(
+                        color: c.onHeader, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                Text('Every tool. No ads. No limits.',
-                    style: AppText.bodyStrong.copyWith(color: c.onHeader)),
+                Text('Unlimited offline work — cancel anytime.',
+                    style: AppText.caption
+                        .copyWith(color: c.onHeader.withValues(alpha: 0.9))),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrialTimeline extends StatelessWidget {
+  final ProPlan plan;
+  final DateTime now;
+  const _TrialTimeline({required this.plan, required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final days = ProPricing.days(plan.freeTrialPeriod) ?? 7;
+    final end = ProPricing.trialEnd(plan.freeTrialPeriod, now) ?? 'trial end';
+    final price = ProPricing.shortPrice(plan.price);
+    final per = ProPricing.periodWord(plan.period);
+    final reminderDay = (days - 2).clamp(1, days);
+
+    Widget step({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required bool last,
+    }) =>
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color:
+                          color.withValues(alpha: c.highContrast ? 1.0 : 0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon,
+                        size: 16, color: c.highContrast ? c.onPrimary : color),
+                  ),
+                  if (!last)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        color: c.border,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: last ? 0 : Space.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: AppText.bodyStrong.copyWith(color: c.ink)),
+                      Text(subtitle,
+                          style: AppText.caption.copyWith(color: c.mutedInk)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: Radii.lgAll,
+        border: c.cardBorder(),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('How your free trial works',
+              style: AppText.bodyStrong
+                  .copyWith(color: c.ink, fontWeight: FontWeight.w700)),
+          const SizedBox(height: Space.md),
+          step(
+            icon: Icons.lock_open_rounded,
+            color: c.verified,
+            title: 'Today — Free',
+            subtitle: 'Unlock every tool with zero ads immediately.',
+            last: false,
+          ),
+          step(
+            icon: Icons.notifications_active_outlined,
+            color: c.primary,
+            title: 'Day $reminderDay — Easy to cancel',
+            subtitle: 'Cancel anytime in Google Play before $end.',
+            last: false,
+          ),
+          step(
+            icon: Icons.event_available_rounded,
+            color: c.warning,
+            title: 'Day $days ($end) — $price/$per',
+            subtitle: 'Only charged if you decide to keep SnapSpec Pro.',
+            last: true,
           ),
         ],
       ),
@@ -607,75 +757,90 @@ class _PlanOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? c.primaryWash : c.surface,
-        shape: RoundedRectangleBorder(
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMotion.fast,
+        curve: AppMotion.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? c.primaryWash : c.surface,
           borderRadius: Radii.lgAll,
-          side: BorderSide(
+          border: Border.all(
             color: selected ? c.primary : c.border,
             width: selected ? 2 : c.borderWidth,
           ),
         ),
-        child: InkWell(
-          borderRadius: Radii.lgAll,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    selected
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    color: selected ? c.primary : c.mutedInk,
-                  ),
-                ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: Space.sm,
-                        runSpacing: Space.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(name,
-                              style: AppText.bodyStrong.copyWith(color: c.ink)),
-                          if (badge != null)
-                            _Chip(
-                                text: badge,
-                                background: c.verified,
-                                foreground: c.onPrimary),
-                        ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: Radii.lgAll,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.lg),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : AppMotion.fast,
+                      child: Icon(
+                        selected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        key: ValueKey(selected),
+                        color: selected ? c.primary : c.mutedInk,
                       ),
-                      const SizedBox(height: Space.xs),
-                      Text(price, style: AppText.title.copyWith(color: c.ink)),
-                      if (perMonth != null) ...[
-                        const SizedBox(height: 2),
-                        Text('only $perMonth/month',
-                            style:
-                                AppText.bodyStrong.copyWith(color: c.verified)),
-                      ],
-                      if (plan.isMonthly) ...[
-                        const SizedBox(height: 2),
-                        Text('Billed every month',
-                            style: AppText.body.copyWith(color: c.mutedInk)),
-                      ],
-                      if (trial != null) ...[
-                        const SizedBox(height: Space.sm),
-                        _Chip(
-                            text: trial,
-                            background: c.primary,
-                            foreground: c.onPrimary),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: Space.sm,
+                          runSpacing: Space.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(name,
+                                style:
+                                    AppText.bodyStrong.copyWith(color: c.ink)),
+                            if (badge != null)
+                              _Chip(
+                                  text: badge,
+                                  background: c.verified,
+                                  foreground: c.onPrimary),
+                          ],
+                        ),
+                        const SizedBox(height: Space.xs),
+                        Text(price,
+                            style: AppText.title.copyWith(color: c.ink)),
+                        if (perMonth != null) ...[
+                          const SizedBox(height: 2),
+                          Text('only $perMonth/month',
+                              style: AppText.bodyStrong
+                                  .copyWith(color: c.verified)),
+                        ],
+                        if (plan.isMonthly) ...[
+                          const SizedBox(height: 2),
+                          Text('Billed every month',
+                              style: AppText.body.copyWith(color: c.mutedInk)),
+                        ],
+                        if (trial != null) ...[
+                          const SizedBox(height: Space.sm),
+                          _Chip(
+                              text: trial,
+                              background: c.primary,
+                              foreground: c.onPrimary),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -729,24 +894,30 @@ class _BottomBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (cta != null) ...[
-            FilledButton(
-              onPressed: working ? null : onBuy,
-              style: FilledButton.styleFrom(
-                backgroundColor: c.primary,
-                foregroundColor: c.onPrimary,
-                minimumSize: const Size.fromHeight(54),
-                shape: const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+            SubtleButtonSheen(
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: working ? null : onBuy,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.primary,
+                    foregroundColor: c.onPrimary,
+                    minimumSize: const Size.fromHeight(54),
+                    shape:
+                        const RoundedRectangleBorder(borderRadius: Radii.mdAll),
+                  ),
+                  child: working
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: c.onPrimary),
+                        )
+                      : Text(cta!,
+                          style: AppText.bodyStrong
+                              .copyWith(fontWeight: FontWeight.w700)),
+                ),
               ),
-              child: working
-                  ? SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: c.onPrimary),
-                    )
-                  : Text(cta!,
-                      style: AppText.bodyStrong
-                          .copyWith(fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: Space.sm),
             Text(disclosure ?? '',

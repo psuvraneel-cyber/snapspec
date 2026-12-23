@@ -49,8 +49,6 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pumpAndSettle();
     expect(find.text('Private PDF & photo tools'), findsOneWidget);
-    expect(find.text('Everything happens on your phone. Nothing is uploaded.'),
-        findsOneWidget);
     expect(find.text('Your files never leave your phone'), findsOneWidget);
     final privacyY =
         t.getTopLeft(find.text('Your files never leave your phone')).dy;

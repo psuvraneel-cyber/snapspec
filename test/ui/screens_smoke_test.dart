@@ -315,6 +315,8 @@ void main() {
       // No continue card without vault history
       expect(find.text('Continue where you left off'), findsNothing);
 
+      await tester.ensureVisible(find.text('SSC CGL'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('SSC CGL'));
       await tester.pumpAndSettle();
       expect(find.byType(PortalScreen), findsOneWidget);

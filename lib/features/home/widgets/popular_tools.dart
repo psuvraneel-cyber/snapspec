@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/responsive_layout.dart';
 import '../../privacy/privacy_promise_screen.dart';
@@ -16,6 +18,15 @@ const popularToolTitles = [
   'Compress PDF',
   'Convert & resize images',
 ];
+
+const Map<String, String> _popularSubtitles = {
+  'Scan document': 'Auto-crop to clean PDF',
+  'Passport & visa photo': 'US, UK, Canada, India',
+  'Merge PDFs': 'Keep text selectable',
+  'Fill & sign': 'Draw signature & date',
+  'Compress PDF': 'Hit exact KB/MB limits',
+  'Convert & resize images': 'HEIC → JPG & shrink',
+};
 
 List<ToolEntry> popularTools() {
   final all = [...pdfTools, ...photoTools];
@@ -54,7 +65,14 @@ class PopularToolsGrid extends StatelessWidget {
                   if (j > 0) const SizedBox(width: Space.md),
                   Expanded(
                     child: i + j < tools.length
-                        ? _PopularToolCard(tool: tools[i + j], colors: c)
+                        ? StaggerReveal(
+                            index: i + j,
+                            child: _PopularToolCard(
+                              tool: tools[i + j],
+                              colors: c,
+                              featured: i == 0 && count >= 2,
+                            ),
+                          )
                         : const SizedBox.shrink(),
                   ),
                 ],
@@ -71,45 +89,116 @@ class PopularToolsGrid extends StatelessWidget {
 class _PopularToolCard extends StatelessWidget {
   final ToolEntry tool;
   final AppColors colors;
+  final bool featured;
 
-  const _PopularToolCard({required this.tool, required this.colors});
+  const _PopularToolCard({
+    required this.tool,
+    required this.colors,
+    required this.featured,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final t = colors.tint(tool.tint);
+    final subtitle = _popularSubtitles[tool.title] ?? tool.subtitle;
     return Pressable(
-      child: Material(
-        color: colors.surface,
-        borderRadius: Radii.lgAll,
-        child: InkWell(
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: Radii.lgAll,
-          onTap: () => tool.open(context),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 96),
-            padding: const EdgeInsets.all(Space.md),
-            decoration: BoxDecoration(
-              borderRadius: Radii.lgAll,
-              border: colors.cardBorder(),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(Space.sm),
-                  decoration: BoxDecoration(
-                    color: colors.primaryWash,
-                    borderRadius: Radii.smAll,
+          boxShadow: (colors.isDark || colors.highContrast)
+              ? null
+              : [
+                  BoxShadow(
+                    color: (featured ? t.ink : colors.ink)
+                        .withValues(alpha: featured ? 0.08 : 0.04),
+                    blurRadius: featured ? 16 : 10,
+                    offset: const Offset(0, 4),
                   ),
-                  child: Icon(tool.icon, color: colors.primary),
-                ),
-                const SizedBox(height: Space.sm),
-                Text(
-                  tool.title,
-                  style: AppText.bodyStrong.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w700,
+                ],
+        ),
+        child: Material(
+          color: featured && !colors.highContrast
+              ? Color.alphaBlend(t.wash.withValues(alpha: 0.42), colors.surface)
+              : colors.surface,
+          borderRadius: Radii.lgAll,
+          child: InkWell(
+            borderRadius: Radii.lgAll,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              tool.open(context);
+            },
+            child: Container(
+              constraints: BoxConstraints(minHeight: featured ? 108 : 96),
+              padding: const EdgeInsets.all(Space.md),
+              decoration: BoxDecoration(
+                borderRadius: Radii.lgAll,
+                border: featured && !colors.highContrast
+                    ? Border.all(
+                        color: t.ink.withValues(alpha: 0.22),
+                        width: colors.borderWidth,
+                      )
+                    : colors.cardBorder(),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(Space.sm),
+                        decoration: BoxDecoration(
+                          color: t.wash,
+                          borderRadius: Radii.smAll,
+                          border: colors.highContrast
+                              ? colors.cardBorder(t.ink)
+                              : Border.all(
+                                  color: t.ink.withValues(alpha: 0.14),
+                                ),
+                        ),
+                        child: Icon(tool.icon, color: t.ink, size: 22),
+                      ),
+                      const Spacer(),
+                      if (tool.isPremium)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: colors.warningWash,
+                            borderRadius: Radii.pillAll,
+                            border: colors.highContrast
+                                ? colors.cardBorder(colors.warning)
+                                : null,
+                          ),
+                          child: Text(
+                            'PRO',
+                            style: AppText.caption.copyWith(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: colors.warning,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: Space.sm),
+                  Text(
+                    tool.title,
+                    style: AppText.bodyStrong.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption.copyWith(color: colors.mutedInk),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

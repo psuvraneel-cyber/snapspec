@@ -1,6 +1,7 @@
 export '../../core/providers.dart';
 
 import '../../core/ads/ad_banner.dart';
+import '../../core/ads/native_ad_card.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/database/document_repository.dart';
@@ -129,9 +130,7 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
             ? const <ToolEntry>[]
             : [
                 for (final t in [...pdfTools, ...photoTools])
-                  if (t.title.toLowerCase().contains(q) ||
-                      t.subtitle.toLowerCase().contains(q))
-                    t
+                  if (t.matches(q)) t
               ];
     final slotCounts = <String, int>{};
     if (_loaded) {
@@ -154,8 +153,12 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
             ),
         ],
       ),
-      bottomNavigationBar:
-          (keyboardOpen || widget.onPick != null) ? null : const AdBannerSlot(),
+      bottomNavigationBar: (keyboardOpen || widget.onPick != null)
+          ? null
+          : const AdBannerSlot(
+              collapsible: true,
+              placementKey: 'search_bottom',
+            ),
       body: AdaptiveCenter(
         child: Column(
           children: [
@@ -290,10 +293,31 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(
                               Space.lg, Space.sm, Space.lg, Space.xxl),
-                          itemCount: tools.length + presets.length,
-                          itemBuilder: (context, index) {
+                          itemCount: tools.length +
+                              presets.length +
+                              ((!keyboardOpen &&
+                                      widget.onPick == null &&
+                                      tools.length + presets.length >= 6)
+                                  ? 1
+                                  : 0),
+                          itemBuilder: (context, rawIndex) {
+                            final insertAd = !keyboardOpen &&
+                                widget.onPick == null &&
+                                tools.length + presets.length >= 6;
+                            const adPos = 6;
+                            if (insertAd && rawIndex == adPos) {
+                              return const NativeAdCard(
+                                size: NativeCardSize.small,
+                                margin:
+                                    EdgeInsets.symmetric(vertical: Space.sm),
+                              );
+                            }
+                            final index = (insertAd && rawIndex > adPos)
+                                ? rawIndex - 1
+                                : rawIndex;
                             if (index < tools.length) {
                               final t = tools[index];
+                              final tint = c.tint(t.tint);
                               return Padding(
                                 padding:
                                     const EdgeInsets.only(bottom: Space.sm),
@@ -309,7 +333,16 @@ class _HomeSearchScreenState extends ConsumerState<HomeSearchScreen> {
                                         border: c.cardBorder(),
                                       ),
                                       child: ListTile(
-                                        leading: Icon(t.icon, color: c.primary),
+                                        leading: Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: tint.wash,
+                                            borderRadius: Radii.smAll,
+                                          ),
+                                          child: Icon(t.icon,
+                                              color: tint.ink, size: 20),
+                                        ),
                                         title: Text(t.title),
                                         subtitle: Text(t.subtitle),
                                         trailing:

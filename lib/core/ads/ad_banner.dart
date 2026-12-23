@@ -17,10 +17,17 @@ enum BannerPlacement {
   inline,
 }
 
-/// An adaptive AdMob banner. Collapses to nothing if ads are unavailable or
-/// the ad fails to load, so layouts never show an empty grey box.
+/// An adaptive AdMob banner (supports capped collapsible bottom expansion).
+/// Collapses to nothing if ads are unavailable or fail to load.
 class AdBannerSlot extends ConsumerStatefulWidget {
   final BannerPlacement placement;
+
+  /// When true on an [BannerPlacement.anchored] banner, requests Google's
+  /// collapsible bottom overlay (capped to once per 5 min per [placementKey]).
+  final bool collapsible;
+
+  /// Unique key for collapsible expansion pacing.
+  final String placementKey;
 
   /// Called once when an ad has loaded and is on screen.
   final VoidCallback? onShown;
@@ -28,6 +35,8 @@ class AdBannerSlot extends ConsumerStatefulWidget {
   const AdBannerSlot({
     super.key,
     this.placement = BannerPlacement.anchored,
+    this.collapsible = false,
+    this.placementKey = 'default',
     this.onShown,
   });
 
@@ -58,6 +67,10 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
     _loaded = false;
 
     final AdSize size;
+    final bool requestCollapsible =
+        widget.placement == BannerPlacement.anchored &&
+            widget.collapsible &&
+            ads.shouldRequestCollapsible(widget.placementKey);
     if (widget.placement == BannerPlacement.inline) {
       size = AdSize.getInlineAdaptiveBannerAdSize(width, 250);
     } else {
@@ -68,13 +81,20 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
     _requestedWidth = width;
     _loadingWidth = null;
 
+    final request = requestCollapsible
+        ? const AdRequest(extras: {'collapsible': 'bottom'})
+        : const AdRequest();
+
     final ad = BannerAd(
       adUnitId: ads.bannerUnitId,
       size: size,
-      request: const AdRequest(),
+      request: request,
       listener: BannerAdListener(
         onAdLoaded: (loaded) async {
           _failures = 0;
+          if (requestCollapsible) {
+            ads.markCollapsibleExpanded(widget.placementKey);
+          }
           final platform = await (loaded as BannerAd).getPlatformAdSize();
           if (mounted) {
             setState(() {
@@ -116,7 +136,6 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
 
   @override
   Widget build(BuildContext context) {
-    // SnapSpec Pro: no ads anywhere.
     if (ref.watch(isProProvider)) return const SizedBox.shrink();
     final ads = ref.watch(adServiceProvider);
     return ValueListenableBuilder<bool>(
@@ -148,28 +167,66 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
       if (widget.placement == BannerPlacement.anchored) {
         return SafeArea(
           top: false,
-          // No `alignment` here: in a bottom bar the container would grow to
-          // the full screen height. Center(heightFactor: 1) hugs the ad.
           child: Container(
-            color: c.surface,
-            padding: const EdgeInsets.only(top: Space.xs),
+            decoration: BoxDecoration(
+              color: c.surface,
+              border: Border(
+                top: BorderSide(color: c.border, width: c.borderWidth),
+              ),
+            ),
+            padding: const EdgeInsets.only(top: Space.xs, bottom: Space.xs),
             child: Center(heightFactor: 1, child: view),
           ),
         );
       }
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.lg),
-        child: Column(
-          children: [
-            Text(
-              'Advertisement',
-              style: AppText.caption.copyWith(color: c.mutedInk),
-            ),
-            const SizedBox(height: Space.xs),
-            Center(child: view),
-          ],
+        child: Container(
+          padding: const EdgeInsets.all(Space.sm),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: Radii.lgAll,
+            border: c.cardBorder(),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.only(left: Space.xs, bottom: Space.xs),
+                child: _AdLabelBadge(colors: c),
+              ),
+              Center(child: view),
+            ],
+          ),
         ),
       );
     });
+  }
+}
+
+class _AdLabelBadge extends StatelessWidget {
+  final AppColors colors;
+  const _AdLabelBadge({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.warningWash,
+        borderRadius: Radii.smAll,
+        border: colors.highContrast ? colors.cardBorder(colors.warning) : null,
+      ),
+      child: Text(
+        'Ad',
+        style: AppText.caption.copyWith(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: colors.warning,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
   }
 }

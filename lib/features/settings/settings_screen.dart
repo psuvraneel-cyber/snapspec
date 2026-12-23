@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_service.dart';
+import '../../core/ads/native_ad_card.dart';
 import '../../core/legal.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
@@ -14,6 +16,7 @@ import '../../core/widgets/page_header.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/monetization/allowance.dart';
 import '../../core/monetization/entitlement.dart';
+import '../portal/spec_card_share.dart';
 import '../privacy/privacy_promise_screen.dart';
 import '../pro/pro_widgets.dart';
 
@@ -373,9 +376,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 Divider(height: 1, color: c.border),
                 ListTile(
+                  leading: Icon(Icons.share_outlined, color: c.primary),
+                  title: const Text('Share SnapSpec with friends'),
+                  subtitle: const Text(
+                      'Help classmates resize exam photos & PDFs offline'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    ref.read(adServiceProvider).suppressNextAppOpen();
+                    Share.share(
+                      'SnapSpec resizes exam photos, signatures & PDFs right on your phone with zero uploads: ${SpecCardShare.playStoreUrl}',
+                    );
+                  },
+                ),
+                Divider(height: 1, color: c.border),
+                ListTile(
                   leading: Icon(Icons.info_outline, color: c.primary),
                   title: const Text('Version'),
-                  subtitle: const Text('SnapSpec 1.0.3+6 • Offline-first'),
+                  subtitle: const Text('SnapSpec 1.0.4+7 • Offline-first'),
                   onTap: () => AppUpdateCoordinator.checkAndPrompt(
                     context,
                     ref,
@@ -383,6 +400,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
               ]),
+              const NativeAdCard(size: NativeCardSize.small),
             ],
           );
         },

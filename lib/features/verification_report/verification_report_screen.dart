@@ -7,16 +7,22 @@ import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/ads/ad_service.dart';
+import '../../core/ads/native_ad_card.dart';
+import '../../core/ads/rewarded_interstitial_prompt.dart';
 import '../../core/legal.dart';
 import '../../core/providers.dart';
 import '../gate/internet_gate.dart';
 import '../portal/spec_card_share.dart';
+import '../studio_editor/studio_editor_screen.dart';
+import '../tools/widgets/next_step_strip.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/binary_kb_compressor.dart';
 import '../../core/utils/compliance_checker.dart';
 import '../../core/utils/temp_files.dart';
 import '../../core/widgets/fullscreen_preview.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../models/document_models.dart';
@@ -146,6 +152,7 @@ class _VerificationReportScreenState
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       if (_isPdf) {
         final path = await FilePicker.saveFile(
           dialogTitle: 'Save PDF',
@@ -181,6 +188,7 @@ class _VerificationReportScreenState
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       final file = await TempFiles.writeForShare(_fileName, result.outputBytes);
       await _keepInVault();
       await Share.shareXFiles(
@@ -247,7 +255,11 @@ class _VerificationReportScreenState
                     icon: Icon(_isPdf
                         ? Icons.download_outlined
                         : Icons.add_photo_alternate_outlined),
-                    label: Text(_isPdf ? 'Save PDF' : 'Save to Gallery'),
+                    label: Text(
+                      _isPdf ? 'Save PDF' : 'Save photo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 const SizedBox(width: Space.sm),
@@ -286,6 +298,16 @@ class _VerificationReportScreenState
                     ? 'Size, format and pages match the portal rules'
                     : 'Size, pixels and format match the portal rules',
             stats: _statsLine(),
+            savedPercent: (!widget.keptOriginal &&
+                    widget.sourceSizeBytes != null &&
+                    widget.sourceSizeBytes! > 0 &&
+                    result.outputBytes.lengthInBytes < widget.sourceSizeBytes!)
+                ? (((widget.sourceSizeBytes! -
+                                result.outputBytes.lengthInBytes) *
+                            100) /
+                        widget.sourceSizeBytes!)
+                    .round()
+                : null,
           ),
           const SizedBox(height: Space.lg),
           Container(
@@ -399,6 +421,16 @@ class _VerificationReportScreenState
                         icon: const Icon(Icons.star_outline, size: 18),
                         label: const Text('Rate on Play Store'),
                       ),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          ref.read(adServiceProvider).suppressNextAppOpen();
+                          Share.share(
+                            'SnapSpec resizes exam photos, signatures & PDFs on your phone with zero uploads: ${SpecCardShare.playStoreUrl}',
+                          );
+                        },
+                        icon: const Icon(Icons.share_outlined, size: 18),
+                        label: const Text('Share app'),
+                      ),
                       TextButton(
                         onPressed: () => ref
                             .read(ratingPromptDoneProvider.notifier)
@@ -411,6 +443,19 @@ class _VerificationReportScreenState
               ),
             ),
           ],
+          _PortalUpNextCard(preset: preset),
+          NextStepStrip(
+            currentTitle: _isPdf ? 'Compress PDF' : 'Resize photo',
+            outputs: [
+              ToolOutput(
+                _fileName,
+                result.outputBytes,
+                _isPdf ? 'application/pdf' : 'image/jpeg',
+              ),
+            ],
+          ),
+          const BonusUseCard(),
+          const NativeAdCard(size: NativeCardSize.small),
         ],
       ),
     );
@@ -536,20 +581,22 @@ class _InteractivePreviewState extends State<_InteractivePreview> {
           padding: const EdgeInsets.symmetric(vertical: Space.xs),
           child: Column(
             children: [
-              ConstrainedBox(
+              Container(
                 constraints: const BoxConstraints(maxHeight: 220),
-                child: ClipRRect(
+                decoration: BoxDecoration(
                   borderRadius: Radii.mdAll,
-                  child: Image.memory(
-                    widget.result.outputBytes,
-                    fit: BoxFit.contain,
-                    cacheHeight: 660,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, __, ___) => Icon(
-                        Icons.broken_image_outlined,
-                        size: 48,
-                        color: c.mutedInk),
-                  ),
+                  border: c.cardBorder(),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.memory(
+                  widget.result.outputBytes,
+                  fit: BoxFit.contain,
+                  cacheHeight: 660,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => Icon(
+                      Icons.broken_image_outlined,
+                      size: 48,
+                      color: c.mutedInk),
                 ),
               ),
               const SizedBox(height: Space.xs),
@@ -650,15 +697,104 @@ class _Note extends StatelessWidget {
 }
 
 /// The "it worked" moment: animated badge, verdict and before/after stats.
+class _PortalUpNextCard extends ConsumerWidget {
+  final PortalPreset preset;
+  const _PortalUpNextCard({required this.preset});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.watch(documentRepositoryProvider);
+    final siblings = repo.allPresets
+        .where((p) =>
+            p.portalName == preset.portalName && p.presetId != preset.presetId)
+        .toList();
+    if (siblings.isEmpty) return const SizedBox.shrink();
+    final nextSlot =
+        siblings.where((p) => !repo.isSlotDone(p.presetId)).firstOrNull ??
+            siblings.first;
+    final c = AppColors.of(context);
+    final t = c.categoryTint(nextSlot.category);
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: Material(
+        color: c.surface,
+        borderRadius: Radii.lgAll,
+        child: InkWell(
+          borderRadius: Radii.lgAll,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => StudioEditorScreen(preset: nextSlot),
+              ),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.all(Space.md),
+            decoration: BoxDecoration(
+              borderRadius: Radii.lgAll,
+              border: c.highContrast
+                  ? c.cardBorder(t.ink)
+                  : Border.all(
+                      color: t.ink.withValues(alpha: 0.25),
+                      width: c.borderWidth,
+                    ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: t.wash,
+                    borderRadius: Radii.smAll,
+                  ),
+                  child: Icon(Icons.playlist_add_check_rounded,
+                      color: t.ink, size: 22),
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Up next for ${preset.portalName}',
+                        style: AppText.caption.copyWith(
+                          color: t.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${nextSlot.slotName} · ${nextSlot.minSizeKb}–${nextSlot.maxSizeKb} KB',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.bodyStrong.copyWith(color: c.ink),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.xs),
+                Icon(Icons.arrow_forward_rounded, color: t.ink),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ResultHero extends StatelessWidget {
   final bool ok;
   final String title;
   final String stats;
+  final int? savedPercent;
 
   const _ResultHero({
     required this.ok,
     required this.title,
     required this.stats,
+    this.savedPercent,
   });
 
   @override
@@ -675,30 +811,11 @@ class _ResultHero extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Builder(builder: (context) {
-            final reduceMotion = MediaQuery.disableAnimationsOf(context);
-            return TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: reduceMotion ? AppMotion.fast : AppMotion.modal,
-              curve: AppMotion.easeOut,
-              builder: (context, t, child) => Opacity(
-                opacity: t.clamp(0.0, 1.0),
-                child: reduceMotion
-                    ? child
-                    : Transform.scale(scale: 0.90 + 0.10 * t, child: child),
-              ),
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                child: Icon(
-                  ok ? Icons.check_rounded : Icons.priority_high_rounded,
-                  color: c.onPrimary,
-                  size: 30,
-                ),
-              ),
-            );
-          }),
+          AnimatedCheckBadge(
+            ok: ok,
+            color: color,
+            iconColor: c.onPrimary,
+          ),
           const SizedBox(width: Space.md),
           Expanded(
             child: Column(
@@ -716,6 +833,25 @@ class _ResultHero extends StatelessWidget {
                   stats,
                   style: AppText.numbers.copyWith(color: c.ink),
                 ),
+                if (savedPercent != null && savedPercent! > 0) ...[
+                  const SizedBox(height: Space.xs),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: Space.sm, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: c.highContrast ? 1 : 0.16),
+                      borderRadius: Radii.pillAll,
+                    ),
+                    child: AnimatedPercentText(
+                      percent: savedPercent!,
+                      style: AppText.caption.copyWith(
+                        color: c.highContrast ? c.onPrimary : color,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: AppType.numbers.fontFeatures,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

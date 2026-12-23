@@ -18,6 +18,9 @@ void main() {
       'ADMOB_BANNER_ID',
       'ADMOB_INTERSTITIAL_ID',
       'ADMOB_REWARDED_ID',
+      'ADMOB_APP_OPEN_ID',
+      'ADMOB_NATIVE_ID',
+      'ADMOB_REWARDED_INTERSTITIAL_ID',
     ]) {
       final id = cfg[key] as String;
       expect(id, matches(RegExp('^ca-app-pub-$publisher/\\d+\$')),

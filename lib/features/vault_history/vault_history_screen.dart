@@ -8,7 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/ads/ad_banner.dart';
+import '../../core/ads/ad_service.dart';
+import '../../core/ads/native_ad_card.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/theme/app_palette.dart';
@@ -79,6 +80,7 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
   Future<void> _share(DocumentRepository repo, DocumentVersion v) async {
     // Any ad was shown before the file was made, so sharing is free.
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       final ext = v.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
       String path = v.outputLocalUri;
       if (!await File(path).exists()) {
@@ -99,6 +101,7 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
 
   Future<void> _saveToDevice(DocumentRepository repo, DocumentVersion v) async {
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       final bytes = await _requireBytes(repo, v);
       final isPdf = v.outputMimeType == 'application/pdf';
       final ext = isPdf ? 'pdf' : 'jpg';
@@ -125,6 +128,7 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
   Future<void> _viewFile(
       DocumentRepository repo, DocumentVersion v, String title) async {
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       final bytes = await _requireBytes(repo, v);
       if (!mounted) return;
       final isPdf = v.outputMimeType == 'application/pdf';
@@ -400,29 +404,57 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
                               ],
                             ),
                           ),
-                        for (final v in filtered)
-                          _VaultItemCard(
-                            version: v,
-                            preset: repo.presetById(v.presetId),
-                            title: repo.documentFor(v)?.title ??
-                                repo.presetById(v.presetId)?.portalName ??
-                                'Saved file',
-                            bytesFuture: _bytesFor(repo, v),
-                            dateLabel: _formatDate(v.createdAt),
-                            containerBg: containerBg,
-                            onTap: () => _openActions(
-                              repo,
-                              v,
-                              repo.presetById(v.presetId),
-                              repo.documentFor(v)?.title ??
-                                  repo.presetById(v.presetId)?.portalName ??
-                                  'Saved file',
+                        for (var i = 0; i < filtered.length; i++) ...[
+                          if (i > 0 && i % 6 == 0)
+                            const NativeAdCard(
+                              size: NativeCardSize.small,
+                              margin: EdgeInsets.symmetric(vertical: Space.md),
                             ),
-                            onShare: () => _share(repo, v),
-                            onDelete: () => _confirmDelete(repo, v),
+                          Dismissible(
+                            key: ValueKey('vault-${filtered[i].versionId}'),
+                            direction: DismissDirection.endToStart,
+                            confirmDismiss: (_) async {
+                              await _confirmDelete(repo, filtered[i]);
+                              return false;
+                            },
+                            background: Container(
+                              margin: const EdgeInsets.only(bottom: Space.sm),
+                              padding: const EdgeInsets.only(right: Space.xl),
+                              alignment: Alignment.centerRight,
+                              decoration: BoxDecoration(
+                                color: c.danger,
+                                borderRadius: Radii.smAll,
+                              ),
+                              child: Icon(Icons.delete_outline_rounded,
+                                  color: c.onPrimary),
+                            ),
+                            child: _VaultItemCard(
+                              version: filtered[i],
+                              preset: repo.presetById(filtered[i].presetId),
+                              title: repo.documentFor(filtered[i])?.title ??
+                                  repo
+                                      .presetById(filtered[i].presetId)
+                                      ?.portalName ??
+                                  'Saved file',
+                              bytesFuture: _bytesFor(repo, filtered[i]),
+                              dateLabel: _formatDate(filtered[i].createdAt),
+                              containerBg: containerBg,
+                              onTap: () => _openActions(
+                                repo,
+                                filtered[i],
+                                repo.presetById(filtered[i].presetId),
+                                repo.documentFor(filtered[i])?.title ??
+                                    repo
+                                        .presetById(filtered[i].presetId)
+                                        ?.portalName ??
+                                    'Saved file',
+                              ),
+                              onShare: () => _share(repo, filtered[i]),
+                              onDelete: () => _confirmDelete(repo, filtered[i]),
+                            ),
                           ),
-                        const SizedBox(height: Space.lg),
-                        const AdBannerSlot(placement: BannerPlacement.inline),
+                        ],
+                        const NativeAdCard(size: NativeCardSize.small),
                       ],
                     );
                   },

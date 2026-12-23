@@ -9,6 +9,9 @@ import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/ads/ad_service.dart';
+import '../../core/ads/native_ad_card.dart';
+import '../../core/ads/rewarded_interstitial_prompt.dart';
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/providers.dart';
 import '../../core/security/file_validator.dart';
@@ -16,9 +19,11 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/temp_files.dart';
 import '../../core/widgets/fullscreen_preview.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/responsive_layout.dart';
 import '../../models/document_models.dart';
+import 'widgets/next_step_strip.dart';
 import 'widgets/tool_common.dart';
 
 /// Shows what a tool made, with Save and Share. Any ad was shown before the
@@ -157,6 +162,7 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       var saved = 0;
       if (_allImages) {
         if (!await Gal.hasAccess()) await Gal.requestAccess();
@@ -207,6 +213,7 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      ref.read(adServiceProvider).suppressNextAppOpen();
       final files = await TempFiles.writeManyForShare(
           [for (final o in _outs) (o.name, o.bytes)]);
       await Share.shareXFiles([
@@ -245,7 +252,11 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
                 icon: Icon(_allImages
                     ? Icons.add_photo_alternate_outlined
                     : Icons.download_outlined),
-                label: Text(_allImages ? 'Save to Gallery' : 'Save'),
+                label: Text(
+                  _allImages ? 'Save photo' : 'Save PDF',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             const SizedBox(width: Space.sm),
@@ -283,16 +294,19 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
                   border: c.highContrast
                       ? c.cardBorder(
                           widget.warnings.isEmpty ? c.verified : c.warning)
-                      : null,
+                      : Border.all(
+                          color:
+                              (widget.warnings.isEmpty ? c.verified : c.warning)
+                                  .withValues(alpha: 0.25),
+                        ),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                        widget.warnings.isEmpty
-                            ? Icons.check_circle
-                            : Icons.error_outline,
-                        color: widget.warnings.isEmpty ? c.verified : c.warning,
-                        size: 36),
+                    AnimatedCheckBadge(
+                      ok: widget.warnings.isEmpty,
+                      color: widget.warnings.isEmpty ? c.verified : c.warning,
+                      iconColor: c.onPrimary,
+                    ),
                     const SizedBox(width: Space.md),
                     Expanded(
                       child: Column(
@@ -301,10 +315,13 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
                           Text(widget.summary,
                               style: AppText.bodyStrong.copyWith(
                                   color: c.ink, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
                           Text(
                               '${_outs.length} file${_outs.length == 1 ? '' : 's'} · ${formatBytes(total)}',
-                              style:
-                                  AppText.caption.copyWith(color: c.mutedInk)),
+                              style: AppText.caption.copyWith(
+                                color: c.mutedInk,
+                                fontFeatures: AppType.numbers.fontFeatures,
+                              )),
                         ],
                       ),
                     ),
@@ -347,6 +364,9 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
                       Text(_savedToVault ? 'Saved in Vault' : 'Keep in Vault'),
                 ),
               ],
+              NextStepStrip(currentTitle: widget.title, outputs: _outs),
+              const BonusUseCard(),
+              const NativeAdCard(size: NativeCardSize.small),
             ],
           );
         },

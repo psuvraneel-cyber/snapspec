@@ -123,7 +123,7 @@ void main() {
       ads: ads,
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save to Gallery'));
+    await tester.tap(find.text('Save photo'));
     await tester.pumpAndSettle();
     expect(find.text('Watch ad'), findsNothing);
     await tester.tap(find.text('Share'));
@@ -140,7 +140,7 @@ void main() {
       online: () => false,
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save to Gallery'));
+    await tester.tap(find.text('Save photo'));
     await tester.pumpAndSettle();
     expect(find.textContaining('You are offline'), findsNothing);
     expect(ads.rewardedShown, 0);
@@ -166,19 +166,19 @@ void main() {
     expect(ads.rewardedShown, 0);
   });
 
-  test('ADS-6: no two full-screen ads within 90 s', () {
+  test('ADS-6: no two full-screen ads within 60 s (Aggressive Max)', () {
     final caps = AdMobController();
     final t0 = DateTime(2026, 11, 18, 10);
     expect(caps.mayShowProcessingInterstitial(now: t0), isTrue);
     caps.interstitialShown(now: t0);
     expect(
         caps.mayShowProcessingInterstitial(
-            now: t0.add(const Duration(seconds: 89))),
+            now: t0.add(const Duration(seconds: 59))),
         isFalse,
-        reason: 'inside the 90 s cooldown');
+        reason: 'inside the 60 s cooldown');
     expect(
         caps.mayShowProcessingInterstitial(
-            now: t0.add(const Duration(seconds: 90))),
+            now: t0.add(const Duration(seconds: 60))),
         isTrue);
   });
 

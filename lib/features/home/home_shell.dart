@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/security/file_validator.dart';
@@ -35,10 +36,26 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int _index = 0;
   ProviderSubscription<bool>? _restoreSub;
   bool _initialUpdateChecked = false;
+  late final AnimationController _tabAnim = AnimationController(
+    vsync: this,
+    duration: AppMotion.fast,
+    value: 1.0,
+  );
+
+  void _selectTab(int next) {
+    if (next == _index) return;
+    HapticFeedback.selectionClick();
+    setState(() => _index = next);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tabAnim.value = 1.0;
+    } else {
+      _tabAnim.forward(from: 0.0);
+    }
+  }
 
   @override
   void initState() {
@@ -74,6 +91,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
   @override
   void dispose() {
+    _tabAnim.dispose();
     _restoreSub?.close();
     _restoreSub = null;
     WidgetsBinding.instance.removeObserver(this);
@@ -296,18 +314,34 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final vaultLabel = l10n?.navVault ?? 'Vault';
     final settingsLabel = l10n?.navSettings ?? 'Settings';
 
-    final body = IndexedStack(
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final curvedTab =
+        CurvedAnimation(parent: _tabAnim, curve: AppMotion.easeOut);
+    final stack = IndexedStack(
       index: _index,
       children: [
         HomeScreen(
-          onOpenVault: () => setState(() => _index = 2),
-          onOpenTools: () => setState(() => _index = 1),
+          onOpenVault: () => _selectTab(2),
+          onOpenTools: () => _selectTab(1),
         ),
         ToolsScreen(isActive: _index == 1),
-        VaultHistoryScreen(onGoHome: () => setState(() => _index = 0)),
+        VaultHistoryScreen(onGoHome: () => _selectTab(0)),
         const SettingsScreen(),
       ],
     );
+    final body = reduceMotion
+        ? stack
+        : AnimatedBuilder(
+            animation: curvedTab,
+            builder: (_, child) => Opacity(
+              opacity: 0.65 + 0.35 * curvedTab.value,
+              child: Transform.translate(
+                offset: Offset(0, 4 * (1 - curvedTab.value)),
+                child: child,
+              ),
+            ),
+            child: stack,
+          );
 
     if (useRail) {
       return Scaffold(
@@ -315,7 +349,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
           children: [
             NavigationRail(
               selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
+              onDestinationSelected: _selectTab,
               labelType: NavigationRailLabelType.all,
               leading: Padding(
                 padding: const EdgeInsets.only(top: Space.md, bottom: Space.lg),

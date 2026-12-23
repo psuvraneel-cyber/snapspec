@@ -1,16 +1,16 @@
-# Play Console answers for SnapSpec 1.0.3+6 (updated 21 Dec 2026)
+# Play Console answers for SnapSpec 1.0.4+7 (updated 24 Dec 2026)
 
 These are the answers the forms need, based on what the app actually does (code
 on `main` after pre-production audit fixes). The developer submits every form and
 is responsible for the declarations; check each answer before submitting.
 
-Package: `com.suvraneel.snapspec` · Version **1.0.3 (6)** · minSdk 24, targetSdk 36.
+Package: `com.suvraneel.snapspec` · Version **1.0.4 (7)** · minSdk 24, targetSdk 36.
 
 ## App content
 
 | Form | Answer | Why |
 |---|---|---|
-| Privacy policy | https://psuvraneel-cyber.github.io/snapspec/privacy.html | Updated locally in `website/snapspec/privacy.html` (21 Dec 2026: Pro, free uses, ads, Play In-App Updates, temp cache) — **commit & push `website/` so live page updates before submitting**. |
+| Privacy policy | https://psuvraneel-cyber.github.io/snapspec/privacy.html | Updated in `website/snapspec/privacy.html` & `terms.html` (24 Dec 2026: all 6 AdMob formats incl. collapsible/native/app open/rewarded interstitial, optional +1 ad-free use bonus videos, Pro, Play In-App Updates, temp cache). |
 | App access | All functionality is available without special access (no login). | No accounts; Pro is a purchase, the free tier covers every tool (premium tools via one rewarded ad). |
 | Ads | Yes, the app contains ads. | Google AdMob (banner, interstitial, rewarded) in the free version. |
 | Content rating (IARC) | Category: Utility, Productivity, Communication, or Other. Violence, sexuality, language, controlled substances, gambling: all **No**. User interaction / sharing: users can't talk to each other; no user-generated content shared in the app. Shares location: **No**. Digital purchases: **Yes** (subscription). Expected result: Everyone / PEGI 3 / IARC 3+. | Document tools only. |

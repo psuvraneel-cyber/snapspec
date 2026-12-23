@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import '../../core/ads/ad_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ads/native_ad_card.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -12,15 +12,15 @@ import '../../l10n/app_localizations.dart';
 import '../../models/portal_group.dart';
 import '../home_search/home_search_screen.dart';
 import '../portal/portal_screen.dart';
-import 'widgets/home_header.dart';
+import 'widgets/category_list.dart';
 import 'widgets/continue_section.dart';
 import 'widgets/goal_picker_banner.dart';
+import 'widgets/home_header.dart';
+import 'widgets/legal_footer.dart';
 import 'widgets/popular_grid.dart';
 import 'widgets/popular_tools.dart';
-import 'widgets/category_list.dart';
-import 'widgets/legal_footer.dart';
 
-/// Portal-first home ("Bold & Warm" direction).
+/// Portal-first home ("Bold & Warm" direction, flagship polish).
 class HomeScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenVault;
   final VoidCallback? onOpenTools;
@@ -42,7 +42,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _init() async {
     final repo = ref.read(documentRepositoryProvider);
-    // Vault failures never block the catalogue; they are reported once.
     await Future.wait([
       if (!repo.isSeeded) repo.seedPresetsFromAsset(),
       repo.loadVault(),
@@ -80,6 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final c = AppColors.of(context);
     final repo = ref.watch(documentRepositoryProvider);
     final l10n = AppLocalizations.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return ListenableBuilder(
       listenable: repo,
@@ -104,53 +104,75 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   SliverToBoxAdapter(child: HomeHeader(onSearch: _openSearch)),
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
-                        sidePad, Space.md, sidePad, Space.xxl),
+                        sidePad, Space.xs, sidePad, Space.xxl),
                     sliver: SliverList.list(
                       children: [
-                        const PrivacyCard(),
                         GoalPickerBanner(
                           onOpenCategory: (cat) => _openSearch(category: cat),
                           onOpenTools: widget.onOpenTools,
                         ),
                         if (!_loaded)
                           const HomeSkeleton()
-                        else ...[
-                          ContinueSection(
-                            repo: repo,
-                            byName: byName,
-                            onOpen: _openPortal,
-                          ),
-                          HomeSectionTitle(
-                            l10n?.quickTools ?? 'Popular tools',
-                            trailing: TextButton(
-                              onPressed: widget.onOpenTools,
-                              child: const Text('All tools'),
+                        else
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration:
+                                reduceMotion ? Duration.zero : AppMotion.ui,
+                            curve: AppMotion.easeOut,
+                            builder: (context, t, child) => Opacity(
+                              opacity: t,
+                              child: reduceMotion
+                                  ? child
+                                  : Transform.translate(
+                                      offset: Offset(0, 10 * (1 - t)),
+                                      child: child,
+                                    ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ContinueSection(
+                                  repo: repo,
+                                  byName: byName,
+                                  onOpen: _openPortal,
+                                ),
+                                HomeSectionTitle(
+                                  l10n?.quickTools ?? 'Popular tools',
+                                  trailing: TextButton(
+                                    onPressed: widget.onOpenTools,
+                                    child: const Text('All tools'),
+                                  ),
+                                ),
+                                const PopularToolsGrid(),
+                                const NativeAdCard(size: NativeCardSize.medium),
+                                HomeSectionTitle(
+                                  l10n?.popularThisSeason ??
+                                      'Forms with exact size rules',
+                                  trailing: TextButton(
+                                    onPressed: () =>
+                                        _openSearch(category: 'All'),
+                                    child: Text(l10n?.viewAll ?? 'View all'),
+                                  ),
+                                ),
+                                Text(
+                                  'Exams and ID portals with strict photo, signature and PDF rules.',
+                                  style: AppText.caption
+                                      .copyWith(color: c.mutedInk),
+                                ),
+                                const SizedBox(height: Space.sm),
+                                PopularGrid(
+                                    groups: popular, onOpen: _openPortal),
+                                HomeSectionTitle(l10n?.browseByCategory ??
+                                    'Browse by category'),
+                                CategoryList(
+                                  groups: groups,
+                                  onOpen: (cat) => _openSearch(category: cat),
+                                ),
+                                const NativeAdCard(size: NativeCardSize.small),
+                                const LegalFooter(),
+                              ],
                             ),
                           ),
-                          const PopularToolsGrid(),
-                          const AdBannerSlot(placement: BannerPlacement.inline),
-                          HomeSectionTitle(
-                            l10n?.popularThisSeason ??
-                                'Forms with exact size rules',
-                            trailing: TextButton(
-                              onPressed: () => _openSearch(category: 'All'),
-                              child: Text(l10n?.viewAll ?? 'View all'),
-                            ),
-                          ),
-                          Text(
-                            'Exams and ID portals with strict photo, signature and PDF rules.',
-                            style: AppText.caption.copyWith(color: c.mutedInk),
-                          ),
-                          const SizedBox(height: Space.sm),
-                          PopularGrid(groups: popular, onOpen: _openPortal),
-                          HomeSectionTitle(
-                              l10n?.browseByCategory ?? 'Browse by category'),
-                          CategoryList(
-                            groups: groups,
-                            onOpen: (c) => _openSearch(category: c),
-                          ),
-                          const LegalFooter(),
-                        ],
                       ],
                     ),
                   ),

@@ -53,10 +53,15 @@ class FakeAds implements AdService {
   @override
   String get bannerUnitId => '';
   @override
+  String get nativeUnitId => '';
+  @override
   Future<RewardOutcome> showRewarded() async {
     rewarded++;
     return outcome;
   }
+
+  @override
+  Future<RewardOutcome> showRewardedInterstitial() async => outcome;
 
   @override
   Future<bool> showProcessingInterstitial() async {
@@ -65,6 +70,22 @@ class FakeAds implements AdService {
     await Future<void>.delayed(interstitialLength);
     return true;
   }
+
+  @override
+  Future<bool> showAppOpenIfAllowed({
+    required DateTime? backgroundedAt,
+    required bool firstLaunch,
+  }) async =>
+      false;
+
+  @override
+  void suppressNextAppOpen() {}
+
+  @override
+  bool shouldRequestCollapsible(String placementKey) => false;
+
+  @override
+  void markCollapsibleExpanded(String placementKey) {}
 
   @override
   void setEnabled(bool on) => enabled = on;

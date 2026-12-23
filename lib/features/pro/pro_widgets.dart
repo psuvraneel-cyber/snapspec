@@ -73,14 +73,19 @@ class PremiumTag extends ConsumerWidget {
     if (ref.watch(isProProvider)) return const SizedBox.shrink();
     final c = AppColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: c.warningWash,
         borderRadius: Radii.pillAll,
+        border: c.highContrast ? c.cardBorder(c.warning) : null,
       ),
-      child: Text('Premium',
-          style: AppText.caption
-              .copyWith(color: c.ink, fontWeight: FontWeight.w700)),
+      child: Text('PRO',
+          style: AppText.caption.copyWith(
+            fontSize: 10,
+            color: c.warning,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
+          )),
     );
   }
 }

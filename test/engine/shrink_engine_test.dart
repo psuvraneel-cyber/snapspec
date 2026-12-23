@@ -321,7 +321,7 @@ void main() {
       }
     });
 
-    test('TC-4.2: Interstitial cooldown: never two full-screen ads within 90 s',
+    test('TC-4.2: Interstitial cooldown: never two full-screen ads within 60 s',
         () {
       final admob = AdMobController();
       final t0 = DateTime(2026, 11, 27, 9);
@@ -333,7 +333,7 @@ void main() {
           isFalse);
       expect(
           admob.mayShowProcessingInterstitial(
-              now: t0.add(const Duration(minutes: 2))),
+              now: t0.add(const Duration(seconds: 60))),
           isTrue);
     });
   });

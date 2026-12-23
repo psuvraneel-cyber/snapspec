@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/ads/ad_service.dart';
 import '../../../core/pdf/pdf_tools.dart';
 import '../../../core/photo/platform_decode.dart';
 import '../../../core/theme/app_palette.dart';
@@ -50,8 +52,20 @@ class ToolLimits {
 class ToolPickers {
   ToolPickers._();
 
+  static void _suppressAppOpen(BuildContext? context) {
+    if (context == null) return;
+    try {
+      ProviderScope.containerOf(context, listen: false)
+          .read(adServiceProvider)
+          .suppressNextAppOpen();
+    } catch (_) {
+      // Bare widget tests may omit ProviderScope.
+    }
+  }
+
   static Future<List<PickedFile>> pdfs(BuildContext context,
       {bool multiple = false, required void Function(String) onError}) async {
+    _suppressAppOpen(context);
     try {
       final r = await FilePicker.pickFiles(
         type: FileType.custom,
@@ -122,7 +136,8 @@ class ToolPickers {
         ),
       ),
     );
-    if (source == null) return const [];
+    if (source == null || !context.mounted) return const [];
+    _suppressAppOpen(context);
     final raw = <PickedFile>[];
     try {
       final picker = ImagePicker();
@@ -192,7 +207,10 @@ class ToolPickers {
   /// Google's on-device document scanner (edge detection, perspective fix,
   /// clean-up). Returns the page images in order.
   static Future<List<PickedFile>> scan(
-      {required void Function(String) onError, int pageLimit = 20}) async {
+      {BuildContext? context,
+      required void Function(String) onError,
+      int pageLimit = 20}) async {
+    _suppressAppOpen(context);
     final scanner = DocumentScanner(
       options: DocumentScannerOptions(
         documentFormats: const {DocumentFormat.jpeg},

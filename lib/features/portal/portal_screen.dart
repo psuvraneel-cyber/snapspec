@@ -257,7 +257,10 @@ class PortalScreen extends ConsumerWidget {
         return Scaffold(
           backgroundColor: c.canvas,
           appBar: SnapAppBar(title: group.shortName),
-          bottomNavigationBar: const AdBannerSlot(),
+          bottomNavigationBar: const AdBannerSlot(
+            collapsible: true,
+            placementKey: 'portal_bottom',
+          ),
           body: slots.isEmpty
               ? const EmptyState(
                   icon: Icons.description_outlined,

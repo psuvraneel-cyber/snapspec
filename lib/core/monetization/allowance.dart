@@ -11,6 +11,9 @@ class AllowanceState {
   final String month;
   final int used;
 
+  /// Extra ad-free uses earned by watching opt-in rewarded videos this month.
+  final int bonus;
+
   /// Latest time the app has seen. Setting the phone's clock back does not
   /// bring back a month that has already been used.
   final DateTime lastSeen;
@@ -21,21 +24,24 @@ class AllowanceState {
   const AllowanceState({
     required this.month,
     required this.used,
+    this.bonus = 0,
     required this.lastSeen,
     this.noticeShownFor,
   });
 
-  int left(int limit) => math.max(0, limit - used);
+  int left(int limit) => math.max(0, limit + bonus - used);
 
   AllowanceState copyWith({
     String? month,
     int? used,
+    int? bonus,
     DateTime? lastSeen,
     String? noticeShownFor,
   }) =>
       AllowanceState(
         month: month ?? this.month,
         used: used ?? this.used,
+        bonus: bonus ?? this.bonus,
         lastSeen: lastSeen ?? this.lastSeen,
         noticeShownFor: noticeShownFor ?? this.noticeShownFor,
       );
@@ -54,6 +60,7 @@ class AllowanceNotifier extends Notifier<AllowanceState> {
 
   static const _kMonth = 'free_uses_month';
   static const _kUsed = 'free_uses_used';
+  static const _kBonus = 'free_uses_bonus';
   static const _kLastSeen = 'free_uses_last_seen';
   static const _kNotice = 'free_uses_notice_month';
 
@@ -74,6 +81,7 @@ class AllowanceNotifier extends Notifier<AllowanceState> {
       return AllowanceState(
           month: m,
           used: 0,
+          bonus: 0,
           lastSeen: effective,
           noticeShownFor: s.noticeShownFor);
     }
@@ -95,6 +103,17 @@ class AllowanceNotifier extends Notifier<AllowanceState> {
         used: c.used + 1, lastSeen: now.isAfter(c.lastSeen) ? now : null);
   }
 
+  /// Grants [count] extra ad-free uses (earned via opt-in rewarded video).
+  void grantBonus([int count = 1]) {
+    if (count <= 0) return;
+    final now = _now();
+    final c = currentAt(state, now);
+    state = c.copyWith(
+      bonus: c.bonus + count,
+      lastSeen: now.isAfter(c.lastSeen) ? now : null,
+    );
+  }
+
   /// True once per month, the first time the free uses are found used up.
   bool takeUsedUpNotice() {
     final c = _current();
@@ -106,14 +125,16 @@ class AllowanceNotifier extends Notifier<AllowanceState> {
   void restore(Map<String, dynamic> saved) {
     final month = saved[_kMonth];
     final used = saved[_kUsed];
+    final bonusRaw = saved[_kBonus];
+    final bonus = bonusRaw is int ? math.max(0, bonusRaw) : 0;
     final seen = DateTime.tryParse('${saved[_kLastSeen]}');
     if (month is! String || used is! int || seen == null) return;
     final mem = state;
-    // Uses counted before the file was read (very early taps) are kept.
     final sameMonth = mem.month == month;
     state = AllowanceState(
       month: month,
       used: math.max(0, sameMonth ? math.max(used, mem.used) : used),
+      bonus: sameMonth ? math.max(bonus, mem.bonus) : bonus,
       lastSeen: seen.isAfter(mem.lastSeen) ? seen : mem.lastSeen,
       noticeShownFor: saved[_kNotice] is String ? saved[_kNotice] : null,
     );
@@ -122,6 +143,7 @@ class AllowanceNotifier extends Notifier<AllowanceState> {
   static Map<String, dynamic> toJson(AllowanceState s) => {
         _kMonth: s.month,
         _kUsed: s.used,
+        if (s.bonus > 0) _kBonus: s.bonus,
         _kLastSeen: s.lastSeen.toIso8601String(),
         if (s.noticeShownFor != null) _kNotice: s.noticeShownFor,
       };
