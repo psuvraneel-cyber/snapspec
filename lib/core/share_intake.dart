@@ -21,12 +21,32 @@ class ShareIntake {
     }
   }
 
-  /// Calls [onFiles] whenever files are shared while the app is running.
-  static void listen(void Function(List<InputFile> files) onFiles) {
+  /// Number of shared files skipped on launch because they exceeded 25 MB.
+  static Future<int> takeDroppedCount() async {
+    try {
+      return (await _channel.invokeMethod<int>('takeDroppedShareCount')) ?? 0;
+    } on MissingPluginException {
+      return 0;
+    } on PlatformException {
+      return 0;
+    }
+  }
+
+  /// Calls [onFiles] whenever files are shared while the app is running, and
+  /// [onDropped] when incoming shared files were skipped for exceeding 25 MB.
+  static void listen(
+    void Function(List<InputFile> files) onFiles, {
+    void Function(int count)? onDropped,
+  }) {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'onShare') {
         final files = await _read(call.arguments as List<dynamic>?);
         if (files.isNotEmpty) onFiles(files);
+      } else if (call.method == 'onShareDropped') {
+        final count = call.arguments;
+        if (onDropped != null && count is int && count > 0) {
+          onDropped(count);
+        }
       }
     });
   }

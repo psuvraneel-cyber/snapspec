@@ -5,9 +5,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart' hide PickedFile;
 
+import '../../core/ads/ad_service.dart';
 import '../../core/photo/platform_decode.dart';
 import '../../core/security/file_validator.dart';
 import '../../core/theme/app_palette.dart';
@@ -263,7 +265,18 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
     }
   }
 
+  void _suppressAppOpen() {
+    try {
+      ProviderScope.containerOf(context, listen: false)
+          .read(adServiceProvider)
+          .suppressNextAppOpen();
+    } catch (_) {
+      // Bare widget tests may omit ProviderScope.
+    }
+  }
+
   Future<void> _pickCamera() async {
+    _suppressAppOpen();
     try {
       final file = await _picker.pickImage(
           source: ImageSource.camera, maxWidth: 3000, maxHeight: 3000);
@@ -276,6 +289,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   }
 
   Future<void> _pickGallery() async {
+    _suppressAppOpen();
     try {
       if (_isPdfSlot) {
         final files =
@@ -296,6 +310,7 @@ class _StudioEditorScreenState extends State<StudioEditorScreen> {
   }
 
   Future<void> _pickFiles() async {
+    _suppressAppOpen();
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,

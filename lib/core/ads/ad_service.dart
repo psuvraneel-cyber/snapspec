@@ -46,6 +46,10 @@ abstract class AdService {
   /// sheet, Play Billing, or browser so returning never triggers App Open.
   void suppressNextAppOpen();
 
+  /// Clears any pending App Open suppression when a resume skips the App Open
+  /// check (for example returning offline) so it never leaks to a later resume.
+  void clearAppOpenSuppression();
+
   /// True if a collapsible bottom banner may expand on [placementKey].
   bool shouldRequestCollapsible(String placementKey);
 
@@ -527,6 +531,9 @@ class GoogleAdService implements AdService {
   void suppressNextAppOpen() => _caps.suppressNextAppOpen();
 
   @override
+  void clearAppOpenSuppression() => _caps.clearAppOpenSuppression();
+
+  @override
   bool shouldRequestCollapsible(String placementKey) =>
       _caps.mayExpandCollapsible(placementKey);
 
@@ -651,6 +658,11 @@ class NoAdService implements AdService {
 
   @override
   void suppressNextAppOpen() => appOpenSuppressions++;
+
+  @override
+  void clearAppOpenSuppression() {
+    appOpenSuppressions = 0;
+  }
 
   @override
   bool shouldRequestCollapsible(String placementKey) =>

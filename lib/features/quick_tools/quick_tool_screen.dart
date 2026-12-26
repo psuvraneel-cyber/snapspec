@@ -93,9 +93,9 @@ class _QuickToolScreenState extends State<QuickToolScreen> {
     if (!_formKey.currentState!.validate()) return;
     final minKb = int.parse(_minKb.text);
     final maxKb = int.parse(_maxKb.text);
-    if (minKb >= maxKb) {
+    if (minKb > maxKb) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Minimum KB must be smaller than maximum KB'),
+        content: Text('Minimum KB cannot be larger than maximum KB'),
         behavior: SnackBarBehavior.floating,
       ));
       return;

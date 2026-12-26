@@ -83,6 +83,13 @@ class AdMobController {
     _suppressNextAppOpen = true;
   }
 
+  /// Clears any pending suppression flag when a resume does not invoke
+  /// [mayShowAppOpen] (e.g. returning offline from camera/picker) so it never
+  /// leaks onto a later normal resume.
+  void clearAppOpenSuppression() {
+    _suppressNextAppOpen = false;
+  }
+
   bool _consumeAppOpenSuppression() {
     final suppressed = _suppressNextAppOpen;
     _suppressNextAppOpen = false;

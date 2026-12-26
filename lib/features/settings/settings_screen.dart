@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_service.dart';
 import '../../core/ads/native_ad_card.dart';
+import '../../core/app_info.dart';
 import '../../core/legal.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_palette.dart';
@@ -392,7 +393,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ListTile(
                   leading: Icon(Icons.info_outline, color: c.primary),
                   title: const Text('Version'),
-                  subtitle: const Text('SnapSpec 1.0.4+7 • Offline-first'),
+                  subtitle: const Text(kAppVersionLabel),
                   onTap: () => AppUpdateCoordinator.checkAndPrompt(
                     context,
                     ref,

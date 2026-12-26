@@ -82,6 +82,9 @@ class FakeAds implements AdService {
   void suppressNextAppOpen() {}
 
   @override
+  void clearAppOpenSuppression() {}
+
+  @override
   bool shouldRequestCollapsible(String placementKey) => false;
 
   @override

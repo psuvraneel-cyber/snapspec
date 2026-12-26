@@ -5,6 +5,7 @@ import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/ads/ad_banner.dart';
+import '../../core/ads/ad_service.dart';
 import '../../core/database/document_repository.dart';
 import '../../core/pdf/pdf_tools.dart';
 import '../../core/providers.dart';
@@ -27,6 +28,16 @@ class PortalScreen extends ConsumerWidget {
   final String portalName;
 
   const PortalScreen({super.key, required this.portalName});
+
+  static void _suppressAppOpen(BuildContext context) {
+    try {
+      ProviderScope.containerOf(context, listen: false)
+          .read(adServiceProvider)
+          .suppressNextAppOpen();
+    } catch (_) {
+      // Bare widget tests may omit ProviderScope.
+    }
+  }
 
   Future<void> _sharePortalPack(
     BuildContext context,
@@ -57,6 +68,7 @@ class PortalScreen extends ConsumerWidget {
     }
     try {
       final written = await TempFiles.writeManyForShare(files);
+      if (context.mounted) _suppressAppOpen(context);
       await Share.shareXFiles([
         for (var i = 0; i < written.length; i++)
           XFile(written[i].path, mimeType: mimes[i]),
@@ -104,6 +116,7 @@ class PortalScreen extends ConsumerWidget {
       final isPdf = version.outputMimeType == 'application/pdf';
       final safe = slot.presetId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
       if (isPdf) {
+        if (context.mounted) _suppressAppOpen(context);
         final saved = await FilePicker.saveFile(
           dialogTitle: 'Save PDF',
           fileName: '${safe}_snapspec.pdf',
@@ -118,6 +131,7 @@ class PortalScreen extends ConsumerWidget {
           ));
         }
       } else {
+        if (context.mounted) _suppressAppOpen(context);
         if (!await Gal.hasAccess()) await Gal.requestAccess();
         await Gal.putImageBytes(bytes, name: '${safe}_snapspec');
         if (context.mounted) {
@@ -208,6 +222,7 @@ class PortalScreen extends ConsumerWidget {
                   final ext = isPdf ? 'pdf' : 'jpg';
                   final file = await TempFiles.writeForShare(
                       '${slot.presetId}.$ext', bytes);
+                  if (context.mounted) _suppressAppOpen(context);
                   await Share.shareXFiles(
                     [XFile(file.path, mimeType: version.outputMimeType)],
                     text: '${slot.portalName} - ${slot.slotName}',

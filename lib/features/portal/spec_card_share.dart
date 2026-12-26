@@ -3,8 +3,10 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/ads/ad_service.dart';
 import '../../../core/legal.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/temp_files.dart';
@@ -190,6 +192,15 @@ class SpecCardShare {
           portalName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
       final file = await TempFiles.writeForShare('${safe}_checklist.png', png);
       final text = buildSummaryText(portalName, slots);
+      if (context.mounted) {
+        try {
+          ProviderScope.containerOf(context, listen: false)
+              .read(adServiceProvider)
+              .suppressNextAppOpen();
+        } catch (_) {
+          // Bare widget tests may omit ProviderScope.
+        }
+      }
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'image/png')],
         text: text,

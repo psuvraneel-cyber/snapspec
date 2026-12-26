@@ -61,9 +61,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ShareIntake.listen(_onShared);
-    ShareIntake.initial().then((files) {
+    ShareIntake.listen(_onShared, onDropped: _onShareDropped);
+    ShareIntake.initial().then((files) async {
       if (files.isNotEmpty) _onShared(files);
+      final dropped = await ShareIntake.takeDroppedCount();
+      if (dropped > 0) _onShareDropped(dropped);
     });
     // Wait until saved settings (including dismissed_update_version) finish
     // loading so dismissed updates never re-prompt on cold start.
@@ -97,6 +99,19 @@ class _HomeShellState extends ConsumerState<HomeShell>
     WidgetsBinding.instance.removeObserver(this);
     AppUpdateCoordinator.disposeListener();
     super.dispose();
+  }
+
+  void _onShareDropped(int count) {
+    if (!mounted || count <= 0) return;
+    final c = AppColors.of(context);
+    final label = count == 1
+        ? '1 shared file was over 25 MB and was skipped. Open it inside SnapSpec instead.'
+        : '$count shared files were over 25 MB and were skipped. Open them inside SnapSpec instead.';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(label, style: TextStyle(color: c.onPrimary)),
+      backgroundColor: c.danger,
+      behavior: SnackBarBehavior.floating,
+    ));
   }
 
   /// A file arrived from another app: let the user choose between fitting for
@@ -402,7 +417,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
         maxScaleFactor: width < 360 ? 1.0 : 1.25,
         child: NavigationBar(
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: _selectTab,
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.home_outlined),

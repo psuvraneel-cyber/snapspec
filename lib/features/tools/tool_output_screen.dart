@@ -253,7 +253,11 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
                     ? Icons.add_photo_alternate_outlined
                     : Icons.download_outlined),
                 label: Text(
-                  _allImages ? 'Save photo' : 'Save PDF',
+                  _allImages
+                      ? (_outs.length == 1 ? 'Save photo' : 'Save photos')
+                      : (_outs.length == 1 && _outs.first.isPdf
+                          ? 'Save PDF'
+                          : 'Save files'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

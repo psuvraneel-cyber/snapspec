@@ -104,7 +104,6 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
       ref.read(adServiceProvider).suppressNextAppOpen();
       final bytes = await _requireBytes(repo, v);
       final isPdf = v.outputMimeType == 'application/pdf';
-      final ext = isPdf ? 'pdf' : 'jpg';
       final safe = v.presetId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
       if (isPdf) {
         final saved = await FilePicker.saveFile(
@@ -117,7 +116,7 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
         if (saved != null) _snack('PDF saved to device');
       } else {
         if (!await Gal.hasAccess()) await Gal.requestAccess();
-        await Gal.putImageBytes(bytes, name: '${safe}_snapspec.$ext');
+        await Gal.putImageBytes(bytes, name: '${safe}_snapspec');
         _snack('Saved to your Gallery');
       }
     } catch (e) {
@@ -128,7 +127,6 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
   Future<void> _viewFile(
       DocumentRepository repo, DocumentVersion v, String title) async {
     try {
-      ref.read(adServiceProvider).suppressNextAppOpen();
       final bytes = await _requireBytes(repo, v);
       if (!mounted) return;
       final isPdf = v.outputMimeType == 'application/pdf';

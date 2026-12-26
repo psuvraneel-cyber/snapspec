@@ -60,7 +60,7 @@ class _ImagesToPdfScreenState extends ConsumerState<ImagesToPdfScreen> {
     try {
       final List<PickedFile> picked;
       if (widget.fromScanner) {
-        picked = await ToolPickers.scan(onError: _err);
+        picked = await ToolPickers.scan(context: context, onError: _err);
       } else {
         picked = await ToolPickers.images(context, onError: _err);
       }

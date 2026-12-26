@@ -402,7 +402,7 @@ void main() {
           find.widgetWithText(TextFormField, 'Max size'), '40');
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(find.text('Minimum KB must be smaller than maximum KB'),
+      expect(find.text('Minimum KB cannot be larger than maximum KB'),
           findsOneWidget);
 
       await tester.enterText(

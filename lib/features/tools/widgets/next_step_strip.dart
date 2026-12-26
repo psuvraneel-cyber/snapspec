@@ -79,13 +79,15 @@ class NextStepStrip extends ConsumerWidget {
           buildScreen: () => FillSignScreen(initialFile: first),
         ));
       }
-      if (!titleLower.contains('ocr') && !titleLower.contains('text')) {
+      if (!titleLower.contains('ocr') &&
+          !titleLower.contains('text') &&
+          !titleLower.contains('searchable')) {
         raw.add(_NextAction(
           label: 'Extract text',
           icon: Icons.text_snippet_outlined,
           tint: TintKey.emerald,
           isPremium: true,
-          buildScreen: () => OcrScreen(initialImages: [first]),
+          buildScreen: () => OcrScreen(initialPdf: first),
         ));
       }
       if (!titleLower.contains('watermark')) {

@@ -84,20 +84,25 @@ class _InternetGateState extends ConsumerState<InternetGate>
       _resumed = true;
       _newDay();
       _check(refreshPro: true);
-      if (bgAt != null &&
-          ref.read(settingsRestoredProvider) &&
-          !ref.read(isProProvider) &&
-          _online) {
-        final firstLaunch = !ref.read(onboardingDoneProvider);
-        unawaited(
-          ref
-              .read(adServiceProvider)
-              .showAppOpenIfAllowed(
-                backgroundedAt: bgAt,
-                firstLaunch: firstLaunch,
-              )
-              .catchError((_) => false),
-        );
+      if (bgAt != null) {
+        if (ref.read(settingsRestoredProvider) &&
+            !ref.read(isProProvider) &&
+            _online) {
+          final firstLaunch = !ref.read(onboardingDoneProvider);
+          unawaited(
+            ref
+                .read(adServiceProvider)
+                .showAppOpenIfAllowed(
+                  backgroundedAt: bgAt,
+                  firstLaunch: firstLaunch,
+                )
+                .catchError((_) => false),
+          );
+        } else {
+          // Returning offline (or as Pro) must not leave a stale suppression
+          // flag hanging around for a later unrelated online resume.
+          ref.read(adServiceProvider).clearAppOpenSuppression();
+        }
       }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||

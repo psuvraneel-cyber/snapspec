@@ -19,11 +19,13 @@ import 'widgets/tool_common.dart';
 /// it as .txt, or make a searchable PDF.
 class OcrScreen extends StatefulWidget {
   final List<PickedFile> initialImages;
+  final PickedFile? initialPdf;
   final OcrFn recognizer;
 
   const OcrScreen({
     super.key,
     this.initialImages = const [],
+    this.initialPdf,
     this.recognizer = mlKitOcr,
   });
 
@@ -45,7 +47,10 @@ class _OcrScreenState extends State<OcrScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialImages.isNotEmpty) {
+    final pdf = widget.initialPdf;
+    if (pdf != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _readPdf(pdf));
+    } else if (widget.initialImages.isNotEmpty) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _read(widget.initialImages));
     }
@@ -62,8 +67,66 @@ class _OcrScreenState extends State<OcrScreen> {
   String get _rawText => SearchablePdf.plainText(_pages);
   String get _text => _editMode ? _editCtrl.text : (_editedText ?? _rawText);
 
+  static bool _looksLikePdf(Uint8List bytes) =>
+      bytes.length >= 5 &&
+      bytes[0] == 0x25 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x44 &&
+      bytes[3] == 0x46 &&
+      bytes[4] == 0x2D;
+
+  /// Renders up to 20 pages of [pdf] to JPEG bytes before charging an ad.
+  Future<List<PickedFile>?> _renderPdfPages(PickedFile pdf) async {
+    if (!mounted) return null;
+    setState(() {
+      _busy = true;
+      _stage = 'Reading PDF pages…';
+    });
+    try {
+      final n = await PdfTools.pageCount(pdf.bytes, name: pdf.name);
+      final count = n > 20 ? 20 : n;
+      if (n > 20 && mounted) _err('Only the first 20 pages are read.');
+      final jpgs = await PdfTools.renderPages(pdf.bytes,
+          dpi: 200, pages: List.generate(count, (i) => i));
+      return [
+        for (var i = 0; i < jpgs.length; i++)
+          PickedFile(jpgs[i], 'page_${i + 1}.jpg')
+      ];
+    } on PdfToolException catch (e) {
+      if (mounted) _err(e.message);
+      return null;
+    } catch (e) {
+      if (mounted) _err('Could not read ${pdf.name}: $e');
+      return null;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _readPdf(PickedFile pdf) async {
+    final images = await _renderPdfPages(pdf);
+    if (!mounted || images == null || images.isEmpty) return;
+    _editMode = false;
+    _editedText = null;
+    await _read(images);
+  }
+
   Future<void> _read(List<PickedFile> images) async {
     if (images.isEmpty || !mounted) return;
+    // Expand any PDF handed via initialImages into page JPEGs before charging
+    // a rewarded ad so corrupt/protected PDFs never burn a user's watch.
+    final expanded = <PickedFile>[];
+    for (final item in images) {
+      if (_looksLikePdf(item.bytes)) {
+        final rendered = await _renderPdfPages(item);
+        if (!mounted) return;
+        if (rendered == null) continue;
+        expanded.addAll(rendered);
+      } else {
+        expanded.add(item);
+      }
+    }
+    if (expanded.isEmpty || !mounted) return;
     setState(() => _busy = true);
     final pass = await JobGate.start(
       context,
@@ -80,13 +143,14 @@ class _OcrScreenState extends State<OcrScreen> {
     }
     assert(!pass.showsProcessingScreen);
     try {
-      for (var i = 0; i < images.length; i++) {
+      for (var i = 0; i < expanded.length; i++) {
         if (mounted) {
-          setState(() => _stage = 'Reading page ${i + 1} of ${images.length}…');
+          setState(
+              () => _stage = 'Reading page ${i + 1} of ${expanded.length}…');
         }
-        final prepared = await prepareJpeg(images[i].bytes, maxSide: 3000);
+        final prepared = await prepareJpeg(expanded[i].bytes, maxSide: 3000);
         if (prepared == null) {
-          _err('${images[i].name} could not be read.');
+          _err('${expanded[i].name} could not be read.');
           continue;
         }
         final lines = await widget.recognizer(prepared.$1);
@@ -103,39 +167,89 @@ class _OcrScreenState extends State<OcrScreen> {
     }
   }
 
+  /// Applies edits made in Edit mode onto the PDF text layer pages so the
+  /// searchable PDF and companion .txt file always stay in sync.
+  List<OcrPage> _pagesWithEdits() {
+    final edited = _text;
+    if (edited == _rawText) return _pages;
+    final chunks = edited.split('\n\n');
+    final perPage = List<String>.filled(_pages.length, '');
+    if (chunks.length == _pages.length) {
+      for (var i = 0; i < _pages.length; i++) {
+        perPage[i] = chunks[i];
+      }
+    } else if (_pages.length == 1) {
+      perPage[0] = edited;
+    } else {
+      for (var i = 0; i < _pages.length; i++) {
+        if (i < chunks.length) {
+          perPage[i] = (i == _pages.length - 1)
+              ? chunks.sublist(i).join('\n\n')
+              : chunks[i];
+        }
+      }
+    }
+    return [
+      for (var i = 0; i < _pages.length; i++)
+        _applyPageText(_pages[i], perPage[i])
+    ];
+  }
+
+  OcrPage _applyPageText(OcrPage page, String pageText) {
+    final lines = pageText
+        .split('\n')
+        .where((l) => l.trim().isNotEmpty)
+        .toList(growable: false);
+    if (lines.isEmpty) return OcrPage(page.imageBytes, const []);
+    if (lines.length == page.lines.length) {
+      return OcrPage(page.imageBytes, [
+        for (var i = 0; i < lines.length; i++)
+          OcrLine(
+            lines[i],
+            page.lines[i].left,
+            page.lines[i].top,
+            page.lines[i].width,
+            page.lines[i].height,
+          ),
+      ]);
+    }
+    final top = page.lines.isEmpty
+        ? 40.0
+        : page.lines.map((l) => l.top).reduce((a, b) => a < b ? a : b);
+    final bottom = page.lines.isEmpty
+        ? 760.0
+        : page.lines
+            .map((l) => l.top + l.height)
+            .reduce((a, b) => a > b ? a : b);
+    final left = page.lines.isEmpty
+        ? 40.0
+        : page.lines.map((l) => l.left).reduce((a, b) => a < b ? a : b);
+    final right = page.lines.isEmpty
+        ? 540.0
+        : page.lines
+            .map((l) => l.left + l.width)
+            .reduce((a, b) => a > b ? a : b);
+    final step = ((bottom - top) / lines.length).clamp(16.0, 60.0);
+    final boxW = (right - left).clamp(120.0, 2000.0);
+    return OcrPage(page.imageBytes, [
+      for (var i = 0; i < lines.length; i++)
+        OcrLine(lines[i], left, top + i * step, boxW, step * 0.85),
+    ]);
+  }
+
   Future<void> _addFrom(String source) async {
     if (_busy) return;
     List<PickedFile> images;
     if (source == 'scan') {
-      images = await ToolPickers.scan(onError: _err);
+      images = await ToolPickers.scan(context: context, onError: _err);
     } else if (source == 'photos') {
       images = await ToolPickers.images(context, onError: _err);
     } else {
       final pdfs = await ToolPickers.pdfs(context, onError: _err);
       if (pdfs.isEmpty) return;
-      if (mounted) {
-        setState(() {
-          _busy = true;
-          _stage = 'Reading PDF pages…';
-        });
-      }
-      try {
-        final n =
-            await PdfTools.pageCount(pdfs.first.bytes, name: pdfs.first.name);
-        final count = n > 20 ? 20 : n;
-        if (n > 20) _err('Only the first 20 pages are read.');
-        final jpgs = await PdfTools.renderPages(pdfs.first.bytes,
-            dpi: 200, pages: List.generate(count, (i) => i));
-        images = [
-          for (var i = 0; i < jpgs.length; i++)
-            PickedFile(jpgs[i], 'page_${i + 1}.jpg')
-        ];
-      } on PdfToolException catch (e) {
-        _err(e.message);
-        return;
-      } finally {
-        if (mounted) setState(() => _busy = false);
-      }
+      final rendered = await _renderPdfPages(pdfs.first);
+      if (rendered == null) return;
+      images = rendered;
     }
     if (images.isNotEmpty) {
       _editMode = false;
@@ -146,6 +260,9 @@ class _OcrScreenState extends State<OcrScreen> {
 
   Future<void> _makePdf() async {
     if (_pages.isEmpty || _busy) return;
+    if (_editMode) {
+      _editedText = _editCtrl.text;
+    }
     setState(() {
       _busy = true;
       _stage = 'Making a searchable PDF…';
@@ -165,7 +282,9 @@ class _OcrScreenState extends State<OcrScreen> {
     }
     assert(!pass.showsProcessingScreen);
     try {
-      final pdf = await SearchablePdf.build(_pages, size: defaultPageSize());
+      final pagesForPdf = _pagesWithEdits();
+      final pdf =
+          await SearchablePdf.build(pagesForPdf, size: defaultPageSize());
       if (!mounted) return;
       await pass.deliver(
         context,
@@ -293,7 +412,7 @@ class _OcrScreenState extends State<OcrScreen> {
                     border: c.cardBorder(c.warning),
                   ),
                   child: Text(
-                    'Some characters aren\'t Latin-1 and will become "?" in the searchable PDF text layer. Copy or share the .txt file above to keep every character.',
+                    'Some characters aren\'t Latin-1 and will become "?" in the searchable PDF text layer. Use Copy text below, or tap Make searchable PDF to save a .txt file with every character.',
                     style: AppText.caption.copyWith(color: c.ink),
                   ),
                 ),

@@ -182,7 +182,7 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
           ],
           warnings: [
             if (flattened)
-              'This watermark uses letters the PDF\'s built-in fonts can\'t show, so every page is saved as an image and its text can\'t be selected. Keep your original.',
+              'Your PDF could not keep a separate text layer for this watermark, so pages were saved as images and text can\'t be selected. Keep your original.',
           ],
         ),
       );

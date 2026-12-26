@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var updateController: PlayUpdateController? = null
     private var initialHandled = false
+    @Volatile private var lastDroppedTooLarge = 0
     private val shareExecutor = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -35,10 +36,16 @@ class MainActivity : FlutterActivity() {
                             initialHandled = true
                             val pending = intent
                             shareExecutor.execute {
-                                val files = readShared(pending)
-                                runOnUiThread { result.success(files) }
+                                val res = readShared(pending)
+                                lastDroppedTooLarge += res.droppedTooLarge
+                                runOnUiThread { result.success(res.files) }
                             }
                         }
+                    }
+                    "takeDroppedShareCount" -> {
+                        val count = lastDroppedTooLarge
+                        lastDroppedTooLarge = 0
+                        result.success(count)
                     }
                     else -> result.notImplemented()
                 }
@@ -55,9 +62,14 @@ class MainActivity : FlutterActivity() {
             return
         }
         shareExecutor.execute {
-            val files = readShared(intent)
-            if (files.isNotEmpty()) {
-                runOnUiThread { channel?.invokeMethod("onShare", files) }
+            val res = readShared(intent)
+            runOnUiThread {
+                if (res.files.isNotEmpty()) {
+                    channel?.invokeMethod("onShare", res.files)
+                }
+                if (res.droppedTooLarge > 0) {
+                    channel?.invokeMethod("onShareDropped", res.droppedTooLarge)
+                }
             }
         }
     }
@@ -129,10 +141,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun readShared(intent: Intent?): List<Map<String, String>> {
-        if (intent == null) return emptyList()
+    private data class ShareReadResult(
+        val files: List<Map<String, String>>,
+        val droppedTooLarge: Int,
+    )
+
+    private fun readShared(intent: Intent?): ShareReadResult {
+        if (intent == null) return ShareReadResult(emptyList(), 0)
         val uris = extractUris(intent)
-        if (uris.isEmpty()) return emptyList()
+        if (uris.isEmpty()) return ShareReadResult(emptyList(), 0)
 
         val sharedRoot = File(cacheDir, "shared").apply { mkdirs() }
         // Prune stale batch directories older than 10 minutes without racing active ones.
@@ -145,6 +162,7 @@ class MainActivity : FlutterActivity() {
 
         val batchDir = File(sharedRoot, UUID.randomUUID().toString()).apply { mkdirs() }
         val out = mutableListOf<Map<String, String>>()
+        var droppedTooLarge = 0
         for ((index, uri) in uris.take(MAX_FILES).withIndex()) {
             if (isBlockedFileUri(uri)) continue
             var target: File? = null
@@ -161,20 +179,27 @@ class MainActivity : FlutterActivity() {
                             val read = input.read(buffer)
                             if (read < 0) break
                             total += read
-                            if (total > MAX_BYTES) throw IllegalStateException("too large")
+                            if (total > MAX_BYTES) {
+                                throw FileTooLargeException()
+                            }
                             output.write(buffer, 0, read)
                         }
                     }
                 } ?: continue
                 out.add(mapOf("path" to file.absolutePath, "name" to name))
+            } catch (_: FileTooLargeException) {
+                droppedTooLarge++
+                target?.delete()
             } catch (_: Exception) {
                 // Never leave a partial copy behind (unreadable or over the cap).
                 target?.delete()
             }
         }
         if (out.isEmpty()) batchDir.deleteRecursively()
-        return out
+        return ShareReadResult(out, droppedTooLarge)
     }
+
+    private class FileTooLargeException : Exception()
 
     private fun displayName(uri: Uri): String? = try {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
