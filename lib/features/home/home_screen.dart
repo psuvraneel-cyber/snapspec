@@ -113,21 +113,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         if (!_loaded)
                           const HomeSkeleton()
-                        else
-                          TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0, end: 1),
-                            duration:
-                                reduceMotion ? Duration.zero : AppMotion.ui,
-                            curve: AppMotion.easeOut,
-                            builder: (context, t, child) => Opacity(
-                              opacity: t,
-                              child: reduceMotion
-                                  ? child
-                                  : Transform.translate(
-                                      offset: Offset(0, 10 * (1 - t)),
-                                      child: child,
-                                    ),
-                            ),
+                        else ...[
+                          _HomeReveal(
+                            reduceMotion: reduceMotion,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -144,7 +132,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                                 const PopularToolsGrid(),
-                                const NativeAdCard(size: NativeCardSize.medium),
+                              ],
+                            ),
+                          ),
+                          const NativeAdCard(size: NativeCardSize.medium),
+                          _HomeReveal(
+                            reduceMotion: reduceMotion,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                                 HomeSectionTitle(
                                   l10n?.popularThisSeason ??
                                       'Forms with exact size rules',
@@ -168,11 +164,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   groups: groups,
                                   onOpen: (cat) => _openSearch(category: cat),
                                 ),
-                                const NativeAdCard(size: NativeCardSize.small),
-                                const LegalFooter(),
                               ],
                             ),
                           ),
+                          const NativeAdCard(size: NativeCardSize.small),
+                          const LegalFooter(),
+                        ],
                       ],
                     ),
                   ),
@@ -182,6 +179,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Fades non-ad Home sections in once loaded without wrapping PlatformView
+/// native ads in Opacity or Transform layers.
+class _HomeReveal extends StatelessWidget {
+  final bool reduceMotion;
+  final Widget child;
+  const _HomeReveal({required this.reduceMotion, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.ui,
+      curve: AppMotion.easeOut,
+      builder: (context, t, inner) {
+        if (t >= 1.0) return inner!;
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 10 * (1 - t)),
+            child: inner,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

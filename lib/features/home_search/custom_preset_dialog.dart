@@ -210,62 +210,68 @@ class _CustomPresetDialogState extends State<CustomPresetDialog> {
                     ),
                   ],
                 ),
-                const SizedBox(height: Space.md),
-                Builder(
-                  builder: (context) {
-                    final compact =
-                        MediaQuery.textScalerOf(context).scale(1) >= 1.6 ||
-                            MediaQuery.sizeOf(context).width < 360;
-                    final widthField = TextFormField(
-                      controller: _widthCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                          labelText: 'Width', suffixText: 'px'),
-                      validator: (v) => _posInt(v, min: 32, max: 8000),
-                    );
-                    final heightField = TextFormField(
-                      controller: _heightCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                          labelText: 'Height', suffixText: 'px'),
-                      validator: (v) => _posInt(v, min: 32, max: 8000),
-                    );
-                    final dpiField = TextFormField(
-                      controller: _dpiCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(labelText: 'DPI'),
-                      validator: (v) => _posInt(v, min: 72, max: 600),
-                    );
-                    if (compact) {
-                      return Column(
+                if (_format != 'PDF') ...[
+                  const SizedBox(height: Space.md),
+                  Builder(
+                    builder: (context) {
+                      final compact =
+                          MediaQuery.textScalerOf(context).scale(1) >= 1.6 ||
+                              MediaQuery.sizeOf(context).width < 360;
+                      final widthField = TextFormField(
+                        controller: _widthCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
+                        decoration: const InputDecoration(
+                            labelText: 'Width', suffixText: 'px'),
+                        validator: (v) => _posInt(v, min: 32, max: 8000),
+                      );
+                      final heightField = TextFormField(
+                        controller: _heightCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
+                        decoration: const InputDecoration(
+                            labelText: 'Height', suffixText: 'px'),
+                        validator: (v) => _posInt(v, min: 32, max: 8000),
+                      );
+                      final dpiField = TextFormField(
+                        controller: _dpiCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
+                        decoration: const InputDecoration(labelText: 'DPI'),
+                        validator: (v) => _posInt(v, min: 72, max: 600),
+                      );
+                      if (compact) {
+                        return Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: widthField),
+                                const SizedBox(width: Space.sm),
+                                Expanded(child: heightField),
+                              ],
+                            ),
+                            const SizedBox(height: Space.sm),
+                            dpiField,
+                          ],
+                        );
+                      }
+                      return Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(child: widthField),
-                              const SizedBox(width: Space.sm),
-                              Expanded(child: heightField),
-                            ],
-                          ),
-                          const SizedBox(height: Space.sm),
-                          dpiField,
+                          Expanded(child: widthField),
+                          const SizedBox(width: Space.sm),
+                          Expanded(child: heightField),
+                          const SizedBox(width: Space.sm),
+                          Expanded(child: dpiField),
                         ],
                       );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: widthField),
-                        const SizedBox(width: Space.sm),
-                        Expanded(child: heightField),
-                        const SizedBox(width: Space.sm),
-                        Expanded(child: dpiField),
-                      ],
-                    );
-                  },
-                ),
-                if (_format != 'PDF') ...[
+                    },
+                  ),
                   const SizedBox(height: Space.sm),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

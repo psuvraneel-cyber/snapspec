@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -135,6 +136,9 @@ class _FillSignScreenState extends State<FillSignScreen> {
     }
   }
 
+  @visibleForTesting
+  Future<void> loadForTest(List<PickedFile> picked) => _load(picked);
+
   Future<void> _load(List<PickedFile> picked) async {
     if (!mounted || picked.isEmpty) return;
     try {
@@ -146,6 +150,10 @@ class _FillSignScreenState extends State<FillSignScreen> {
         _page = 0;
         _renders.clear();
         _stamps.clear();
+        _redoStamps.clear();
+        _drawStrokes.clear();
+        _drawMode = false;
+        _zoomMode = false;
         _selected = null;
       });
       await _render(0);
@@ -210,27 +218,37 @@ class _FillSignScreenState extends State<FillSignScreen> {
       final picked =
           await ToolPickers.images(context, multiple: false, onError: _err);
       if (picked.isEmpty || !mounted) return;
-      final decoded = img.decodeImage(picked.first.bytes);
-      if (decoded == null) {
+      final srcBytes = picked.first.bytes;
+      final res = await Isolate.run(() {
+        final decoded = img.decodeImage(srcBytes);
+        if (decoded == null) return null;
+        final cleaned = ImageQuality.cleanDocument(decoded);
+        final rgba = img.Image(
+            width: cleaned.width, height: cleaned.height, numChannels: 4);
+        for (var y = 0; y < cleaned.height; y++) {
+          for (var x = 0; x < cleaned.width; x++) {
+            final p = cleaned.getPixel(x, y);
+            final lum = (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
+            if (lum > 225) {
+              rgba.setPixelRgba(x, y, 0, 0, 0, 0);
+            } else {
+              rgba.setPixelRgba(
+                  x, y, p.r.round(), p.g.round(), p.b.round(), 255);
+            }
+          }
+        }
+        return (
+          Uint8List.fromList(img.encodePng(rgba)),
+          rgba.width,
+          rgba.height,
+        );
+      });
+      if (!mounted) return;
+      if (res == null) {
         _err('This image could not be read.');
         return;
       }
-      final cleaned = ImageQuality.cleanDocument(decoded);
-      final rgba = img.Image(
-          width: cleaned.width, height: cleaned.height, numChannels: 4);
-      for (var y = 0; y < cleaned.height; y++) {
-        for (var x = 0; x < cleaned.width; x++) {
-          final p = cleaned.getPixel(x, y);
-          final lum = (p.r * 299 + p.g * 587 + p.b * 114) ~/ 1000;
-          if (lum > 225) {
-            rgba.setPixelRgba(x, y, 0, 0, 0, 0);
-          } else {
-            rgba.setPixelRgba(x, y, p.r.round(), p.g.round(), p.b.round(), 255);
-          }
-        }
-      }
-      final png = Uint8List.fromList(img.encodePng(rgba));
-      _place(StampImage(png, rgba.width, rgba.height), width: 0.32);
+      _place(StampImage(res.$1, res.$2, res.$3), width: 0.32);
     } finally {
       _picking = false;
     }

@@ -36,25 +36,15 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver {
   int _index = 0;
   ProviderSubscription<bool>? _restoreSub;
   bool _initialUpdateChecked = false;
-  late final AnimationController _tabAnim = AnimationController(
-    vsync: this,
-    duration: AppMotion.fast,
-    value: 1.0,
-  );
 
   void _selectTab(int next) {
     if (next == _index) return;
     HapticFeedback.selectionClick();
     setState(() => _index = next);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _tabAnim.value = 1.0;
-    } else {
-      _tabAnim.forward(from: 0.0);
-    }
   }
 
   @override
@@ -93,7 +83,6 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
   @override
   void dispose() {
-    _tabAnim.dispose();
     _restoreSub?.close();
     _restoreSub = null;
     WidgetsBinding.instance.removeObserver(this);
@@ -329,10 +318,9 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final vaultLabel = l10n?.navVault ?? 'Vault';
     final settingsLabel = l10n?.navSettings ?? 'Settings';
 
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final curvedTab =
-        CurvedAnimation(parent: _tabAnim, curve: AppMotion.easeOut);
-    final stack = IndexedStack(
+    // Keep IndexedStack unwrapped from Opacity/Transform so Android
+    // PlatformView ads inside tabs never tear or shift during tab switches.
+    final body = IndexedStack(
       index: _index,
       children: [
         HomeScreen(
@@ -344,19 +332,6 @@ class _HomeShellState extends ConsumerState<HomeShell>
         const SettingsScreen(),
       ],
     );
-    final body = reduceMotion
-        ? stack
-        : AnimatedBuilder(
-            animation: curvedTab,
-            builder: (_, child) => Opacity(
-              opacity: 0.65 + 0.35 * curvedTab.value,
-              child: Transform.translate(
-                offset: Offset(0, 4 * (1 - curvedTab.value)),
-                child: child,
-              ),
-            ),
-            child: stack,
-          );
 
     if (useRail) {
       return Scaffold(

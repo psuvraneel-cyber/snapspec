@@ -194,6 +194,21 @@ class _UnlockPdfScreenState extends State<UnlockPdfScreen> {
               const SizedBox(height: Space.xs),
               Text('Only unlock PDFs you own or have permission to change.',
                   style: AppText.caption.copyWith(color: c.mutedInk)),
+            ] else if (_error != null) ...[
+              const SizedBox(height: Space.sm),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(Space.sm),
+                decoration: BoxDecoration(
+                  color: c.tint(TintKey.rose).wash,
+                  borderRadius: Radii.smAll,
+                  border: c.highContrast ? c.cardBorder(c.danger) : null,
+                ),
+                child: Text(
+                  _error!,
+                  style: AppText.caption.copyWith(color: c.danger),
+                ),
+              ),
             ],
           ]),
       ],

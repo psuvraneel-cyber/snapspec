@@ -1,7 +1,7 @@
 name: document_shrinking
 description: Offline-first exam, university, and government portal photo, signature, and PDF spec fitter with deterministic KB and binary DPI targeting.
 publish_to: 'none'
-version: 1.0.5+9
+version: 1.0.6+10
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

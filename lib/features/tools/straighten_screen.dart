@@ -344,6 +344,7 @@ class _CornerEditorState extends State<_CornerEditor> {
                             child: Image.memory(
                               widget.photo,
                               fit: BoxFit.fill,
+                              cacheHeight: 1600,
                               gaplessPlayback: true,
                             ),
                           ),

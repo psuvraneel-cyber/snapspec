@@ -43,21 +43,25 @@ class NativeAdCard extends ConsumerStatefulWidget {
 class _NativeAdCardState extends ConsumerState<NativeAdCard> {
   NativeAd? _ad;
   bool _loaded = false;
+  bool _loading = false;
   bool _fallbackToBanner = false;
   bool? _loadedIsDark;
   bool? _loadedHighContrast;
+  int _loadGen = 0;
   Timer? _retryTimer;
 
   void _disposeAd() {
+    _loadGen++;
     _retryTimer?.cancel();
     _ad?.dispose();
     _ad = null;
     _loaded = false;
+    _loading = false;
   }
 
   void _load(AppColors c) {
     final ads = ref.read(adServiceProvider);
-    if (!ads.canShowAds) return;
+    if (!mounted || !ads.canShowAds) return;
     final unitId = ads.nativeUnitId;
     if (unitId.isEmpty) {
       if (!_fallbackToBanner) {
@@ -65,12 +69,26 @@ class _NativeAdCardState extends ConsumerState<NativeAdCard> {
       }
       return;
     }
-    if (_ad != null &&
-        _loadedIsDark == c.isDark &&
-        _loadedHighContrast == c.highContrast) {
+    final themeMatches =
+        _loadedIsDark == c.isDark && _loadedHighContrast == c.highContrast;
+    if ((_ad != null || _loading) && themeMatches) {
       return;
     }
-    _disposeAd();
+    _retryTimer?.cancel();
+    final gen = ++_loadGen;
+    final oldAd = _ad;
+    if (oldAd != null || _loaded) {
+      setState(() {
+        _ad = null;
+        _loaded = false;
+      });
+      if (oldAd != null) {
+        // Dispose after the next frame so AdWidget unmounts before the
+        // native platform view is destroyed.
+        WidgetsBinding.instance.addPostFrameCallback((_) => oldAd.dispose());
+      }
+    }
+    _loading = true;
     _loadedIsDark = c.isDark;
     _loadedHighContrast = c.highContrast;
 
@@ -112,19 +130,21 @@ class _NativeAdCardState extends ConsumerState<NativeAdCard> {
       nativeTemplateStyle: style,
       listener: NativeAdListener(
         onAdLoaded: (_) {
-          if (mounted) {
-            setState(() {
-              _loaded = true;
-              _fallbackToBanner = false;
-            });
-          }
+          if (!mounted || gen != _loadGen) return;
+          setState(() {
+            _loading = false;
+            _loaded = true;
+            _fallbackToBanner = false;
+          });
         },
         onAdFailedToLoad: (failed, _) {
+          if (gen != _loadGen) return;
           failed.dispose();
           if (!mounted) return;
           setState(() {
             _ad = null;
             _loaded = false;
+            _loading = false;
             _fallbackToBanner = true;
           });
         },
@@ -152,9 +172,13 @@ class _NativeAdCardState extends ConsumerState<NativeAdCard> {
         if (ads.nativeUnitId.isEmpty || _fallbackToBanner) {
           return const AdBannerSlot(placement: BannerPlacement.inline);
         }
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _load(c);
-        });
+        final themeMatches =
+            _loadedIsDark == c.isDark && _loadedHighContrast == c.highContrast;
+        if (!((_ad != null || _loading) && themeMatches)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _load(c);
+          });
+        }
         final ad = _ad;
         if (ad == null || !_loaded) return const SizedBox.shrink();
         final isMedium = widget.size == NativeCardSize.medium;

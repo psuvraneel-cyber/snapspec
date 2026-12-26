@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:document_shrinking/core/ads/ad_banner.dart';
 import 'package:document_shrinking/core/ads/ad_service.dart';
+import 'package:document_shrinking/core/app_info.dart';
 import 'package:document_shrinking/core/database/document_repository.dart';
 import 'package:document_shrinking/core/utils/binary_kb_compressor.dart';
 import 'package:document_shrinking/features/portal/portal_screen.dart';
@@ -355,9 +356,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('Clear temporary cache'), 200);
       expect(find.text('Saved Vault files'), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-          find.text('SnapSpec 1.0.5+9 • Offline-first'), 200);
-      expect(find.text('SnapSpec 1.0.5+9 • Offline-first'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text(kAppVersionLabel), 200);
+      expect(find.text(kAppVersionLabel), findsOneWidget);
     });
   });
 }

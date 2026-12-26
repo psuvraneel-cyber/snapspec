@@ -380,19 +380,31 @@ class _OcrScreenState extends State<OcrScreen> {
                       Positioned(
                         right: 0,
                         top: 0,
-                        child: InkWell(
-                          onTap: () => setState(() {
-                            _pages.removeAt(i);
-                            _editedText = null;
-                            if (_editMode) _editCtrl.text = _rawText;
-                          }),
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              borderRadius: Radii.smAll,
+                        width: 48,
+                        height: 48,
+                        child: Semantics(
+                          button: true,
+                          label: 'Remove page ${i + 1}',
+                          child: InkWell(
+                            borderRadius: Radii.smAll,
+                            onTap: () => setState(() {
+                              _pages.removeAt(i);
+                              _editedText = null;
+                              if (_editMode) _editCtrl.text = _rawText;
+                            }),
+                            child: Align(
+                              alignment: Alignment.topRight,
+                              child: Container(
+                                margin: const EdgeInsets.all(2),
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: c.surface,
+                                  borderRadius: Radii.smAll,
+                                ),
+                                child: Icon(Icons.close,
+                                    size: 16, color: c.danger),
+                              ),
                             ),
-                            child: Icon(Icons.close, size: 14, color: c.danger),
                           ),
                         ),
                       ),
@@ -401,7 +413,8 @@ class _OcrScreenState extends State<OcrScreen> {
                 ),
               ),
               const SizedBox(height: Space.sm),
-              if (SearchablePdf.countUnsupportedRunes(_pages) > 0) ...[
+              if (SearchablePdf.countUnsupportedRunes(_pagesWithEdits()) >
+                  0) ...[
                 Container(
                   width: double.infinity,
                   margin: const EdgeInsets.only(bottom: Space.sm),
@@ -422,6 +435,7 @@ class _OcrScreenState extends State<OcrScreen> {
                   controller: _editCtrl,
                   maxLines: 10,
                   minLines: 4,
+                  onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Edit extracted text',
                     border: OutlineInputBorder(),

@@ -15,6 +15,7 @@ class PdfShrinkRequest {
   final int maxKb;
   final int targetDpi;
   final PdfPageFormat? pageFormat;
+  final bool fitImageToPage;
 
   const PdfShrinkRequest({
     required this.pageImagesBytes,
@@ -22,6 +23,7 @@ class PdfShrinkRequest {
     required this.maxKb,
     this.targetDpi = 150,
     this.pageFormat,
+    this.fitImageToPage = false,
     this.cleanPageIndexes = const {},
   });
 
@@ -96,9 +98,17 @@ class PdfShrinker {
     final int minBytes = req.minKb * 1024;
 
     final result = await Isolate.run(() async {
-      // Scale dimensions proportional to targetDpi (A4 @ 150 DPI = 1240 x 1754)
-      final int pageW = ((req.targetDpi / 150.0) * 1240).round();
-      final int pageH = ((req.targetDpi / 150.0) * 1754).round();
+      // Scale dimensions proportional to targetDpi and requested page format
+      // (A4 @ 150 DPI = 1240 x 1754; US Letter @ 150 DPI = 1275 x 1650).
+      final baseFmt = req.pageFormat ?? PdfPageFormat.a4;
+      final portraitBase =
+          baseFmt.width > baseFmt.height ? baseFmt.portrait : baseFmt;
+      final int pageW = req.fitImageToPage
+          ? ((req.targetDpi / 150.0) * 1240).round()
+          : (portraitBase.width * req.targetDpi / 72.0).round();
+      final int pageH = req.fitImageToPage
+          ? ((req.targetDpi / 150.0) * 1754).round()
+          : (portraitBase.height * req.targetDpi / 72.0).round();
 
       if (req.pageImagesBytes.isEmpty) {
         throw const ShrinkException(
@@ -248,10 +258,18 @@ class PdfShrinker {
           final compressedJpg = jpg(pageImg, q);
           final memImg = pw.MemoryImage(compressedJpg);
           final bool isLandscape = pageImg.width > pageImg.height;
-          final base = req.pageFormat ?? PdfPageFormat.a4;
-          final pageFormat = isLandscape
-              ? (base.width < base.height ? base.landscape : base)
-              : (base.width > base.height ? base.portrait : base);
+          final PdfPageFormat pageFormat;
+          if (req.fitImageToPage) {
+            pageFormat = PdfPageFormat(
+              pageImg.width * 72.0 / req.targetDpi,
+              pageImg.height * 72.0 / req.targetDpi,
+            );
+          } else {
+            final base = req.pageFormat ?? PdfPageFormat.a4;
+            pageFormat = isLandscape
+                ? (base.width < base.height ? base.landscape : base)
+                : (base.width > base.height ? base.portrait : base);
+          }
           doc.addPage(
             pw.Page(
               pageFormat: pageFormat,

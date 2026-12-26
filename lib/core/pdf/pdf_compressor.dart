@@ -179,7 +179,20 @@ class PdfCompressor {
         .replaceAll(RegExp(r'/Size\s+\d+'), '/Size ${size + 1}');
     dict = '$dict /Prev $prev';
 
-    String build(int payloadLen) {
+    int tailLen(int payloadLen, int trailerSpaces) {
+      final objOffset = pdf.length + 1; // after the leading newline
+      final objLen =
+          '$size 0 obj\n<< /Length $payloadLen >>\nstream\n\nendstream\nendobj\n'
+                  .length +
+              payloadLen;
+      final xrefPos = objOffset + objLen;
+      final trail =
+          'xref\n$size 1\n${objOffset.toString().padLeft(10, '0')} 00000 n\r\n'
+          'trailer\n<<$dict${' ' * trailerSpaces} >>\nstartxref\n$xrefPos\n%%EOF\n';
+      return 1 + objLen + trail.length;
+    }
+
+    String build(int payloadLen, int trailerSpaces) {
       final rng = math.Random(42);
       const abc =
           'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -191,12 +204,26 @@ class PdfCompressor {
       final xrefPos = objOffset + obj.length;
       return '\n$obj'
           'xref\n$size 1\n${objOffset.toString().padLeft(10, '0')} 00000 n\r\n'
-          'trailer\n<<$dict >>\nstartxref\n$xrefPos\n%%EOF\n';
+          'trailer\n<<$dict${' ' * trailerSpaces} >>\nstartxref\n$xrefPos\n%%EOF\n';
     }
 
-    final overhead = build(0).length;
-    final payload = math.max(0, targetBytes - pdf.length - overhead);
-    final tail = latin1.encode(build(payload));
+    final minLen = pdf.length + tailLen(0, 0);
+    if (minLen > targetBytes) return null;
+    var payload = math.max(0, targetBytes - minLen);
+    for (var i = 0; i < 6; i++) {
+      final diff = (pdf.length + tailLen(payload, 0)) - targetBytes;
+      if (diff == 0) break;
+      final next = math.max(0, payload - diff);
+      if (next == payload) break;
+      payload = next;
+    }
+    while (payload > 0 && pdf.length + tailLen(payload, 0) > targetBytes) {
+      payload--;
+    }
+    final extra = targetBytes - (pdf.length + tailLen(payload, 0));
+    final trailerSpaces = (extra > 0 && extra <= 4) ? extra : 0;
+    final tail = latin1.encode(build(payload, trailerSpaces));
+    if (pdf.length + tail.length > targetBytes) return null;
     return Uint8List.fromList([...pdf, ...tail]);
   }
 }

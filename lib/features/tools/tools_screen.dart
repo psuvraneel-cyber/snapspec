@@ -118,7 +118,7 @@ final pdfTools = <ToolEntry>[
   ),
   ToolEntry(
     'PDF to images',
-    'Each page as a JPG',
+    'Each page as a JPG or PNG',
     Icons.image_outlined,
     (c) => _push(c, const PdfToImagesScreen()),
     tint: TintKey.blue,
@@ -345,10 +345,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
       appBar:
           const SnapAppBar(title: 'Tools', automaticallyImplyLeading: false),
       bottomNavigationBar: widget.isActive
-          ? const AdBannerSlot(
-              collapsible: true,
-              placementKey: 'tools_bottom',
-            )
+          ? const AdBannerSlot(placementKey: 'tools_bottom')
           : null,
       body: LayoutBuilder(
         builder: (context, constraints) {

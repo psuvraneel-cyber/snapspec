@@ -332,19 +332,20 @@ void main() {
       expect(find.text(kAppVersionLabel), findsOneWidget);
     });
 
-    testWidgets('HomeShell phone NavigationBar triggers tab crossfade',
+    testWidgets(
+        'HomeShell phone NavigationBar switches tabs without wrapping IndexedStack in Opacity',
         (tester) async {
       await tester
           .pumpWidget(_wrap(const HomeShell(), disableAnimations: false));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text('Tools'));
-      await tester.pump();
-      // With _selectTab active, animated transition starts mid-fade (< 1.0).
-      final opacity = tester
-          .widgetList<Opacity>(find.byType(Opacity))
-          .any((w) => w.opacity < 0.99);
-      expect(opacity, isTrue);
       await tester.pump(const Duration(milliseconds: 400));
+      final stack = find.byType(IndexedStack);
+      expect(tester.widget<IndexedStack>(stack).index, 1);
+      expect(
+        find.ancestor(of: stack, matching: find.byType(Opacity)),
+        findsNothing,
+      );
     });
 
     testWidgets('QuickToolScreen allows minKb == maxKb and rejects min > max',

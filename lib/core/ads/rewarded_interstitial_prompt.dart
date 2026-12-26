@@ -172,7 +172,7 @@ class BonusUseCard extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            'Watch one short video — skip the wait next time.',
+                            'Watch a short video to skip the next ad.',
                             style: AppText.caption.copyWith(color: c.mutedInk),
                           ),
                         ],

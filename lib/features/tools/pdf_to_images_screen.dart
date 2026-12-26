@@ -120,6 +120,9 @@ class _PdfToImagesScreenState extends State<PdfToImagesScreen> {
       if (_png) {
         final maxSide = (_dpi * 12).clamp(900, 3600);
         for (var i = 0; i < pages.length; i++) {
+          final msg = 'Turning page ${i + 1} of ${pages.length} into PNG…';
+          if (mounted) setState(() => _stage = msg);
+          pass.stage(msg);
           final pngBytes =
               await PdfTools.thumbnail(f.bytes, pages[i], maxSide: maxSide);
           outs.add(ToolOutput(

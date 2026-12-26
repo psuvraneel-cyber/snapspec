@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
@@ -91,6 +92,24 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
     );
   }
 
+  Future<(int, int)> _imageDims(Uint8List bytes) async {
+    try {
+      final buf = await ui.ImmutableBuffer.fromUint8List(bytes);
+      try {
+        final desc = await ui.ImageDescriptor.encoded(buf);
+        try {
+          return (desc.width, desc.height);
+        } finally {
+          desc.dispose();
+        }
+      } finally {
+        buf.dispose();
+      }
+    } catch (_) {
+      return (0, 0);
+    }
+  }
+
   Future<void> _saveToVault() async {
     if (_busy || _savedToVault) return;
     setState(() => _busy = true);
@@ -102,6 +121,7 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
         if (!o.isPdf && !o.isImage) continue;
         final docId = uuid.v4();
         final verId = uuid.v4();
+        final (outW, outH) = o.isImage ? await _imageDims(o.bytes) : (0, 0);
         await repo.saveDocumentVersion(
           DocumentRecord(
             documentId: docId,
@@ -122,8 +142,8 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
             outputSizeBytes: o.bytes.lengthInBytes,
             targetMinKb: 0,
             targetMaxKb: (o.bytes.lengthInBytes / 1024).ceil(),
-            outputWidthPx: 0,
-            outputHeightPx: 0,
+            outputWidthPx: outW,
+            outputHeightPx: outH,
             outputDpi: 0,
             jpegQualityApplied: 90,
             paddingBytesAdded: 0,
@@ -213,9 +233,9 @@ class _ToolOutputScreenState extends ConsumerState<ToolOutputScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      ref.read(adServiceProvider).suppressNextAppOpen();
       final files = await TempFiles.writeManyForShare(
           [for (final o in _outs) (o.name, o.bytes)]);
+      ref.read(adServiceProvider).suppressNextAppOpen();
       await Share.shareXFiles([
         for (var i = 0; i < files.length; i++)
           XFile(files[i].path, mimeType: _outs[i].mime),

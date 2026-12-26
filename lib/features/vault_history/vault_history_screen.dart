@@ -80,7 +80,6 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
   Future<void> _share(DocumentRepository repo, DocumentVersion v) async {
     // Any ad was shown before the file was made, so sharing is free.
     try {
-      ref.read(adServiceProvider).suppressNextAppOpen();
       final ext = v.outputMimeType == 'application/pdf' ? 'pdf' : 'jpg';
       String path = v.outputLocalUri;
       if (!await File(path).exists()) {
@@ -92,6 +91,7 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
       final title = repo.documentFor(v)?.title ??
           repo.presetById(v.presetId)?.slotName ??
           'Fitted file';
+      ref.read(adServiceProvider).suppressNextAppOpen();
       await Share.shareXFiles([XFile(path, mimeType: v.outputMimeType)],
           text: title);
     } catch (e) {
@@ -101,10 +101,10 @@ class _VaultHistoryScreenState extends ConsumerState<VaultHistoryScreen> {
 
   Future<void> _saveToDevice(DocumentRepository repo, DocumentVersion v) async {
     try {
-      ref.read(adServiceProvider).suppressNextAppOpen();
       final bytes = await _requireBytes(repo, v);
       final isPdf = v.outputMimeType == 'application/pdf';
       final safe = v.presetId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      ref.read(adServiceProvider).suppressNextAppOpen();
       if (isPdf) {
         final saved = await FilePicker.saveFile(
           dialogTitle: 'Save PDF',
@@ -492,9 +492,13 @@ class _VaultItemCard extends StatelessWidget {
     final passed = version.complianceStatus == 'PASSED';
     final isPdf = version.outputMimeType == 'application/pdf';
     final subtitle = preset?.slotName ?? 'Custom document';
+    final dims = (version.outputWidthPx > 0 && version.outputHeightPx > 0)
+        ? ' • ${version.outputWidthPx}×${version.outputHeightPx} px'
+        : '';
+    final dpi = version.outputDpi > 0 ? ' • ${version.outputDpi} DPI' : '';
     final specSummary = isPdf
         ? '${version.outputSizeKb.toStringAsFixed(1)} KB • PDF'
-        : '${version.outputSizeKb.toStringAsFixed(1)} KB • ${version.outputWidthPx}×${version.outputHeightPx} px • ${version.outputDpi} DPI';
+        : '${version.outputSizeKb.toStringAsFixed(1)} KB$dims$dpi';
 
     return Semantics(
       label:

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
+import 'package:pdf/pdf.dart' show PdfPageFormat;
 
 import '../../core/monetization/entitlement.dart';
 import '../../core/pdf/pdf_tools.dart';
@@ -136,6 +137,10 @@ class _ImagesToPdfScreenState extends ConsumerState<ImagesToPdfScreen> {
           minKb: 1,
           maxKb: limit,
           targetDpi: 150,
+          pageFormat: _size == PdfPageSize.letter
+              ? PdfPageFormat.letter
+              : PdfPageFormat.a4,
+          fitImageToPage: _size == PdfPageSize.fitImage,
         ));
         pdf = r.pdfBytes;
         warnings.addAll(r.qualityWarnings);

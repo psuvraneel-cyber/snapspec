@@ -51,20 +51,45 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
   int? _requestedWidth;
   int? _loadingWidth;
   int _failures = 0;
+  int _loadGen = 0;
   Timer? _retryTimer;
+
+  @override
+  void didUpdateWidget(covariant AdBannerSlot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.placement != widget.placement ||
+        oldWidget.collapsible != widget.collapsible ||
+        oldWidget.placementKey != widget.placementKey) {
+      _requestedWidth = null;
+      _loadingWidth = null;
+    }
+  }
 
   Future<void> _load(int width) async {
     final ads = ref.read(adServiceProvider);
-    if (width <= 0 ||
+    if (!mounted ||
+        width <= 0 ||
         !ads.canShowAds ||
         _requestedWidth == width ||
         _loadingWidth == width) {
       return;
     }
     _retryTimer?.cancel();
+    final gen = ++_loadGen;
     _loadingWidth = width;
-    _ad?.dispose();
-    _loaded = false;
+    final oldAd = _ad;
+    if (oldAd != null || _loaded) {
+      setState(() {
+        _ad = null;
+        _loaded = false;
+        _shownSize = null;
+      });
+      if (oldAd != null) {
+        // Dispose after the next frame so AdWidget unmounts before the
+        // native platform view is destroyed.
+        WidgetsBinding.instance.addPostFrameCallback((_) => oldAd.dispose());
+      }
+    }
 
     final AdSize size;
     final bool requestCollapsible =
@@ -77,7 +102,7 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
       size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width) ??
           AdSize.banner;
     }
-    if (!mounted) return;
+    if (!mounted || gen != _loadGen) return;
     _requestedWidth = width;
     _loadingWidth = null;
 
@@ -91,12 +116,13 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
       request: request,
       listener: BannerAdListener(
         onAdLoaded: (loaded) async {
+          if (gen != _loadGen) return;
           _failures = 0;
           if (requestCollapsible) {
             ads.markCollapsibleExpanded(widget.placementKey);
           }
           final platform = await (loaded as BannerAd).getPlatformAdSize();
-          if (mounted) {
+          if (mounted && gen == _loadGen) {
             setState(() {
               _shownSize = platform ?? loaded.size;
               _loaded = true;
@@ -104,11 +130,14 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
             widget.onShown?.call();
           }
         },
-        onAdFailedToLoad: (ad, _) {
-          ad.dispose();
+        onAdFailedToLoad: (failed, _) {
+          if (gen != _loadGen) return;
+          failed.dispose();
           if (!mounted) return;
           setState(() {
             _ad = null;
+            _loaded = false;
+            _shownSize = null;
             _requestedWidth = null;
             _loadingWidth = null;
           });
@@ -129,8 +158,10 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
 
   @override
   void dispose() {
+    _loadGen++;
     _retryTimer?.cancel();
     _ad?.dispose();
+    _ad = null;
     super.dispose();
   }
 
@@ -150,7 +181,9 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
       final width = constraints.maxWidth.isFinite
           ? constraints.maxWidth.truncate()
           : MediaQuery.sizeOf(context).width.truncate();
-      WidgetsBinding.instance.addPostFrameCallback((_) => _load(width));
+      if (_requestedWidth != width && _loadingWidth != width) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _load(width));
+      }
 
       final ad = _ad;
       final shown = _shownSize;

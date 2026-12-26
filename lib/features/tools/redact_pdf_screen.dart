@@ -106,12 +106,17 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
       _pushUndo();
       setState(() {
         for (final h in hits) {
+          final left = h.left.clamp(0.0, 1.0);
+          final top = h.top.clamp(0.0, 1.0);
+          final width = (h.right.clamp(0.0, 1.0) - left).clamp(0.0, 1.0);
+          final height = (h.bottom.clamp(0.0, 1.0) - top).clamp(0.0, 1.0);
+          if (width < 0.005 || height < 0.003) continue;
           _boxes.add(RedactBox(
             h.page,
-            h.left.clamp(0.0, 1.0),
-            h.top.clamp(0.0, 1.0),
-            (h.right - h.left).clamp(0.01, 1.0),
-            (h.bottom - h.top).clamp(0.005, 1.0),
+            left,
+            top,
+            width,
+            height,
           ));
         }
         _page = hits.first.page;
@@ -205,12 +210,14 @@ class _RedactPdfScreenState extends State<RedactPdfScreen> {
 
   /// Adds a box from two points given as page fractions (for tests too).
   void addBox(Offset a, Offset b) {
-    final l = a.dx < b.dx ? a.dx : b.dx, t = a.dy < b.dy ? a.dy : b.dy;
-    final w = (a.dx - b.dx).abs(), h = (a.dy - b.dy).abs();
+    final ax = a.dx.clamp(0.0, 1.0), ay = a.dy.clamp(0.0, 1.0);
+    final bx = b.dx.clamp(0.0, 1.0), by = b.dy.clamp(0.0, 1.0);
+    final l = ax < bx ? ax : bx, t = ay < by ? ay : by;
+    final w = (ax - bx).abs(), h = (ay - by).abs();
     if (w < 0.01 || h < 0.005) return; // a tap, not a box
     _pushUndo();
-    setState(() => _boxes.add(RedactBox(_page, l.clamp(0.0, 1.0),
-        t.clamp(0.0, 1.0), w.clamp(0.0, 1.0 - l), h.clamp(0.0, 1.0 - t))));
+    setState(() => _boxes.add(
+        RedactBox(_page, l, t, w.clamp(0.0, 1.0 - l), h.clamp(0.0, 1.0 - t))));
   }
 
   void _go(int page) {

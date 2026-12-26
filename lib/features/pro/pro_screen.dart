@@ -142,10 +142,13 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     ref.read(adServiceProvider).suppressNextAppOpen();
     setState(() => _working = true);
     final ok = await _pro.buy(p);
-    if (!ok && mounted) {
-      setState(() => _working = false);
-      _snack(
-          'Google Play could not open. Check your connection and try again.');
+    if (!ok) {
+      ref.read(adServiceProvider).clearAppOpenSuppression();
+      if (mounted) {
+        setState(() => _working = false);
+        _snack(
+            'Google Play could not open. Check your connection and try again.');
+      }
     }
   }
 

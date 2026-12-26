@@ -255,23 +255,56 @@ class _WatermarkPdfScreenState extends State<WatermarkPdfScreen> {
                       ),
                     ),
                     if (_watermark && _text.text.trim().isNotEmpty)
-                      Center(
-                        child: Transform.rotate(
-                          angle: -math.pi / 5,
-                          child: Text(
-                            _tiled
-                                ? '${_text.text.trim()}  •  ${_text.text.trim()}'
-                                : _text.text.trim(),
-                            maxLines: 1,
-                            overflow: TextOverflow.clip,
-                            style: TextStyle(
-                              fontSize: _tiled ? 16 : 22,
-                              fontWeight: FontWeight.w800,
-                              color: _wmColor.withValues(alpha: _opacity),
+                      if (_tiled)
+                        ClipRect(
+                          child: OverflowBox(
+                            minWidth: 0,
+                            maxWidth: 260,
+                            minHeight: 0,
+                            maxHeight: 260,
+                            child: Transform.rotate(
+                              angle: -math.pi / 5,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (var row = 0; row < 4; row++)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 10),
+                                      child: Text(
+                                        '${_text.text.trim()}   ${_text.text.trim()}   ${_text.text.trim()}',
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.clip,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: _wmColor.withValues(
+                                              alpha: _opacity),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Center(
+                          child: Transform.rotate(
+                            angle: -math.pi / 5,
+                            child: Text(
+                              _text.text.trim(),
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: _wmColor.withValues(alpha: _opacity),
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     if (_numbers)
                       Align(
                         alignment: Alignment.bottomCenter,
